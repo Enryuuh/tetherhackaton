@@ -125,17 +125,17 @@ npm run build     # build de producción en dist/
 
 ## 5. Equipo y reparto
 
-> Reemplazar «Integrante N» por los nombres.
-
 | Integrante | Rol | Responsabilidades | Archivos principales |
 |---|---|---|---|
-| **Integrante 1** | Datos / GIS | Descargar y limpiar las fuentes abiertas (edificios, DANE, DEM, OSM, FIRMS), recortarlas a Barranquilla y producir `public/data/real/inmuebles.geojson` con el esquema. Documentar las fuentes en `FUENTES.md`. | `scripts/build_data.py`, `public/data/real/` |
-| **Integrante 2** | Datos / GIS (apoyo) y validación | Digitalizar o cruzar los planos de amenaza del POT y del Plan de Laderas. Validar que los barrios críticos coincidan con la realidad (Nueva Colombia, Rebolo, La Chinita, Las Flores…) y verificar las cifras del pitch. | `scripts/`, `README.md` (sección 1) |
-| **Integrante 3** | Modelo de riesgo y medidas | Calibrar pesos, umbrales, efectos y costos. Defender la metodología ante el jurado. Mantener los tests en verde. | `src/model/*` |
-| **Integrante 4** | Frontend | Mapa, panel de zona, tarjetas, responsive, exportación, carga de archivos y deploy en Vercel. | `src/components/*`, `src/App.tsx`, `src/styles.css` |
-| **Integrante 5** | Pitch y producto | Guion de 5 minutos, slides, ensayo de la demo y respuestas a las preguntas del jurado. Subir el proyecto a DoraHacks. | `docs/pitch.md` (por crear) |
+| **Luis** | Líder técnico · Modelo de riesgo e integración | Calibrar pesos, umbrales, efectos y costos. Integrar los datos reales con la app. Revisar y unir el trabajo del equipo en `main`. Defender la metodología ante el jurado y mantener los tests en verde. | `src/model/*`, `src/data/*` |
+| **Ronaldo** | Datos / GIS | Descargar y limpiar las fuentes abiertas (edificios, DANE, DEM, OSM, FIRMS), recortarlas a Barranquilla y producir `public/data/real/inmuebles.geojson` con el esquema. Documentar las fuentes en `FUENTES.md`. | `scripts/build_data.py`, `public/data/real/` |
+| **Maxy** | Frontend | Mapa, panel de zona, tarjetas, responsive, exportación, carga de archivos y deploy en Vercel. | `src/components/*`, `src/App.tsx`, `src/styles.css` |
+| **Steven** | Validación, pitch y producto | Cruzar los resultados con los planos de amenaza del POT y del Plan de Laderas. Validar que los barrios críticos coincidan con la realidad (Nueva Colombia, Rebolo, La Chinita, Las Flores…) y verificar las cifras del pitch. Preparar el guion de 5 minutos y las slides, ensayar la demo y subir el proyecto a DoraHacks. | `docs/pitch.md` (por crear), `README.md` (sección 1) |
 
-*Si el equipo es de 3:* 1 = Datos (Integrantes 1 + 2), 2 = Modelo + Pitch (3 + 5), 3 = Frontend (4).
+**Puntos de cruce:**
+- Ronaldo le entrega a Luis el GeoJSON real con el esquema de `src/data/schema.ts`.
+- Luis le pasa a Steven los números finales: ranking y críticos que bajan de nivel.
+- Maxy y Steven acuerdan qué se muestra en la demo.
 
 ---
 
