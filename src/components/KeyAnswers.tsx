@@ -89,7 +89,7 @@ export default function KeyAnswers({ r, despues, unidad = 'inmuebles', onZona }:
           <div className="big">
             <span className="num">{Math.round(bajan)}</span>
             <span className="de">
-              de {t.criticosAntes} {unidad} críticas
+              de {t.criticosAntes} {unidad === 'manzanas' ? 'manzanas críticas' : 'inmuebles críticos'}
               {unidad === 'manzanas' && (
                 <small>
                   {despues ? `${t.personasQueBajan.toLocaleString('es-CO')} de ` : ''}

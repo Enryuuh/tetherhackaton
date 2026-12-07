@@ -19,6 +19,22 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-07 · Razones en lenguaje simple y tarjetas legibles en el proyector
+- **Qué:**
+  - **Razones de cada zona sin números técnicos.** Ejemplo: «Amenaza alta de inundación por arroyos sobre viviendas frágiles: hay que bajar el peligro en la fuente con…». Los valores A, Vf y Vs siguen en el panel de zona.
+  - **Casos borde explicados en la razón:**
+    - zona a reubicar donde ningún caso cumple el criterio: se protege con obras;
+    - críticos con mitigación puntual en zonas de vigilar o comunicar.
+  - **Unidad correcta:** el panel y las tarjetas dicen «manzana» con datos reales e «inmueble» con la semilla, con la concordancia de género correcta.
+  - **Tarjetas de las dos preguntas:** letra más grande para leerlas desde el fondo de la sala.
+- **Por qué:** tareas de Luis «textos de por qué claros para el jurado» y «tarjetas legibles en 3 segundos».
+- **Archivos:** `src/model/measures.ts`, `src/model/prioritize.ts`, `src/components/ZonePanel.tsx`, `src/components/KeyAnswers.tsx`, `src/App.tsx`, `src/styles.css`
+- **Cómo probarlo:**
+  1. `npm test` (32 tests).
+  2. `npm run dev` a 1280×720.
+  3. Abre «Ciudadela 20 de Julio»: es vigilar y dice que sus 2 casos críticos reciben mitigación puntual.
+- **README actualizado:** ejemplo de razón en el Resumen y casillas de Luis.
+
 ## 2026-12-07 · Todos los barrios en el mapa, filtros más simples y calibración con datos reales
 - **Qué:**
   - **Mapa:** se dibujan los 212 barrios (polígonos OSM), pintados por riesgo promedio, antes y después del plan. Los barrios sin datos tienen borde punteado: ya no quedan zonas de Barranquilla «sin marcar».

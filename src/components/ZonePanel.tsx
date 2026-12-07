@@ -8,6 +8,8 @@ interface Props {
   zona: Zona
   inmueble: InmuebleEvaluado | null
   pesos: Pesos
+  /** 'manzanas' con datos reales agregados, 'inmuebles' con datos por predio */
+  unidad?: string
   onClose: () => void
 }
 
@@ -21,13 +23,15 @@ const ETIQ: Record<string, string> = {
   estrato: 'Estrato bajo',
 }
 
-function Desglose({ e, pesos }: { e: InmuebleEvaluado; pesos: Pesos }) {
+function Desglose({ e, pesos, unidad }: { e: InmuebleEvaluado; pesos: Pesos; unidad: string }) {
   const r = e.riesgo
   const i = e.inmueble
   return (
     <div className="desglose">
       <div className="row between">
-        <b>Inmueble {i.id}</b>
+        <b>
+          {unidad === 'manzanas' ? 'Manzana' : 'Inmueble'} {i.id}
+        </b>
         <span className="chip" style={{ background: NIVEL_COLOR[r.nivel] }}>
           {fmt1(r.score)} · {NIVEL_LABEL[r.nivel]}
         </span>
@@ -76,7 +80,7 @@ function Desglose({ e, pesos }: { e: InmuebleEvaluado; pesos: Pesos }) {
   )
 }
 
-export default function ZonePanel({ zona: z, inmueble, pesos, onClose }: Props) {
+export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmuebles', onClose }: Props) {
   return (
     <aside className="panel card">
       <button className="close" onClick={onClose} aria-label="Cerrar">
@@ -97,7 +101,7 @@ export default function ZonePanel({ zona: z, inmueble, pesos, onClose }: Props) 
       <div className="grid3">
         <div>
           <b>{z.expuestos}</b>
-          <span>inmuebles expuestos</span>
+          <span>{unidad === 'manzanas' ? 'manzanas expuestas' : 'inmuebles expuestos'}</span>
         </div>
         <div>
           <b>{z.personasExpuestas}</b>
@@ -105,7 +109,7 @@ export default function ZonePanel({ zona: z, inmueble, pesos, onClose }: Props) 
         </div>
         <div>
           <b>{z.niveles.critico}</b>
-          <span>críticos</span>
+          <span>{unidad === 'manzanas' ? 'críticas' : 'críticos'}</span>
         </div>
         <div>
           <b>{fmtCOP(z.costo)}</b>
@@ -113,7 +117,7 @@ export default function ZonePanel({ zona: z, inmueble, pesos, onClose }: Props) 
         </div>
         <div>
           <b>{z.reubicados}</b>
-          <span>a reubicar</span>
+          <span>hogares a reubicar</span>
         </div>
         <div>
           <b>{fmt1(z.eficiencia)}</b>
@@ -127,7 +131,7 @@ export default function ZonePanel({ zona: z, inmueble, pesos, onClose }: Props) 
       <BarraNiveles niveles={z.niveles} total={z.n} />
       <div className="small muted">Riesgo si se ejecuta · {fmt1(z.enPlan ? z.scoreMedioDespues : z.scoreMedio)}</div>
       <BarraNiveles niveles={z.enPlan ? z.nivelesDespues : z.niveles} total={z.n} />
-      {inmueble ? <Desglose e={inmueble} pesos={pesos} /> : <p className="small hint">Haz clic en un punto del mapa para ver por qué tiene ese riesgo.</p>}
+      {inmueble ? <Desglose e={inmueble} pesos={pesos} unidad={unidad} /> : <p className="small hint">Haz clic en un punto del mapa para ver por qué tiene ese riesgo.</p>}
     </aside>
   )
 }

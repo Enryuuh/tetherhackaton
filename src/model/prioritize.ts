@@ -173,6 +173,14 @@ export function evaluar(data: Inmueble[], opts: OpcionesPlan): ResultadoPlan {
     if (medidas[k] === 'mitigar' && (z.medida === 'vigilar' || z.medida === 'comunicar')) z.puntuales++
   })
 
+  // Casos borde: la razón dice lo que realmente se hará en la zona
+  for (const z of zonas) {
+    if (z.medida === 'reubicar' && z.reubicados === 0)
+      z.razon += ' Hoy ningún caso cumple el criterio de reubicación (crítico e informal o en amenaza muy alta), así que se protege toda la zona con obras.'
+    if (z.puntuales > 0)
+      z.razon += ` Además, ${z.puntuales === 1 ? 'el caso crítico recibe' : `los ${z.puntuales} casos críticos reciben`} mitigación puntual: ningún crítico queda solo vigilado.`
+  }
+
   // 5. Se financian zonas en orden ESTRICTO de prioridad hasta que la siguiente no alcance.
   //    No se salta a zonas menos prioritarias más baratas: así más presupuesto nunca da peor resultado
   //    y el orden de intervención se respeta. (Vigilar no consume presupuesto del plan.)

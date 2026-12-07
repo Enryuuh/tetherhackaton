@@ -71,43 +71,65 @@ export interface Decision {
 
 const pct = (x: number) => `${Math.round(x * 100)}%`
 
-/** Regla explicable de selección de medida a nivel de zona. */
+/** Palabra para el nivel de la amenaza (0–1), para que la razón se lea sin números. */
+export function palabraAmenaza(A: number): string {
+  if (A >= 0.75) return 'muy alta'
+  if (A >= 0.55) return 'alta'
+  if (A >= 0.3) return 'media'
+  return 'baja'
+}
+
+const DE_AMENAZA: Record<Exclude<Amenaza, 'ninguna'>, string> = {
+  inundacion: 'inundación por arroyos',
+  deslizamiento: 'deslizamiento en ladera',
+  incendio: 'incendio de vegetación',
+}
+
+/**
+ * Regla explicable de selección de medida a nivel de zona.
+ * La razón va en lenguaje simple (para el jurado y la comunidad); los números quedan en el panel de zona.
+ */
 export function decidirMedida(z: ResumenZona): Decision {
   const { A, Vf, Vs, informal, amenazaDominante: tipo, fraccionCritica, pesoFisica } = z
-  if (tipo === 'ninguna' || A < 0.3) {
-    return { medida: 'vigilar', razon: `Amenaza baja (A=${A.toFixed(2)}): monitoreo periódico.` }
+  if (tipo === 'ninguna') {
+    return { medida: 'vigilar', razon: 'No tiene amenaza importante registrada: basta con monitoreo periódico.' }
+  }
+  const de = DE_AMENAZA[tipo]
+  if (A < 0.3) {
+    return { medida: 'vigilar', razon: `La amenaza de ${de} es baja: basta con monitoreo periódico y revisarla en la próxima temporada de lluvias.` }
   }
   if (tipo === 'deslizamiento' && A >= 0.7 && (informal >= 0.35 || fraccionCritica >= 0.3)) {
+    const por = informal >= 0.35 ? `${pct(informal)} de las viviendas son informales` : `${pct(fraccionCritica)} de las viviendas están en riesgo crítico`
     return {
       medida: 'reubicar',
-      razon: `Amenaza muy alta por deslizamiento (A=${A.toFixed(2)}) con ${pct(informal)} de ocupación informal: una obra no garantiza la seguridad, se reubican los inmuebles críticos y el resto se mitiga.`,
+      razon: `Ladera muy inestable y ${por}: una obra no garantiza la seguridad. Se reubican los hogares en riesgo crítico y el resto de la zona se protege con obras.`,
     }
   }
   if (tipo === 'inundacion' && A >= 0.85 && informal >= 0.5) {
     return {
       medida: 'reubicar',
-      razon: `Viviendas informales sobre el cauce o la ribera (A=${A.toFixed(2)}, ${pct(informal)} informal): se reubican los inmuebles críticos y el resto se mitiga.`,
+      razon: `Viviendas informales (${pct(informal)}) en la orilla del arroyo o del río: se reubican los hogares en riesgo crítico y el resto de la zona se protege con obras.`,
     }
   }
   if (A >= 0.55) {
     const t = tipo as Exclude<Amenaza, 'ninguna'>
-    const motivo =
+    const quien =
       pesoFisica * Vf >= (1 - pesoFisica) * Vs
-        ? `la vulnerabilidad física (${Vf.toFixed(2)}) es la que más pesa`
-        : `aunque la vulnerabilidad social (${Vs.toFixed(2)}) pesa más, la amenaza es alta y debe bajarse en la fuente`
+        ? 'viviendas frágiles (material precario, pocos pisos)'
+        : 'hogares muy vulnerables (pobreza, niños y adultos mayores)'
     return {
       medida: 'mitigar',
-      razon: `Amenaza alta (A=${A.toFixed(2)}) y ${motivo}: ${ACCION_MITIGAR[t]}.`,
+      razon: `Amenaza ${palabraAmenaza(A)} de ${de} sobre ${quien}: hay que bajar el peligro en la fuente con ${ACCION_MITIGAR[t]}.`,
     }
   }
   if (Vs >= Vf || Vs >= 0.45) {
     return {
       medida: 'comunicar',
-      razon: `Amenaza media (A=${A.toFixed(2)}) con vulnerabilidad social alta (${Vs.toFixed(2)}): alerta temprana, simulacros y plan comunitario de gestión del riesgo.`,
+      razon: `Amenaza media de ${de} sobre hogares vulnerables: una obra no se justifica, pero sí alerta temprana, simulacros y un plan comunitario.`,
     }
   }
   return {
     medida: 'vigilar',
-    razon: `Amenaza media (A=${A.toFixed(2)}) con vulnerabilidades moderadas: seguimiento y revisión en la próxima temporada.`,
+    razon: `Amenaza media de ${de} y viviendas y hogares poco vulnerables: seguimiento y revisión en la próxima temporada.`,
   }
 }

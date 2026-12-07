@@ -50,7 +50,7 @@ El riesgo es **explicable**: la herramienta no solo dice «este inmueble es crí
 | **Comunicar** | Amenaza media con hogares muy vulnerables: alerta temprana, simulacros y plan comunitario. |
 | **Vigilar** | Amenaza baja: monitoreo. |
 
-**Por qué.** Cada zona trae su razón escrita, por ejemplo: *«Amenaza muy alta por deslizamiento con 54% de ocupación informal: una obra no garantiza la seguridad, se reubican los inmuebles críticos y el resto se mitiga»*.
+**Por qué.** Cada zona trae su razón escrita en lenguaje simple, sin fórmulas. Por ejemplo: *«Ladera muy inestable y 54% de las viviendas son informales: una obra no garantiza la seguridad. Se reubican los hogares en riesgo crítico y el resto de la zona se protege con obras»*. Los números de cada factor están en el panel de la zona.
 
 ### Pregunta 2: ¿Cuántos inmuebles críticos bajarían de nivel?
 
@@ -319,7 +319,7 @@ git push origin pulido/<tu-nombre>
 #### Luis · Modelo, integración, tests, diseño visual y UX
 - [x] Revisar pesos y umbrales en `src/model/risk.ts`. Con datos reales, ¿quedan pocos o demasiados críticos? Ajustar con criterio y documentarlo.
 - [ ] Calibrar efectos y costos de cada medida en `src/model/measures.ts` con referencias reales (costo de canalización por km, subsidio de reubicación, VIS).
-- [ ] Revisar las reglas de `decidirMedida`: casos borde y textos de «por qué» claros para el jurado.
+- [x] Revisar las reglas de `decidirMedida`: casos borde y textos de «por qué» claros para el jurado.
 - [x] Integrar el GeoJSON real de Ronaldo y ajustar `src/data/adapter.ts` si cambian las columnas.
 - [x] Agregar tests por cada ajuste en `src/model/model.test.ts`.
 - [ ] Revisar y unir los PR del equipo.
@@ -333,7 +333,7 @@ git push origin pulido/<tu-nombre>
 
 **Diseño visual y UX** (`src/components/*`, `src/styles.css`)
 - [ ] Sistema visual: paleta, tipografía, espaciados y jerarquía coherentes con la marca del hackathon (navy, verde, amarillo).
-- [ ] Tarjetas de las dos preguntas: que se lean en 3 segundos desde el fondo de la sala.
+- [x] Tarjetas de las dos preguntas: que se lean en 3 segundos desde el fondo de la sala.
 - [ ] Ranking, panel de zona y controles (presupuesto, pesos, amenazas): claridad, estados hover y selección, microinteracciones.
 - [x] Flujo de la demo: que el recorrido «ver ranking → elegir zona → clic en inmueble → Ejecutar plan» sea obvio sin explicarlo.
 - [x] Responsive: proyector (1280×720), laptop y celular. Que el panel de zona no tape el mapa. *(Proyector y celular listos: en celular el mapa va antes del panel.)*

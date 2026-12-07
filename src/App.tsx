@@ -80,6 +80,7 @@ export default function App() {
   const inmueble = r.inmuebles.find((e) => e.inmueble.id === inmSel) ?? null
 
   const unidad = fuente === 'real' ? 'manzanas' : 'inmuebles'
+  const fem = unidad === 'manzanas'
   const conteoAmenaza = useMemo(() => {
     const c: Record<string, number> = { todas: 0 }
     for (const i of data)
@@ -163,7 +164,7 @@ export default function App() {
               ))}
             </div>
             <span className="small muted">
-              {filtro === 'todas' ? 'Número de ' + unidad + ' expuestas a cada amenaza.' : `Solo ${AMENAZA_LABEL[filtro].toLowerCase()}: el plan se recalcula con esa amenaza.`}
+              {filtro === 'todas' ? `Número de ${fem ? 'manzanas expuestas' : 'inmuebles expuestos'} a cada amenaza.` : `Solo ${AMENAZA_LABEL[filtro].toLowerCase()}: el plan se recalcula con esa amenaza.`}
             </span>
           </section>
 
@@ -184,7 +185,7 @@ export default function App() {
               ))}
             </div>
             <div className="alcanza small">
-              Alcanza para <b>{r.totales.zonasEnPlan}</b> zona(s) con <b>{criticosAtendidos}</b> {unidad} crítica(s).
+              Alcanza para <b>{r.totales.zonasEnPlan}</b> zona(s) con <b>{criticosAtendidos}</b> {fem ? 'manzana(s) crítica(s)' : 'inmueble(s) crítico(s)'}.
               {siguiente && (
                 <span className="muted">
                   {' '}
@@ -234,7 +235,7 @@ export default function App() {
                     <span className="chip" style={{ background: MEDIDA_COLOR[z.medida] }}>
                       {MEDIDA_LABEL[z.medida]}
                     </span>
-                    <span className="crit" title={`${unidad} críticas`}>
+                    <span className="crit" title={fem ? 'Manzanas críticas' : 'Inmuebles críticos'}>
                       {z.niveles.critico || ''}
                     </span>
                   </li>
@@ -312,7 +313,7 @@ export default function App() {
               <span>Carga un GeoJSON o CSV en «Ajustes avanzados», o ejecuta <code>npm run seed</code>.</span>
             </div>
           )}
-          {zona && <ZonePanel zona={zona} inmueble={inmueble} pesos={pesos} onClose={() => elegirZona(null)} />}
+          {zona && <ZonePanel zona={zona} inmueble={inmueble} pesos={pesos} unidad={unidad} onClose={() => elegirZona(null)} />}
         </div>
       </div>
     </div>

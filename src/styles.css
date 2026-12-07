@@ -211,3 +211,18 @@ button:focus-visible, .ranking li:focus-visible, input:focus-visible, .btn:focus
   .ranking { max-height: 55vh; overflow-y: auto; }
   .top-bar { flex-direction: column; align-items: flex-start; }
 }
+
+/* Tarjetas de las dos preguntas: legibles desde el fondo de la sala */
+.q .eyebrow { font-size: 12.5px; }
+.top-title b { font-size: 17px; }
+.top .clamp2 { font-size: 13px; -webkit-line-clamp: 1; }
+.big .num { font-size: 64px; }
+.big .de { font-size: 14px; }
+.kpis { font-size: 14px; gap: 4px; }
+.kpis b { font-size: 17px; }
+@media (max-height: 820px) and (min-width: 901px) {
+  .q .eyebrow { font-size: 12px; }
+  .top-title b { font-size: 16px; }
+  .big .num { font-size: 54px; }
+  .kpis b { font-size: 16px; }
+}
