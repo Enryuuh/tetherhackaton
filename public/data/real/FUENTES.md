@@ -1,0 +1,86 @@
+# Fuentes de datos reales: Barranquilla Previene
+
+`scripts/build_data.py` genera los archivos de esta carpeta (`pip install -r scripts/requirements.txt` y luego `python scripts/build_data.py`). Las descargas crudas quedan en `scripts/.cache/`; con `--refresh` se descargan de nuevo.
+
+## Unidad de análisis
+
+**En `inmuebles.geojson`, cada feature es una manzana censal habitada del DANE** (MGN 2018), representada como un punto en el centroide oficial (`LATITUD`/`LONGITUD` del DANE). El `id` es `MZ-<COD_DANE_A>`, el código DANE de 22 dígitos de la manzana.
+
+El distrito tiene unas 237 000 huellas de edificio en OSM. Como puntos individuales, el archivo superaría los 15 MB, y además el censo solo publica hogares y personas a nivel de manzana. Por eso se agregó por manzana. Así, `hogares` y `personas` son conteos reales del censo y se pueden sumar sin inflar el total. Las huellas de OSM se usan como atributo de la manzana (pisos y tipologías precarias).
+
+## Fuentes
+
+| Variable | Fuente | URL | Licencia |
+|---|---|---|---|
+| Geometría (centroide de manzana), `hogares`, `personas`, `estrato`, `dependientes`, insumos de `material` e `informal` | DANE: MGN 2018 integrado con el CNPV 2018, manzana censal | https://geoportal.dane.gov.co/mparcgis/rest/services/MGN2018/Serv_CapaManzanaInt_2018/MapServer/0 (diccionario: https://www.dane.gov.co/files/geoportal-provisional/MGN2018_Integrado_CNPV2018_InstructivoUso.pdf) | Datos abiertos DANE, con cita de la fuente |
+| `ipm` | DANE: Índice de Pobreza Multidimensional por manzana (CNPV 2018 sobre MGN 2020) | https://geoportal.dane.gov.co/mparcgis/rest/services/POBREZA_MULTIDIMENSIONAL/Serv_MGN2020_Integrado_IPM/FeatureServer/325 | Datos abiertos DANE, con cita de la fuente |
+| `barrio`, `localidad`, `barrios.geojson` | OpenStreetMap: relaciones `boundary=administrative`, `admin_level=9` (barrios) y `8` (localidades) dentro del Distrito de Barranquilla (`admin_level=6`), vía Overpass API | https://overpass-api.de / https://www.openstreetmap.org | ODbL 1.0, © colaboradores de OpenStreetMap |
+| `pisos`, parte de `material` | OpenStreetMap: `way[building]` (centroide y etiquetas `building`, `building:levels`, `building:material`, `roof:material`) | Overpass API | ODbL 1.0 |
+| Amenaza de inundación | Drenajes de OSM (`waterway=river/stream/canal/drain/ditch`, `natural=water`) y Copernicus DEM GLO-30 | https://copernicus-dem-30m.s3.amazonaws.com/ (teselas N10/N11 W075) | Copernicus DEM: licencia libre © DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH 2014-2018, provisto bajo el programa COPERNICUS de la UE y la ESA |
+| Amenaza de deslizamiento | Pendiente derivada del Copernicus DEM GLO-30 | ídem | ídem |
+| Amenaza de incendio de cobertura vegetal | NASA FIRMS: focos de calor históricos de VIIRS S-NPP (2012+) y MODIS (2001+), archivos anuales de Colombia; ESA WorldCover 10 m 2021 v200 | https://firms.modaps.eosdis.nasa.gov/country/ ; https://esa-worldcover.org (tesela N09W075) | FIRMS: datos abiertos de NASA (citar NASA FIRMS). WorldCover: CC BY 4.0, © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) |
+
+## Cómo se calcula cada variable
+
+Todas las amenazas se calculan sobre una grilla de 30 m en UTM 18N (EPSG:32618) y luego se promedian dentro de cada polígono de manzana. Las manzanas que no tocan ningún píxel toman el valor de su punto representativo.
+
+### Amenaza (`amenaza_tipo`, `amenaza_nivel`)
+
+- **Antes de todo, el DEM se suaviza.** Copernicus GLO-30 es un modelo de superficie (DSM), así que incluye edificios y árboles. Para reducir ese ruido se le aplica un filtro gaussiano (σ = 2 px ≈ 60 m) antes de derivar pendiente y cotas.
+- **Inundación:** `max( f_hand · (0.4 + 0.6 · f_dist), 0.85 · f_baja )`.
+  - `f_dist = exp(-d/250 m)`, donde `d` es la distancia al drenaje o cuerpo de agua más cercano según OSM.
+  - `f_hand = exp(-h/5 m)`, donde `h` es la altura del terreno sobre ese drenaje (una aproximación a HAND).
+  - `f_baja = clip((10 m − cota)/10 m)`, que capta la llanura del Magdalena y la ciénaga de Mallorquín.
+  - **Limitación:** los arroyos urbanos que corren por calles no siempre están mapeados como `waterway` en OSM, así que esta amenaza los subestima.
+- **Deslizamiento:** `clip((pendiente° − 2)/10)`, que llega a 1 con 12° o más de pendiente. Es un indicador de susceptibilidad por pendiente. No incluye geología, porque no hay un mapa geotécnico abierto en formato vectorial.
+- **Incendio de cobertura vegetal:** `[0.6 · clip(veg/0.6) + 0.4 · (1 − exp(-n/3))] · sqrt(clip(veg/0.15))`.
+  - `veg` es la fracción de árboles, arbustos, pastizal, humedal o manglar (WorldCover) en una ventana de unos 330 m.
+  - `n` es la densidad de focos FIRMS en un radio de aproximadamente 1 km. Solo se usan los de `type = 0`, es decir, se excluyen las fuentes industriales estáticas.
+- **Tipo dominante:** `amenaza_tipo` es la amenaza con mayor nivel. Si el máximo queda por debajo de 0.15, se asigna `"ninguna"` con `amenaza_nivel = 0`.
+
+### Social (DANE CNPV 2018 por manzana)
+
+| Campo | Cálculo |
+|---|---|
+| `hogares` | `TP16_HOG` (si es 0 y hay personas: `personas/3.5`, mínimo 1) |
+| `personas` | `TP27_PERSO` |
+| `estrato` | Promedio ponderado de `TP19_EE_E1..E6` (viviendas por estrato de la factura de energía), redondeado a 1-6. Se ignora `E9` (sin estrato). Si falta, se usa la mediana del barrio. |
+| `dependientes` | `(TP34_1 [0-9 años] + 0.5·TP34_2 [10-19, aproximación de 10-14] + TP34_7..9 [60 años o más]) / Σ TP34_*` |
+| `ipm` | IPM por manzana / 100, emparejado por código DANE. Si no hay pareja, se usa la mediana del barrio (`fuente_ipm` lo indica). |
+
+### Vulnerabilidad física (proxies documentados)
+
+El CNPV integrado a manzana **no publica el material de paredes**, así que `material` e `informal` son proxies:
+
+- **`material`** (0-1, donde 1 es muy precario) = `0.35·(6−estrato)/5 + 0.25·ipm + 0.15·%sin_alcantarillado + 0.10·%sin_acueducto + 0.15·max(%vivienda tipo cuarto/otro, %edificios OSM precarios)`.
+  - Edificios OSM precarios: `building=hut/shed/cabin/ruins/container/...`, o material o techo de madera, lata o plástico.
+- **`informal`** = estrato promedio ≤ 2 **y** al menos una de estas condiciones:
+  - más del 50 % sin alcantarillado;
+  - más del 30 % sin acueducto;
+  - más del 25 % de viviendas tipo cuarto u otro (contenedor, carpa, refugio…);
+  - más del 30 % de edificios OSM precarios.
+- **`pisos`:** mediana de `building:levels` de OSM si la manzana tiene al menos 2 edificios con ese dato. Si no, se estima por tipo de vivienda: más del 60 % apartamentos da 4 pisos, más del 25 % da 2 pisos, y en otro caso 1 piso.
+
+## Campos `fuente_*` (códigos cortos, repetidos en cada feature)
+
+| Código | Significado |
+|---|---|
+| `DANE-MGN2018-mz` | Centroide oficial de la manzana censal |
+| `DANE-CNPV2018-mz` | Valor del censo 2018 para esa manzana |
+| `DANE-CNPV2018-mediana-barrio` | La manzana no tenía el dato; se usó la mediana del barrio |
+| `DANE-IPM2018-mz` / `DANE-IPM2018-mediana-barrio` | IPM de la manzana / mediana del barrio |
+| `OSM-admin9` / `OSM-admin9-cercano` | El barrio OSM contiene la manzana / es el barrio más cercano (OSM no cubre todos los barrios) |
+| `OSM-waterway+COP-DEM30` | Inundación (drenajes OSM + DEM Copernicus) |
+| `COP-DEM30-pendiente` | Deslizamiento (pendiente del DEM) |
+| `FIRMS+ESA-WorldCover` | Incendio (focos históricos + vegetación) |
+| `COP-DEM30+OSM+FIRMS(<0.15)` | Ninguna amenaza supera 0.15 |
+| `OSM-building:levels` / `proxy-DANE-tipo-vivienda` | Origen de `pisos` |
+| `proxy-CNPV+IPM+OSM` | `material` (fórmula de arriba) |
+| `proxy-CNPV-servicios` | `informal` (regla de arriba) |
+
+## Supuestos y limitaciones
+
+- **Datos de 2018:** el censo es de 2018 y el IPM por manzana se construyó con el CNPV 2018. Los barrios nuevos posteriores a 2018 no aparecen.
+- **Amenazas indicativas:** son indicadores de susceptibilidad derivados de datos globales abiertos, no un estudio de amenaza oficial. Si se consiguen los mapas del POT o de la Oficina de Gestión del Riesgo, reemplazan estas capas sin cambiar el esquema.
+- **Cobertura de barrios en OSM:** OSM tiene unos 120 de los barrios del distrito. Las manzanas fuera de esos polígonos toman el barrio OSM más cercano (`fuente_barrio = OSM-admin9-cercano`).
+- **Atribución obligatoria** al publicar: «© colaboradores de OpenStreetMap (ODbL)», «Fuente: DANE, CNPV 2018 y MGN», «Copernicus DEM © DLR/Airbus, programa Copernicus», «ESA WorldCover 2021 (CC BY 4.0)», «NASA FIRMS».
