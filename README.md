@@ -127,22 +127,68 @@ npm run build     # build de producción en dist/
 
 La base ya funciona de punta a punta: modelo, mapa, plan y antes/después. **Cada integrante toma una parte de lo que ya existe y la pule.** No se construye nada desde cero: se mejora, se valida y se deja lista para la demo.
 
-### Cómo trabajamos
-1. Cada uno trabaja en su rama: `git checkout -b pulido/<nombre>`.
-2. Toca **solo los archivos de su parte** (columna «Archivos»), para no pisarse.
-3. Antes de subir: `npm test` y `npm run build` deben pasar. Luego abre un Pull Request a `main`.
-4. Luis revisa y une los PR. Cada uno marca sus tareas en esta lista (`[x]`).
+### Ramas
+
+| Integrante | Rama |
+|---|---|
+| Luis | `pulido/luis` |
+| Ronaldo | `pulido/ronaldo` |
+| Maxy | `pulido/maxy` |
+| Steven | `pulido/steven` |
+
+`main` es la versión estable, la que se presenta. **Nadie hace commit directo a `main`**: todo entra por Pull Request.
+
+#### Primera vez (cada integrante)
+```bash
+git clone https://github.com/Enryuuh/tetherhackaton.git
+cd tetherhackaton
+git checkout pulido/<tu-nombre>      # ej: git checkout pulido/maxy
+npm install
+npm run seed                         # datos de demostración
+npm run dev                          # http://localhost:5173
+```
+
+#### Ciclo de trabajo
+```bash
+# 1. Antes de empezar: traer lo último de main a tu rama
+git checkout pulido/<tu-nombre>
+git pull origin main
+
+# 2. Trabajar SOLO en los archivos de tu parte (ver «Reparto»)
+
+# 3. Verificar antes de subir
+npm test
+npm run build
+
+# 4. Guardar y subir
+git add <archivos>
+git commit -m "Qué cambiaste, en una línea"
+git push origin pulido/<tu-nombre>
+```
+
+#### Pull Request
+1. En GitHub, **Compare & pull request**: de `pulido/<tu-nombre>` hacia `main`.
+2. En la descripción: qué cambiaste, cómo probarlo y una captura si es visual.
+3. Luis revisa, prueba en el navegador y une. Después del merge, todos hacen `git pull origin main` en su rama.
+4. Marca tus tareas como hechas (`[x]`) en este README dentro del mismo PR.
+
+#### Reglas
+- **Toca solo tus archivos.** Si necesitas un cambio en la parte de otro, pídeselo o avísale antes.
+- **PR pequeños y seguidos** (uno por tarea): son más fáciles de revisar y de deshacer.
+- **Si hay conflicto** al hacer `git pull origin main`, resuélvelo en tu rama, no en `main`. Si dudas, pregunta antes.
+- **No subir** `node_modules/`, `dist/`, `scripts/.cache/` ni archivos con claves (ya están en `.gitignore`).
+- **10 de diciembre, 1:00 p. m.:** congelamiento. Después de esa hora solo entran arreglos críticos.
 
 ### Reparto
 
 | Integrante | Parte que pule | Archivos |
 |---|---|---|
-| **Luis** | Modelo de riesgo, integración, tests y diseño del mapa | `src/model/*`, `src/data/*`, `src/components/Map.tsx` |
+| **Luis** | Modelo de riesgo, integración, tests, y **todo el diseño visual y UX** (mapa incluido) | `src/model/*`, `src/data/*`, `src/components/*`, `src/styles.css`, `index.html` |
 | **Ronaldo** | Datos reales | `scripts/*`, `public/data/*` |
-| **Maxy** | Interfaz y experiencia (todo menos el mapa) | `src/components/*` (excepto `Map.tsx`), `src/App.tsx`, `src/styles.css` |
+| **Maxy** | Funcionalidad del frontend, rendimiento y deploy | `src/App.tsx` (lógica), `src/components/format.ts`, `vite.config.ts`, `package.json`, configuración de Vercel |
 | **Steven** | Validación, contenido y pitch | `README.md`, `docs/*` |
 
-#### Luis · Modelo de riesgo, integración, tests y mapa
+#### Luis · Modelo, integración, tests, diseño visual y UX
 - [ ] Revisar pesos y umbrales en `src/model/risk.ts`. Con datos reales, ¿quedan pocos o demasiados críticos? Ajustar con criterio y documentarlo.
 - [ ] Calibrar efectos y costos de cada medida en `src/model/measures.ts` con referencias reales (costo de canalización por km, subsidio de reubicación, VIS).
 - [ ] Revisar las reglas de `decidirMedida`: casos borde y textos de «por qué» claros para el jurado.
@@ -156,6 +202,15 @@ La base ya funciona de punta a punta: modelo, mapa, plan y antes/después. **Cad
 - [ ] Test de invariantes del plan con los datos reales: los conteos cuadran, el riesgo nunca sube, presupuesto 0 → nada cambia, más presupuesto → nunca menos críticos que bajan.
 - [ ] Prueba completa en el navegador antes de cada PR grande: cargar app → «Ejecutar plan» → seleccionar zona → clic en inmueble → mover sliders → exportar CSV → cargar archivo.
 - [ ] Probar el deploy de Vercel en otro computador y en celular el 10 de diciembre en la mañana.
+
+**Diseño visual y UX** (`src/components/*`, `src/styles.css`)
+- [ ] Sistema visual: paleta, tipografía, espaciados y jerarquía coherentes con la marca del hackathon (navy, verde, amarillo).
+- [ ] Tarjetas de las dos preguntas: que se lean en 3 segundos desde el fondo de la sala.
+- [ ] Ranking, panel de zona y controles (presupuesto, pesos, amenazas): claridad, estados hover y selección, microinteracciones.
+- [ ] Flujo de la demo: que el recorrido «ver ranking → elegir zona → clic en inmueble → Ejecutar plan» sea obvio sin explicarlo.
+- [ ] Responsive: proyector (1280×720), laptop y celular. Que el panel de zona no tape el mapa.
+- [ ] Estados de carga, vacío y error con diseño propio.
+- [ ] Accesibilidad básica: contraste, tamaños mínimos y foco con teclado.
 
 **Diseño del mapa** (`src/components/Map.tsx`)
 - [ ] Estilo del mapa base, colores por nivel, tamaño y opacidad de los puntos, y rótulos de zona legibles en el proyector.
@@ -171,16 +226,19 @@ La base ya funciona de punta a punta: modelo, mapa, plan y antes/después. **Cad
 - [ ] Mejorar `scripts/seed.mjs` con coordenadas reales de barrios, por si los datos reales no alcanzan.
 - [ ] Documentar fuentes, licencias y supuestos en `public/data/real/FUENTES.md`.
 
-#### Maxy · Interfaz y experiencia
-- [ ] Revisar la app en pantalla del proyector (1280×720) y en celular. Corregir lo que se corte o se superponga, sobre todo el panel de zona sobre el mapa.
-- [ ] Pulir tarjetas de las dos preguntas, ranking, panel de zona y controles (presupuesto, pesos, amenazas).
-- [ ] Pantalla de carga mientras llega el mapa y estado vacío si no hay datos.
-- [ ] Deploy en Vercel y probar el link desde otro computador.
+#### Maxy · Funcionalidad del frontend, rendimiento y deploy
+- [ ] **Deploy en Vercel** conectado a `main` (cada merge se publica solo) y link probado desde otro computador.
+- [ ] Exportar el plan también en **PDF** (hoy solo hay CSV).
+- [ ] Carga de archivos: mensajes claros cuando el archivo no sirve y mostrar cuántas filas se leyeron o descartaron.
+- [ ] Rendimiento con los datos reales (miles de inmuebles): que mover los sliders no se trabe (memoización, *debounce*).
+- [ ] Separar el bundle: cargar MapLibre aparte para que la página abra más rápido (hoy pesa > 500 kB).
+- [ ] Guardar en la URL el presupuesto, los pesos y la zona elegida, para compartir un escenario con un link.
+- [ ] Coordinar con Luis cualquier cambio en `App.tsx` que toque diseño o estructura visual.
 
 #### Steven · Validación, contenido y pitch
 - [ ] Verificar con fuente y fecha cada dato de la sección 1 (68 barrios, ~300 casas en Nueva Colombia, 9 de 15 arroyos, Salamanca 2024). Quitar lo que no se pueda confirmar.
 - [ ] Comparar el ranking de la app con la realidad: ¿las zonas #1 a #5 tienen sentido? Reportar a Luis lo que no cuadre.
-- [ ] Revisar todos los textos de la app (títulos, botones, razones de cada medida, «Supuestos del modelo»): ortografía y claridad para alguien no técnico. Pasar los cambios a Maxy (interfaz) y a Luis (razones en `src/model/measures.ts`).
+- [ ] Revisar todos los textos de la app (títulos, botones, razones de cada medida, «Supuestos del modelo»): ortografía y claridad para alguien no técnico. Pasar los cambios a Luis (interfaz y razones en `src/model/measures.ts`).
 - [ ] Escribir `docs/pitch.md` con el guion de 5 minutos y preparar las slides.
 - [ ] Preparar respuestas para el jurado: «¿de dónde salen los datos?», «¿por qué esos pesos?», «¿cómo lo usaría la Alcaldía?».
 - [ ] Ensayar la demo con el equipo y subir el proyecto a DoraHacks antes de las 3:00 p. m. del 10 de diciembre.
@@ -188,7 +246,8 @@ La base ya funciona de punta a punta: modelo, mapa, plan y antes/después. **Cad
 ### Entregas entre partes
 - **Ronaldo → Luis:** GeoJSON real con el esquema → integración en la app.
 - **Luis → Steven:** números finales (ranking, críticos que bajan de nivel) → pitch.
-- **Steven → Maxy y Luis:** qué se muestra en la demo y en qué orden, y correcciones de texto → ajustes de interfaz y mapa.
+- **Steven → Luis:** qué se muestra en la demo y en qué orden, y correcciones de texto → ajustes de diseño y UX.
+- **Luis ↔ Maxy:** `App.tsx` es compartido. Luis cambia lo visual y Maxy la lógica; avisarse antes de tocarlo.
 - **Todos → Luis:** antes de cada PR, `npm test` y `npm run build` pasan. Luis corre la prueba completa en el navegador antes de unir.
 - **Todos:** congelar el código el 10 de diciembre a la 1:00 p. m.
 
