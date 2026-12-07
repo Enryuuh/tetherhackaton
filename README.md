@@ -82,6 +82,13 @@ Se elige la temporada con tres botones: **Año normal**, **Lluvias** (el mes má
 - **¿A quién avisar?** Cuando el clima real supera lo normal, la app dice qué barrios y cuántas personas hay que alertar, y deja listo el mensaje para la comunidad. Con el peor aguacero registrado (30 de abril de 2026, 316 mm en 3 días): alerta roja por inundación en 92 barrios, con 212.160 personas en manzanas de riesgo alto o crítico.
 - **Reportes ciudadanos.** Cualquiera marca en el mapa un arroyo creciendo, una grieta o humo. El reporte aparece en la zona para que se inspeccione. Es una demostración: se guarda solo en el navegador.
 
+### ¿Quién paga? Financiamiento mixto
+No se le pide todo a la Alcaldía. En el paso 3, la app reparte el costo del plan elegido entre **público directo**, **banca de desarrollo y cooperación** (BID, FDN, Fondo Adaptación), **beneficiarios** (valorización, que ya pagó arroyos en Barranquilla) y **privado** (APP, operador de alcantarillado, cajas de compensación, aseguradoras).
+
+Con el plan completo (≈ $1,1 billones), solo ≈ 28% sale del presupuesto público. Prevenir ahorra ≈ $4 por cada $1 invertido (NIBS 2019; Banco Mundial 2019).
+
+Como la app **mide el resultado** (críticos que bajan de nivel), permite **pagar por resultados**: Colombia hizo el primer bono de impacto social de un país en desarrollo en 2017. Y su índice de lluvia de NASA POWER podría activar un **seguro paramétrico**. Detalle, fuentes y lo que falta verificar en [`docs/financiamiento.md`](docs/financiamiento.md).
+
 ### Lo que nos diferencia
 - **Sirve para decidir, no solo para mostrar.** Moviendo el presupuesto o el peso entre lo físico y lo social, el plan se recalcula al instante. El jurado o la Alcaldía pueden probar sus propios criterios.
 - **Transparente.** Pesos, efectos y costos son supuestos visibles en la app y documentados. Nada es una caja negra.
@@ -90,7 +97,7 @@ Se elige la temporada con tres botones: **Año normal**, **Lluvias** (el mes má
 - **Rápido y sin dependencias:** web estática, sin servidor, publicable en Vercel con un link.
 
 ### Estado actual
-- ✅ App completa y funcionando: modelo, mapa, plan, antes/después, escenario climático con NASA POWER, exportar en CSV. Tiene 35 tests que pasan.
+- ✅ App completa y funcionando: modelo, mapa, plan, antes/después, escenario climático con NASA POWER, exportar en CSV. Tiene 38 tests que pasan.
 - ✅ Repositorio con README completo y reglas para agentes. Cada integrante tiene su rama y su bitácora: Luis, Ronaldo, Maxy, Steven y Pimienta.
 - 🔄 Datos reales: `scripts/build_data.py` ya genera `public/data/real/inmuebles.geojson` (7.812 manzanas DANE) y `barrios.geojson` (212 barrios OSM). Falta que Ronaldo revise la calidad y los suba en su PR. Sin esos archivos la app usa la **semilla sintética** y lo indica en el encabezado.
 - ⏳ Pendiente: calibrar los costos con referencias reales, verificar las cifras del pitch, publicar en Vercel y ensayar la demo antes del congelamiento del 10 de diciembre a la 1:00 p. m.
@@ -198,6 +205,13 @@ multiplicador    = 0,6 + 0,8 × índice      (índice 0,5 = año típico = ×1)
 - el mapa antes y después.
 
 Se puede exportar el plan completo en CSV.
+
+**Financiamiento mixto** ([`src/model/financiamiento.ts`](src/model/financiamiento.ts)). El costo de cada medida en el plan se reparte con una mezcla propuesta:
+- **Mitigar:** 30% valorización, 35% banca de desarrollo, 20% fondo distrital y presupuesto, 15% APP y privados.
+- **Reubicar:** 50% subsidio de vivienda, 20% cajas de compensación, 15% constructoras y hogar, 15% Fondo Adaptación y cooperación.
+- **Comunicar:** 70% aseguradoras, operadores y RSE; 30% Distrito.
+
+Las pérdidas evitadas se estiman con la referencia internacional de 4:1.
 
 > Todos los porcentajes y costos son **supuestos explícitos**, visibles en la UI («Ajustes avanzados y supuestos») y editables en [`src/model/measures.ts`](src/model/measures.ts).
 

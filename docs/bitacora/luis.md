@@ -19,6 +19,30 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-07 · Justificación económica y bloque «¿Quién paga?»
+- **Qué:**
+  - **`docs/financiamiento.md`:** justificación económica con fuentes.
+    - Prevenir ahorra entre $4 y $6 por cada $1 (NIBS 2019; Banco Mundial, *Lifelines* 2019), y las alertas tempranas tienen una relación de 1:9.
+    - Precedentes en Barranquilla: valorización, créditos FDN y BID, y $1,2 billones invertidos en arroyos.
+    - Mezcla público-privada por medida.
+    - Pago por resultados y seguro paramétrico, que la app hace posibles.
+    - Qué no se usa (obras por impuestos) y por qué, y una lista de lo que falta verificar.
+  - **App** (`src/model/financiamiento.ts`, `QuienPaga.tsx`), en el paso 3:
+    - El costo del plan elegido se reparte entre público, banca de desarrollo y cooperación, beneficiarios y privado.
+    - Muestra las pérdidas evitadas estimadas (4:1) y una tabla de fuentes.
+    - La mezcla cambia al mover el presupuesto: al 25% es 20% público; con el plan completo, ≈ 28%.
+- **Por qué:** pedido de Luis. Decir «lo paga la Alcaldía» no suma en el jurado; hace falta mostrar una mezcla de financiamiento público y privado.
+- **Archivos:** `docs/financiamiento.md`, `src/model/financiamiento.ts`, `src/model/model.test.ts`, `src/components/QuienPaga.tsx`, `src/App.tsx`, `src/styles.css`
+- **Cómo probarlo:**
+  1. `npm test` (38 tests).
+  2. `npm run dev` → paso 3 → «¿Quién paga?».
+  3. Mueve el presupuesto y abre «Ver fuentes y supuestos».
+- **README actualizado:** Resumen (justificación económica), sección 03 (financiamiento mixto) y casillas de Luis.
+- **Pendiente / avisos:**
+  - **Steven:** pasar las cifras y fuentes de `docs/financiamiento.md` al pitch.
+  - **Pimienta:** verificar subsidio VIS 2026, si Barranquilla es ZOMAC, el estudio de Fenalco y el informe de la Comisión Global de Adaptación.
+  - Los porcentajes son una propuesta del equipo y deben presentarse así.
+
 ## 2026-12-07 · Alertas tempranas «¿A quién avisar?» y reportes ciudadanos (prototipos)
 - **Qué:**
   - **Alertas** (`src/model/alertas.ts`, `AlertasPanel.tsx`):

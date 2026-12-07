@@ -4,6 +4,7 @@ import { calcularRiesgo, nivelDe, normalizadorRelativo } from './risk'
 import { aplicarMedida, COSTO_UNITARIO, decidirMedida } from './measures'
 import { evaluar } from './prioritize'
 import { calcularAlertas, nivelAlerta } from './alertas'
+import { financiar, MEZCLA } from './financiamiento'
 import { desdeCSV, desdeGeoJSON, normalizarAmenaza, normalizarNivel } from '../data/adapter'
 import { derivar, escenarioEn, indiceDeFecha, MULT_MAX, MULT_MIN, percentil } from './clima'
 
@@ -298,5 +299,25 @@ describe('alertas tempranas', () => {
     expect(a[0].barrios.map((b) => b.barrio)).toEqual(['Arroyo'])
     expect(a[0].personas).toBe(5 * base.personas)
     expect(a[0].mensaje).toContain('Arroyo')
+  })
+})
+
+describe('financiamiento mixto', () => {
+  const data: Inmueble[] = [
+    ...Array.from({ length: 6 }, (_, k) => ({ ...base, id: `l${k}`, barrio: 'Ladera' })),
+    ...Array.from({ length: 6 }, (_, k) => ({ ...base, id: `i${k}`, barrio: 'Arroyo', amenaza_tipo: 'inundacion' as const, amenaza_nivel: 0.7, informal: false })),
+  ]
+  it('la mezcla de cada medida suma 100%', () => {
+    for (const fuentes of Object.values(MEZCLA)) expect(fuentes.reduce((a, f) => a + f.pct, 0)).toBeCloseTo(1)
+  })
+  it('lo financiado cuadra con el costo del plan', () => {
+    const r = evaluar(data, { pesos: { fisica: 0.5 }, presupuesto: Infinity })
+    const f = financiar(r)
+    expect(f.total).toBeCloseTo(r.totales.costoPlan)
+    expect(Object.values(f.porTipo).reduce((a, b) => a + b, 0)).toBeCloseTo(f.total)
+  })
+  it('presupuesto 0 => nada que financiar', () => {
+    const f = financiar(evaluar(data, { pesos: { fisica: 0.5 }, presupuesto: 0 }))
+    expect(f.total).toBe(0)
   })
 })

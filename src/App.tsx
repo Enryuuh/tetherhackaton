@@ -10,6 +10,8 @@ import KeyAnswers from './components/KeyAnswers'
 import ZonePanel from './components/ZonePanel'
 import ClimaPanel, { peorAguacero, resolverClima, type ModoClima } from './components/ClimaPanel'
 import AlertasPanel from './components/AlertasPanel'
+import QuienPaga from './components/QuienPaga'
+import { financiar } from './model/financiamiento'
 import { calcularAlertas } from './model/alertas'
 import { barrioCercano, cargarReportes, guardarReportes, TIPO_REPORTE_LABEL, type Reporte, type TipoReporte } from './data/reportes'
 import { cargarClima, climatologia, derivar, type Derivados } from './model/clima'
@@ -109,6 +111,7 @@ export default function App() {
 
   const elegirZona = (b: string | null, id: string | null = null) => (setZonaSel(b), setInmSel(id))
 
+  const fin = useMemo(() => financiar(r), [r])
   const alertas = useMemo(() => calcularAlertas(r, clima, modoClima.tipo === 'base' ? '' : climaRes.titulo), [r, clima, modoClima.tipo, climaRes.titulo])
   const enAlerta = useMemo(() => {
     const m = new Map<string, 'naranja' | 'roja'>()
@@ -224,6 +227,7 @@ export default function App() {
                 </span>
               )}
             </div>
+            <QuienPaga f={fin} />
           </section>
 
           <section className="paso grow">
