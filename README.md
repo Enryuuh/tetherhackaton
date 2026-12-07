@@ -104,6 +104,9 @@ src/
   components/KeyAnswers.tsx  Tarjetas de las dos preguntas del reto
   components/ZonePanel.tsx   Detalle de zona y desglose por inmueble
   App.tsx               Estado, controles, ranking, exportación
+docs/
+  bitacora/             Registro de cambios por rol (uno por integrante)
+AGENTS.md               Reglas de trabajo para agentes de IA (CLAUDE.md lo importa)
 scripts/
   seed.mjs              Generador de datos semilla
   build_data.py         Pipeline de datos reales (en curso)
@@ -161,7 +164,9 @@ git pull origin main
 npm test
 npm run build
 
-# 4. Guardar y subir
+# 4. Documentar: entrada en docs/bitacora/<tu-nombre>.md + README actualizado
+
+# 5. Guardar y subir
 git add <archivos>
 git commit -m "Qué cambiaste, en una línea"
 git push origin pulido/<tu-nombre>
@@ -169,11 +174,12 @@ git push origin pulido/<tu-nombre>
 
 #### Pull Request
 1. En GitHub, **Compare & pull request**: de `pulido/<tu-nombre>` hacia `main`.
-2. En la descripción: qué cambiaste, cómo probarlo y una captura si es visual.
+2. En la descripción: qué cambiaste, cómo probarlo y una captura si es visual. Incluye el link a tu entrada de bitácora.
 3. Luis revisa, prueba en el navegador y une. Después del merge, todos hacen `git pull origin main` en su rama.
 4. Marca tus tareas como hechas (`[x]`) en este README dentro del mismo PR.
 
 #### Reglas
+- **Documenta cada cosa que agregues** en el mismo PR: una entrada en tu bitácora [`docs/bitacora/<tu-nombre>.md`](docs/bitacora/README.md) (qué, por qué, archivos, cómo probarlo) y la sección del README que cambie. Así todo queda unificado y rastreable por rol. **Un PR sin esto no se une.**
 - **Si usas un agente de IA** (Claude Code, Cursor, Copilot…), debe leer y seguir [`AGENTS.md`](AGENTS.md) antes de tocar código. Ahí están las reglas de cada rol.
 - **Toca solo tus archivos.** Si necesitas un cambio en la parte de otro, pídeselo o avísale antes.
 - **PR pequeños y seguidos** (uno por tarea): son más fáciles de revisar y de deshacer.

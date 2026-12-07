@@ -7,7 +7,7 @@ Este archivo es para cualquier agente de IA (Claude Code, Cursor, Copilot, Codex
 1. Pregunta (o identifica por la rama actual con `git branch --show-current`) **para qué integrante trabajas**. Cada rama `pulido/<nombre>` corresponde a un rol (sección 2).
 2. Si estás en `main`, **no edites nada**: cámbiate a la rama del integrante (`git checkout pulido/<nombre>`).
 3. Trae lo último: `git pull origin main`.
-4. Lee las tareas de ese integrante en `README.md` (sección 5, «Reparto»). Trabaja en ellas, no en otras.
+4. Lee las tareas de ese integrante en `README.md` (sección 5, «Reparto») y su bitácora en `docs/bitacora/<nombre>.md` para saber qué se hizo ya. Trabaja en esas tareas, no en otras.
 
 ## 1. Reglas generales (todos los roles)
 
@@ -21,6 +21,14 @@ Este archivo es para cualquier agente de IA (Claude Code, Cursor, Copilot, Codex
 - El esquema interno está en `src/data/schema.ts` (`Inmueble`). Todo dataset debe normalizarse a él mediante `src/data/adapter.ts`.
 - `public/data/real/inmuebles.geojson` debe tener exactamente las propiedades del esquema. Si alguien necesita cambiar el esquema, **lo decide Luis**.
 - La fórmula del riesgo (`100 · A · (w·Vf + (1−w)·Vs)`) y los niveles (bajo <25, medio 25–50, alto 50–75, crítico ≥75) solo los cambia Luis, y si cambian se actualiza el README.
+
+### Documentar cada cambio (obligatorio)
+Todo lo que se agregue o cambie **se documenta en el mismo PR**, para que el trabajo quede unificado y rastreable por rol:
+1. **Bitácora del rol:** agrega una entrada arriba de todo en `docs/bitacora/<nombre>.md` con fecha, qué, por qué, archivos, cómo probarlo, sección del README actualizada y link del PR. Sigue el formato que está en ese archivo.
+2. **README actualizado:** si el cambio afecta algo que el README describe (funcionalidad, fórmula, supuestos, datos, archivos, comandos, arquitectura), actualiza **esa sección** en el mismo PR. El README siempre debe describir la app tal como está en `main`.
+3. **Tareas:** marca `[x]` en tus tareas de la sección 5 del README. Si aparece una tarea nueva, agrégala en tu lista.
+4. **Conflictos en Markdown:** cada uno escribe en su bitácora y en sus casillas. Si dos tocan la misma sección del README, al hacer `git pull origin main` conserva **ambos** cambios.
+5. Un PR sin entrada en la bitácora o con el README desactualizado **no se une**. El agente debe recordárselo al integrante antes del commit.
 
 ### Calidad antes de commit
 - `npm test` debe pasar (tests del modelo en `src/model/model.test.ts`).
@@ -57,7 +65,7 @@ Este archivo es para cualquier agente de IA (Claude Code, Cursor, Copilot, Codex
 | `pulido/steven` | Steven | Validación, contenido y pitch | `docs/pitch.md`, `docs/jurado.md`, sección 1 de `README.md` |
 | `pulido/pimienta` | Pimienta | Investigación de referencias y plan de respaldo | `docs/investigacion/*`, `public/data/referencia/*` |
 
-Cada integrante puede editar **sus propias casillas** (`[ ]` → `[x]`) en la sección 5 del `README.md`.
+Además de sus archivos, **todos** pueden editar: su bitácora `docs/bitacora/<nombre>.md`, sus casillas (`[ ]` → `[x]`) en la sección 5 del `README.md` y la sección del README que describa lo que cambiaron.
 
 ### Luis · modelo, tests, diseño y UX
 - Cada cambio en `src/model/` va con su test en `src/model/model.test.ts`.
