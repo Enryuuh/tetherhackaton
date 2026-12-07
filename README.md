@@ -137,12 +137,12 @@ La base ya funciona de punta a punta: modelo, mapa, plan y antes/después. **Cad
 
 | Integrante | Parte que pule | Archivos |
 |---|---|---|
-| **Luis** | Modelo de riesgo, integración, textos de la app y diseño del mapa | `src/model/*`, `src/data/*`, `src/components/Map.tsx` |
+| **Luis** | Modelo de riesgo, integración, tests y diseño del mapa | `src/model/*`, `src/data/*`, `src/components/Map.tsx` |
 | **Ronaldo** | Datos reales | `scripts/*`, `public/data/*` |
 | **Maxy** | Interfaz y experiencia (todo menos el mapa) | `src/components/*` (excepto `Map.tsx`), `src/App.tsx`, `src/styles.css` |
 | **Steven** | Validación, contenido y pitch | `README.md`, `docs/*` |
 
-#### Luis · Modelo de riesgo, integración, textos y mapa
+#### Luis · Modelo de riesgo, integración, tests y mapa
 - [ ] Revisar pesos y umbrales en `src/model/risk.ts`. Con datos reales, ¿quedan pocos o demasiados críticos? Ajustar con criterio y documentarlo.
 - [ ] Calibrar efectos y costos de cada medida en `src/model/measures.ts` con referencias reales (costo de canalización por km, subsidio de reubicación, VIS).
 - [ ] Revisar las reglas de `decidirMedida`: casos borde y textos de «por qué» claros para el jurado.
@@ -150,10 +150,12 @@ La base ya funciona de punta a punta: modelo, mapa, plan y antes/después. **Cad
 - [ ] Agregar tests por cada ajuste en `src/model/model.test.ts`.
 - [ ] Revisar y unir los PR del equipo.
 
-**Textos de la app**
-- [ ] Revisar todos los textos (títulos, botones, tarjetas, razones de cada medida, «Supuestos del modelo»): ortografía y claridad para alguien no técnico.
-- [ ] Unificar el tono y los términos («inmueble», «zona», «crítico») en toda la app. Las etiquetas viven en `src/data/schema.ts` y las razones en `src/model/measures.ts`.
-- [ ] Para textos dentro de `App.tsx` o de los componentes de Maxy: pasarle los cambios a Maxy o coordinar el PR con él/ella para no pisarse.
+**Tests** (`src/model/model.test.ts`, `npm test`)
+- [ ] Ampliar los tests del modelo: cada regla de `decidirMedida`, cada efecto de medida y los umbrales de nivel.
+- [ ] Tests del adapter con archivos reales: GeoJSON de Ronaldo, CSV con `;` y comas decimales, columnas faltantes o vacías.
+- [ ] Test de invariantes del plan con los datos reales: los conteos cuadran, el riesgo nunca sube, presupuesto 0 → nada cambia, más presupuesto → nunca menos críticos que bajan.
+- [ ] Prueba completa en el navegador antes de cada PR grande: cargar app → «Ejecutar plan» → seleccionar zona → clic en inmueble → mover sliders → exportar CSV → cargar archivo.
+- [ ] Probar el deploy de Vercel en otro computador y en celular el 10 de diciembre en la mañana.
 
 **Diseño del mapa** (`src/components/Map.tsx`)
 - [ ] Estilo del mapa base, colores por nivel, tamaño y opacidad de los puntos, y rótulos de zona legibles en el proyector.
@@ -178,7 +180,7 @@ La base ya funciona de punta a punta: modelo, mapa, plan y antes/después. **Cad
 #### Steven · Validación, contenido y pitch
 - [ ] Verificar con fuente y fecha cada dato de la sección 1 (68 barrios, ~300 casas en Nueva Colombia, 9 de 15 arroyos, Salamanca 2024). Quitar lo que no se pueda confirmar.
 - [ ] Comparar el ranking de la app con la realidad: ¿las zonas #1 a #5 tienen sentido? Reportar a Luis lo que no cuadre.
-- [ ] Señalarle a Luis los textos de la app que no se entiendan desde el punto de vista del jurado.
+- [ ] Revisar todos los textos de la app (títulos, botones, razones de cada medida, «Supuestos del modelo»): ortografía y claridad para alguien no técnico. Pasar los cambios a Maxy (interfaz) y a Luis (razones en `src/model/measures.ts`).
 - [ ] Escribir `docs/pitch.md` con el guion de 5 minutos y preparar las slides.
 - [ ] Preparar respuestas para el jurado: «¿de dónde salen los datos?», «¿por qué esos pesos?», «¿cómo lo usaría la Alcaldía?».
 - [ ] Ensayar la demo con el equipo y subir el proyecto a DoraHacks antes de las 3:00 p. m. del 10 de diciembre.
@@ -186,8 +188,8 @@ La base ya funciona de punta a punta: modelo, mapa, plan y antes/después. **Cad
 ### Entregas entre partes
 - **Ronaldo → Luis:** GeoJSON real con el esquema → integración en la app.
 - **Luis → Steven:** números finales (ranking, críticos que bajan de nivel) → pitch.
-- **Steven → Maxy y Luis:** qué se muestra en la demo y en qué orden → ajustes de interfaz, textos y mapa.
-- **Luis ↔ Maxy:** cambios de texto en `App.tsx` y en los componentes se coordinan antes de abrir el PR.
+- **Steven → Maxy y Luis:** qué se muestra en la demo y en qué orden, y correcciones de texto → ajustes de interfaz y mapa.
+- **Todos → Luis:** antes de cada PR, `npm test` y `npm run build` pasan. Luis corre la prueba completa en el navegador antes de unir.
 - **Todos:** congelar el código el 10 de diciembre a la 1:00 p. m.
 
 ---
