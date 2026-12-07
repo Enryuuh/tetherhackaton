@@ -135,6 +135,7 @@ La base ya funciona de punta a punta: modelo, mapa, plan y antes/después. **Cad
 | Ronaldo | `pulido/ronaldo` |
 | Maxy | `pulido/maxy` |
 | Steven | `pulido/steven` |
+| Pimienta | `pulido/pimienta` |
 
 `main` es la versión estable, la que se presenta. **Nadie hace commit directo a `main`**: todo entra por Pull Request.
 
@@ -173,6 +174,7 @@ git push origin pulido/<tu-nombre>
 4. Marca tus tareas como hechas (`[x]`) en este README dentro del mismo PR.
 
 #### Reglas
+- **Si usas un agente de IA** (Claude Code, Cursor, Copilot…), debe leer y seguir [`AGENTS.md`](AGENTS.md) antes de tocar código. Ahí están las reglas de cada rol.
 - **Toca solo tus archivos.** Si necesitas un cambio en la parte de otro, pídeselo o avísale antes.
 - **PR pequeños y seguidos** (uno por tarea): son más fáciles de revisar y de deshacer.
 - **Si hay conflicto** al hacer `git pull origin main`, resuélvelo en tu rama, no en `main`. Si dudas, pregunta antes.
@@ -186,7 +188,8 @@ git push origin pulido/<tu-nombre>
 | **Luis** | Modelo de riesgo, integración, tests, y **todo el diseño visual y UX** (mapa incluido) | `src/model/*`, `src/data/*`, `src/components/*`, `src/styles.css`, `index.html` |
 | **Ronaldo** | Datos reales | `scripts/*`, `public/data/*` |
 | **Maxy** | Funcionalidad del frontend, rendimiento y deploy | `src/App.tsx` (lógica), `src/components/format.ts`, `vite.config.ts`, `package.json`, configuración de Vercel |
-| **Steven** | Validación, contenido y pitch | `README.md`, `docs/*` |
+| **Steven** | Validación, contenido y pitch | `docs/pitch.md`, `docs/jurado.md`, `README.md` (sección 1) |
+| **Pimienta** | Investigación de referencias y plan de respaldo | `docs/investigacion/*`, `public/data/referencia/*` |
 
 #### Luis · Modelo, integración, tests, diseño visual y UX
 - [ ] Revisar pesos y umbrales en `src/model/risk.ts`. Con datos reales, ¿quedan pocos o demasiados críticos? Ajustar con criterio y documentarlo.
@@ -243,11 +246,22 @@ git push origin pulido/<tu-nombre>
 - [ ] Preparar respuestas para el jurado: «¿de dónde salen los datos?», «¿por qué esos pesos?», «¿cómo lo usaría la Alcaldía?».
 - [ ] Ensayar la demo con el equipo y subir el proyecto a DoraHacks antes de las 3:00 p. m. del 10 de diciembre.
 
+#### Pimienta · Investigación de referencias y plan de respaldo
+- [ ] **Costos reales** para reemplazar los referenciales de `src/model/measures.ts`: canalización de arroyos (por km o por obra: calle 85, Hospital, calles 75–76), muros de contención en ladera, subsidio de reubicación/VIS, campañas de alerta temprana. Con fuente y fecha → `docs/investigacion/costos.md`. Entregar a Luis.
+- [ ] **Efectividad de las medidas**: evidencia de cuánto reduce el riesgo cada una (canalización vs. inundación, obras en ladera, sistemas de alerta temprana). Sirve para defender los % del modelo → `docs/investigacion/efectividad.md`.
+- [ ] **Capas de referencia oficiales**: lista de arroyos y puntos críticos de la Alcaldía, barrios priorizados del Plan de Laderas, límites de localidades. Si se consiguen como GeoJSON → `public/data/referencia/`. Entregar a Ronaldo.
+- [ ] **Caso de uso real**: cómo usaría esto la Oficina de Gestión del Riesgo de Barranquilla (qué decisiones toma hoy, con qué herramientas). Entregar a Steven para el pitch.
+- [ ] **Plan de respaldo para la demo**: grabar un video de 2 minutos de la demo funcionando y capturas clave por si falla internet o el proyector. Guardar el link en `docs/investigacion/respaldo.md`.
+- [ ] Redactar la ficha del proyecto para DoraHacks (descripción, problema, solución, stack, equipo) y pasársela a Steven para que la suba.
+
 ### Entregas entre partes
 - **Ronaldo → Luis:** GeoJSON real con el esquema → integración en la app.
 - **Luis → Steven:** números finales (ranking, críticos que bajan de nivel) → pitch.
 - **Steven → Luis:** qué se muestra en la demo y en qué orden, y correcciones de texto → ajustes de diseño y UX.
 - **Luis ↔ Maxy:** `App.tsx` es compartido. Luis cambia lo visual y Maxy la lógica; avisarse antes de tocarlo.
+- **Pimienta → Luis:** costos y efectividad con fuentes → calibración del modelo.
+- **Pimienta → Ronaldo:** capas oficiales de referencia → validación de los datos.
+- **Pimienta → Steven:** caso de uso real, ficha de DoraHacks y video de respaldo → pitch y entrega.
 - **Todos → Luis:** antes de cada PR, `npm test` y `npm run build` pasan. Luis corre la prueba completa en el navegador antes de unir.
 - **Todos:** congelar el código el 10 de diciembre a la 1:00 p. m.
 
