@@ -1,0 +1,220 @@
+import type { Amenaza, Inmueble, Medida, Nivel } from '../data/schema'
+import { NIVELES } from '../data/schema'
+import { calcularRiesgo, nivelDe, scoreDe, type Pesos, type Riesgo } from './risk'
+import { aplicarMedida, COSTO_UNITARIO, decidirMedida, type Decision } from './measures'
+
+export interface InmuebleEvaluado {
+  inmueble: Inmueble
+  riesgo: Riesgo
+  medida: Medida
+  /** Si la zona entra en el plan ejecutado */
+  enPlan: boolean
+  scoreDespues: number
+  nivelDespues: Nivel
+}
+
+export interface Zona extends Decision {
+  barrio: string
+  localidad: string
+  n: number
+  expuestos: number
+  personas: number
+  personasExpuestas: number
+  amenazaDominante: Amenaza
+  A: number
+  Vf: number
+  Vs: number
+  informal: number
+  scoreMedio: number
+  niveles: Record<Nivel, number>
+  /** Σ (riesgo/100 × personas): personas-equivalentes en riesgo, criterio de prioridad */
+  personasRiesgo: number
+  orden: number
+  costo: number
+  enPlan: boolean
+  scoreMedioDespues: number
+  nivelesDespues: Record<Nivel, number>
+  reubicados: number
+  /** Reducción de personas-riesgo por cada 1.000 millones invertidos */
+  eficiencia: number
+}
+
+export interface ResultadoPlan {
+  inmuebles: InmuebleEvaluado[]
+  zonas: Zona[]
+  totales: {
+    inmuebles: number
+    expuestos: number
+    nivelesAntes: Record<Nivel, number>
+    nivelesDespues: Record<Nivel, number>
+    criticosAntes: number
+    criticosQueBajan: number
+    criticosDespues: number
+    costoPlan: number
+    zonasEnPlan: number
+    personasRiesgoAntes: number
+    personasRiesgoDespues: number
+  }
+}
+
+const vacios = (): Record<Nivel, number> => ({ bajo: 0, medio: 0, alto: 0, critico: 0 })
+const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0)
+
+export interface OpcionesPlan {
+  pesos: Pesos
+  /** Presupuesto en millones de COP; Infinity = todas las zonas */
+  presupuesto: number
+  amenazas?: Set<Amenaza>
+}
+
+export function evaluar(data: Inmueble[], opts: OpcionesPlan): ResultadoPlan {
+  const filtrados = opts.amenazas
+    ? data.filter((i) => i.amenaza_tipo === 'ninguna' || opts.amenazas!.has(i.amenaza_tipo))
+    : data
+
+  // 1. Riesgo por inmueble
+  const base = filtrados.map((i) => ({ inmueble: i, riesgo: calcularRiesgo(i, opts.pesos) }))
+
+  // 2. Agregar por zona (barrio)
+  const porBarrio = new Map<string, typeof base>()
+  for (const e of base) {
+    const k = e.inmueble.barrio
+    if (!porBarrio.has(k)) porBarrio.set(k, [])
+    porBarrio.get(k)!.push(e)
+  }
+
+  const zonas: Zona[] = []
+  for (const [barrio, items] of porBarrio) {
+    const exp = items.filter((e) => e.inmueble.amenaza_tipo !== 'ninguna')
+    const conteo = new Map<Amenaza, number>()
+    for (const e of exp) conteo.set(e.inmueble.amenaza_tipo, (conteo.get(e.inmueble.amenaza_tipo) ?? 0) + e.riesgo.score)
+    let amenazaDominante: Amenaza = 'ninguna'
+    let max = -1
+    for (const [t, v] of conteo) if (v > max) ((max = v), (amenazaDominante = t))
+
+    const niveles = vacios()
+    for (const e of items) niveles[e.riesgo.nivel]++
+    const A = mean(exp.map((e) => e.riesgo.A))
+    const Vf = mean(exp.map((e) => e.riesgo.Vf))
+    const Vs = mean(exp.map((e) => e.riesgo.Vs))
+    const informal = mean(exp.map((e) => (e.inmueble.informal ? 1 : 0)))
+    const decision = decidirMedida({
+      amenazaDominante,
+      A,
+      Vf,
+      Vs,
+      informal,
+      fraccionCritica: exp.length ? niveles.critico / exp.length : 0,
+      pesoFisica: opts.pesos.fisica,
+    })
+    zonas.push({
+      ...decision,
+      barrio,
+      localidad: items[0].inmueble.localidad,
+      n: items.length,
+      expuestos: exp.length,
+      personas: items.reduce((a, e) => a + e.inmueble.personas, 0),
+      personasExpuestas: exp.reduce((a, e) => a + e.inmueble.personas, 0),
+      amenazaDominante,
+      A,
+      Vf,
+      Vs,
+      informal,
+      scoreMedio: mean(items.map((e) => e.riesgo.score)),
+      niveles,
+      personasRiesgo: items.reduce((a, e) => a + (e.riesgo.score / 100) * e.inmueble.personas, 0),
+      orden: 0,
+      costo: 0,
+      enPlan: false,
+      scoreMedioDespues: 0,
+      nivelesDespues: vacios(),
+      reubicados: 0,
+      eficiencia: 0,
+    })
+  }
+
+  // 3. Prioridad: más personas-equivalentes en riesgo primero
+  zonas.sort((a, b) => b.personasRiesgo - a.personasRiesgo)
+  zonas.forEach((z, k) => (z.orden = k + 1))
+  const zonaDe = new Map(zonas.map((z) => [z.barrio, z]))
+
+  // 4. Medida por inmueble y costo por zona
+  const medidaInmueble = (e: (typeof base)[number], z: Zona): Medida => {
+    if (e.inmueble.amenaza_tipo === 'ninguna') return 'vigilar'
+    if (z.medida === 'reubicar') {
+      const reubicable = e.riesgo.nivel === 'critico' && (e.inmueble.informal || e.riesgo.A >= 0.8)
+      return reubicable ? 'reubicar' : 'mitigar'
+    }
+    return z.medida
+  }
+  const medidas = base.map((e) => medidaInmueble(e, zonaDe.get(e.inmueble.barrio)!))
+  base.forEach((e, k) => {
+    const z = zonaDe.get(e.inmueble.barrio)!
+    z.costo += COSTO_UNITARIO[medidas[k]]
+    if (medidas[k] === 'reubicar') z.reubicados++
+  })
+
+  // 5. Selección greedy por prioridad dentro del presupuesto (vigilar no consume presupuesto del plan)
+  let gastado = 0
+  for (const z of zonas) {
+    if (z.medida === 'vigilar') continue
+    if (gastado + z.costo <= opts.presupuesto) {
+      z.enPlan = true
+      gastado += z.costo
+    }
+  }
+
+  // 6. Riesgo después
+  const inmuebles: InmuebleEvaluado[] = base.map((e, k) => {
+    const z = zonaDe.get(e.inmueble.barrio)!
+    const medida = medidas[k]
+    const f = z.enPlan ? aplicarMedida(e.riesgo, medida, e.inmueble.amenaza_tipo) : e.riesgo
+    const scoreDespues = z.enPlan ? scoreDe(f, opts.pesos) : e.riesgo.score
+    return { ...e, medida, enPlan: z.enPlan, scoreDespues, nivelDespues: nivelDe(scoreDespues) }
+  })
+
+  const porZona = new Map<string, InmuebleEvaluado[]>()
+  for (const e of inmuebles) {
+    if (!porZona.has(e.inmueble.barrio)) porZona.set(e.inmueble.barrio, [])
+    porZona.get(e.inmueble.barrio)!.push(e)
+  }
+  for (const z of zonas) {
+    const items = porZona.get(z.barrio)!
+    z.scoreMedioDespues = mean(items.map((e) => e.scoreDespues))
+    for (const e of items) z.nivelesDespues[e.nivelDespues]++
+    const prSiSeEjecuta = items.reduce((a, e) => {
+      const f = aplicarMedida(e.riesgo, e.medida, e.inmueble.amenaza_tipo)
+      return a + (scoreDe(f, opts.pesos) / 100) * e.inmueble.personas
+    }, 0)
+    z.eficiencia = z.costo > 0 ? ((z.personasRiesgo - prSiSeEjecuta) / z.costo) * 1000 : 0
+  }
+
+  const nivelesAntes = vacios()
+  const nivelesDespues = vacios()
+  for (const e of inmuebles) {
+    nivelesAntes[e.riesgo.nivel]++
+    nivelesDespues[e.nivelDespues]++
+  }
+  const criticosAntes = nivelesAntes.critico
+  const criticosQueBajan = inmuebles.filter((e) => e.riesgo.nivel === 'critico' && e.nivelDespues !== 'critico').length
+
+  return {
+    inmuebles,
+    zonas,
+    totales: {
+      inmuebles: inmuebles.length,
+      expuestos: inmuebles.filter((e) => e.inmueble.amenaza_tipo !== 'ninguna').length,
+      nivelesAntes,
+      nivelesDespues,
+      criticosAntes,
+      criticosQueBajan,
+      criticosDespues: nivelesDespues.critico,
+      costoPlan: gastado,
+      zonasEnPlan: zonas.filter((z) => z.enPlan).length,
+      personasRiesgoAntes: zonas.reduce((a, z) => a + z.personasRiesgo, 0),
+      personasRiesgoDespues: inmuebles.reduce((a, e) => a + (e.scoreDespues / 100) * e.inmueble.personas, 0),
+    },
+  }
+}
+
+export { NIVELES }

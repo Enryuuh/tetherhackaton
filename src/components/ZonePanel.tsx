@@ -1,0 +1,128 @@
+import { AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_COLOR, NIVEL_LABEL } from '../data/schema'
+import type { InmuebleEvaluado, Zona } from '../model/prioritize'
+import type { Pesos } from '../model/risk'
+import { BarraNiveles } from './KeyAnswers'
+import { fmt1, fmt2, fmtCOP } from './format'
+
+interface Props {
+  zona: Zona
+  inmueble: InmuebleEvaluado | null
+  pesos: Pesos
+  onClose: () => void
+}
+
+const ETIQ: Record<string, string> = {
+  material: 'Material precario',
+  informalidad: 'Ocupación informal',
+  pisos: 'Número de pisos',
+  pobreza: 'Pobreza (IPM)',
+  dependientes: 'Niños y adultos mayores',
+  hacinamiento: 'Hacinamiento',
+  estrato: 'Estrato bajo',
+}
+
+function Desglose({ e, pesos }: { e: InmuebleEvaluado; pesos: Pesos }) {
+  const r = e.riesgo
+  const i = e.inmueble
+  return (
+    <div className="desglose">
+      <div className="row between">
+        <b>Inmueble {i.id}</b>
+        <span className="chip" style={{ background: NIVEL_COLOR[r.nivel] }}>
+          {fmt1(r.score)} · {NIVEL_LABEL[r.nivel]}
+        </span>
+      </div>
+      <div className="formula">
+        {fmt1(r.score)} = 100 × A <b>{fmt2(r.A)}</b> × ({fmt2(pesos.fisica)}·Vf <b>{fmt2(r.Vf)}</b> + {fmt2(1 - pesos.fisica)}·Vs{' '}
+        <b>{fmt2(r.Vs)}</b>)
+      </div>
+      <div className="small muted">
+        {AMENAZA_LABEL[i.amenaza_tipo]} · {i.personas} personas en {i.hogares} hogar(es) · estrato {i.estrato} · {i.pisos} piso(s)
+        {i.informal ? ' · informal' : ''}
+      </div>
+      <div className="cols">
+        {(['fisica', 'social'] as const).map((k) => (
+          <div key={k}>
+            <div className="small eyebrow">{k === 'fisica' ? 'Vulnerabilidad física' : 'Vulnerabilidad social'}</div>
+            {Object.entries(r.detalle[k]).map(([n, v]) => (
+              <div key={n} className="factor">
+                <span>{ETIQ[n] ?? n}</span>
+                <div className="mini">
+                  <div style={{ width: `${v * 100 * 2.2}%` }} />
+                </div>
+                <span className="small">{fmt2(v)}</span>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className="small">
+        Factor dominante: <b>{r.dominante === 'fisica' ? 'vulnerabilidad física' : 'vulnerabilidad social'}</b>. Medida:{' '}
+        <b>{MEDIDA_LABEL[e.medida]}</b>
+        {e.enPlan ? (
+          <>
+            {' '}→ riesgo {fmt1(r.score)} → <b>{fmt1(e.scoreDespues)}</b> ({NIVEL_LABEL[e.nivelDespues]})
+          </>
+        ) : (
+          ' (zona fuera del presupuesto actual)'
+        )}
+      </div>
+    </div>
+  )
+}
+
+export default function ZonePanel({ zona: z, inmueble, pesos, onClose }: Props) {
+  return (
+    <aside className="panel card">
+      <button className="close" onClick={onClose} aria-label="Cerrar">
+        ×
+      </button>
+      <div className="eyebrow">
+        Prioridad #{z.orden} · {z.localidad}
+      </div>
+      <h2>{z.barrio}</h2>
+      <div className="row gap">
+        <span className="chip lg" style={{ background: MEDIDA_COLOR[z.medida] }}>
+          {MEDIDA_LABEL[z.medida]}
+        </span>
+        <span className="muted small">{AMENAZA_LABEL[z.amenazaDominante]} dominante</span>
+        {z.enPlan ? <span className="tag ok">En el plan</span> : <span className="tag">Fuera de presupuesto</span>}
+      </div>
+      <p className="razon">{z.razon}</p>
+      <div className="grid3">
+        <div>
+          <b>{z.expuestos}</b>
+          <span>inmuebles expuestos</span>
+        </div>
+        <div>
+          <b>{z.personasExpuestas}</b>
+          <span>personas expuestas</span>
+        </div>
+        <div>
+          <b>{z.niveles.critico}</b>
+          <span>críticos</span>
+        </div>
+        <div>
+          <b>{fmtCOP(z.costo)}</b>
+          <span>costo estimado</span>
+        </div>
+        <div>
+          <b>{z.reubicados}</b>
+          <span>a reubicar</span>
+        </div>
+        <div>
+          <b>{fmt1(z.eficiencia)}</b>
+          <span>pers.-riesgo menos / $1.000 M</span>
+        </div>
+      </div>
+      <div className="small muted">
+        Factores medios: A {fmt2(z.A)} · Vf {fmt2(z.Vf)} · Vs {fmt2(z.Vs)} · informal {Math.round(z.informal * 100)}%
+      </div>
+      <div className="small muted">Riesgo antes · {fmt1(z.scoreMedio)}</div>
+      <BarraNiveles niveles={z.niveles} total={z.n} />
+      <div className="small muted">Riesgo si se ejecuta · {fmt1(z.enPlan ? z.scoreMedioDespues : z.scoreMedio)}</div>
+      <BarraNiveles niveles={z.enPlan ? z.nivelesDespues : z.niveles} total={z.n} />
+      {inmueble ? <Desglose e={inmueble} pesos={pesos} /> : <p className="small hint">Haz clic en un punto del mapa para ver por qué tiene ese riesgo.</p>}
+    </aside>
+  )
+}

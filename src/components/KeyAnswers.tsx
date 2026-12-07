@@ -1,0 +1,111 @@
+import { useEffect, useRef, useState } from 'react'
+import { AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_COLOR, NIVELES, NIVEL_LABEL, type Nivel } from '../data/schema'
+import type { ResultadoPlan, Zona } from '../model/prioritize'
+import { fmtCOP } from './format'
+
+function useAnimado(valor: number, ms = 700) {
+  const [v, setV] = useState(valor)
+  const desde = useRef(valor)
+  useEffect(() => {
+    const ini = performance.now()
+    const a = desde.current
+    let raf = 0
+    const tick = (t: number) => {
+      const p = Math.min(1, (t - ini) / ms)
+      const e = 1 - Math.pow(1 - p, 3)
+      setV(a + (valor - a) * e)
+      if (p < 1) raf = requestAnimationFrame(tick)
+      else desde.current = valor
+    }
+    raf = requestAnimationFrame(tick)
+    return () => {
+      desde.current = valor
+      cancelAnimationFrame(raf)
+    }
+  }, [valor, ms])
+  return v
+}
+
+export function BarraNiveles({ niveles, total }: { niveles: Record<Nivel, number>; total: number }) {
+  return (
+    <div className="barra">
+      {NIVELES.map((n) =>
+        niveles[n] ? (
+          <div
+            key={n}
+            style={{ width: `${(niveles[n] / total) * 100}%`, background: NIVEL_COLOR[n] }}
+            title={`${NIVEL_LABEL[n]}: ${niveles[n]}`}
+          />
+        ) : null,
+      )}
+    </div>
+  )
+}
+
+interface Props {
+  r: ResultadoPlan
+  despues: boolean
+  onZona: (b: string) => void
+}
+
+export default function KeyAnswers({ r, despues, onZona }: Props) {
+  const t = r.totales
+  const bajan = useAnimado(despues ? t.criticosQueBajan : 0)
+  const top: Zona[] = r.zonas.filter((z) => z.enPlan).slice(0, 3)
+  const reduccion = t.personasRiesgoAntes > 0 ? 1 - t.personasRiesgoDespues / t.personasRiesgoAntes : 0
+  const red = useAnimado(despues ? reduccion * 100 : 0)
+
+  return (
+    <div className="answers">
+      <section className="card q">
+        <div className="eyebrow">Pregunta 1 · ¿Qué zonas atiendo primero, con qué medida y por qué?</div>
+        {top.length === 0 ? (
+          <p className="muted">Aumenta el presupuesto para incluir zonas en el plan.</p>
+        ) : (
+          <ol className="top">
+            {top.map((z) => (
+              <li key={z.barrio} onClick={() => onZona(z.barrio)}>
+                <span className="orden">{z.orden}</span>
+                <div>
+                  <div className="top-title">
+                    <b>{z.barrio}</b>
+                    <span className="chip" style={{ background: MEDIDA_COLOR[z.medida] }}>
+                      {MEDIDA_LABEL[z.medida]}
+                    </span>
+                    <span className="muted small">{AMENAZA_LABEL[z.amenazaDominante]}</span>
+                  </div>
+                  <div className="small muted clamp2">{z.razon}</div>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+      <section className="card q">
+        <div className="eyebrow">Pregunta 2 · ¿Cuántos inmuebles críticos bajarían de nivel?</div>
+        <div className="big-row">
+          <div className="big">
+            <span className="num">{Math.round(bajan)}</span>
+            <span className="de">de {t.criticosAntes} críticos</span>
+          </div>
+          <div className="kpis">
+            <div>
+              <b>{t.zonasEnPlan}</b> zonas en el plan
+            </div>
+            <div>
+              <b>{fmtCOP(t.costoPlan)}</b> inversión estimada
+            </div>
+            <div>
+              <b>−{Math.round(red)}%</b> personas en riesgo
+            </div>
+          </div>
+        </div>
+        <div className="small muted">Antes</div>
+        <BarraNiveles niveles={t.nivelesAntes} total={t.inmuebles} />
+        <div className="small muted">Después del plan</div>
+        <BarraNiveles niveles={despues ? t.nivelesDespues : t.nivelesAntes} total={t.inmuebles} />
+        {!despues && <div className="small hint">Pulsa «Ejecutar plan» para ver el resultado</div>}
+      </section>
+    </div>
+  )
+}

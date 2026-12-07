@@ -1,0 +1,90 @@
+import type { Inmueble, Nivel } from '../data/schema'
+
+export interface Pesos {
+  /** Peso de la vulnerabilidad física (la social es 1 - fisica) */
+  fisica: number
+}
+
+export const PESOS_DEFAULT: Pesos = { fisica: 0.5 }
+
+export interface Factores {
+  A: number
+  Vf: number
+  Vs: number
+}
+
+export interface Riesgo extends Factores {
+  score: number
+  nivel: Nivel
+  /** Factor de vulnerabilidad que más aporta */
+  dominante: 'fisica' | 'social'
+  /** Desglose legible de cada componente */
+  detalle: { fisica: Record<string, number>; social: Record<string, number> }
+}
+
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x))
+
+export function nivelDe(score: number): Nivel {
+  if (score >= 75) return 'critico'
+  if (score >= 50) return 'alto'
+  if (score >= 25) return 'medio'
+  return 'bajo'
+}
+
+/** Factor de pisos según amenaza: una casa de un piso no tiene dónde refugiarse de una inundación. */
+function factorPisos(i: Inmueble): number {
+  if (i.amenaza_tipo === 'inundacion') return i.pisos <= 1 ? 1 : i.pisos === 2 ? 0.5 : 0.2
+  if (i.amenaza_tipo === 'deslizamiento') return i.pisos <= 1 ? 0.6 : i.pisos === 2 ? 0.8 : 1 // más carga sobre la ladera
+  return i.pisos <= 1 ? 0.7 : 0.5
+}
+
+export function vulnerabilidadFisica(i: Inmueble) {
+  const detalle = {
+    material: 0.45 * clamp01(i.material),
+    informalidad: 0.3 * (i.informal ? 1 : 0),
+    pisos: 0.25 * factorPisos(i),
+  }
+  return { valor: clamp01(detalle.material + detalle.informalidad + detalle.pisos), detalle }
+}
+
+export function vulnerabilidadSocial(i: Inmueble) {
+  const hacinamiento = i.hogares > 0 ? clamp01(i.personas / i.hogares / 6) : clamp01(i.personas / 6)
+  const detalle = {
+    pobreza: 0.35 * clamp01(i.ipm),
+    dependientes: 0.25 * clamp01(i.dependientes),
+    hacinamiento: 0.2 * hacinamiento,
+    estrato: 0.2 * clamp01((6 - i.estrato) / 5),
+  }
+  return {
+    valor: clamp01(detalle.pobreza + detalle.dependientes + detalle.hacinamiento + detalle.estrato),
+    detalle,
+  }
+}
+
+export function scoreDe(f: Factores, pesos: Pesos = PESOS_DEFAULT): number {
+  const wf = clamp01(pesos.fisica)
+  return 100 * clamp01(f.A) * (wf * clamp01(f.Vf) + (1 - wf) * clamp01(f.Vs))
+}
+
+export function factoresDe(i: Inmueble): Factores {
+  return {
+    A: i.amenaza_tipo === 'ninguna' ? 0 : clamp01(i.amenaza_nivel),
+    Vf: vulnerabilidadFisica(i).valor,
+    Vs: vulnerabilidadSocial(i).valor,
+  }
+}
+
+export function calcularRiesgo(i: Inmueble, pesos: Pesos = PESOS_DEFAULT): Riesgo {
+  const vf = vulnerabilidadFisica(i)
+  const vs = vulnerabilidadSocial(i)
+  const f: Factores = { A: i.amenaza_tipo === 'ninguna' ? 0 : clamp01(i.amenaza_nivel), Vf: vf.valor, Vs: vs.valor }
+  const score = scoreDe(f, pesos)
+  const wf = clamp01(pesos.fisica)
+  return {
+    ...f,
+    score,
+    nivel: nivelDe(score),
+    dominante: wf * f.Vf >= (1 - wf) * f.Vs ? 'fisica' : 'social',
+    detalle: { fisica: vf.detalle, social: vs.detalle },
+  }
+}
