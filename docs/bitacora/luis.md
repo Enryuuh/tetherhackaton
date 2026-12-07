@@ -19,6 +19,13 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-07 · Resumen del proyecto en el README
+- **Qué:** sección «Resumen» al inicio del README: problema, solución, cómo responde las dos preguntas, diferenciales y estado actual.
+- **Por qué:** que cualquiera (equipo, jurado, agentes) entienda el proyecto en 2 minutos.
+- **Archivos:** `README.md`
+- **Cómo probarlo:** leer el README en GitHub.
+- **README actualizado:** nueva sección «Resumen».
+
 ## 2026-12-07 · Base del proyecto
 - **Qué:** app completa de punta a punta: modelo de riesgo explicable, reglas de medidas, priorización con presupuesto, antes/después, mapa MapLibre, panel de zona, tarjetas de las dos preguntas, adapter para cualquier GeoJSON/CSV y datos semilla.
 - **Por qué:** punto de partida para que cada rol pula su parte.

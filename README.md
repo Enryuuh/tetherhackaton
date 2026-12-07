@@ -7,6 +7,75 @@ Herramienta web que cruza datos de **amenaza, inmuebles y hogares** para respond
 1. **¿Qué zonas atiendo primero, con qué medida y por qué?**
 2. **¿Cuántos inmuebles críticos bajarían de nivel si se ejecuta el plan?**
 
+> **«Barranquilla Previene le dice a la ciudad dónde intervenir primero, con qué medida y por qué, y cuántas familias dejan de estar en riesgo crítico con el presupuesto que tiene.»**
+
+---
+
+## Resumen
+
+### El problema del reto
+En Barranquilla, tres amenazas afectan viviendas y familias:
+- **Inundación por desbordamiento** en los arroyos del suroccidente, del suroriente y en la ribera del río.
+- **Deslizamiento** en las laderas del suroccidente, muchas veces con ocupación informal.
+- **Incendio de cobertura vegetal** en lotes con vegetación durante la temporada seca.
+
+La pregunta clave es **dónde intervenir, con qué medida y en qué orden**.
+
+### Qué construimos
+Una herramienta web que cruza datos de **amenaza, inmuebles y hogares** y arma un **plan de prevención por zona**. Cumple los tres requisitos del reto:
+
+| Requisito | Cómo lo resolvemos |
+|---|---|
+| **01 · Mapa interactivo** | Cada inmueble expuesto aparece en el mapa de Barranquilla, coloreado por nivel de riesgo. Las zonas se rotulan con su orden de prioridad. |
+| **02 · Riesgo explicable** | Puntaje de 0 a 100 por inmueble: **Riesgo = 100 × Amenaza × (peso · Vul. física + peso · Vul. social)**. Al hacer clic en un inmueble se ve su fórmula con números reales y qué factor pesa más. |
+| **03 · Plan por zona** | Cada barrio recibe una medida, un orden de intervención, su costo y cuánto bajaría el riesgo. |
+
+**Qué entra en cada factor del riesgo:**
+- **Amenaza:** el tipo y su nivel.
+- **Vulnerabilidad física:** material de la construcción, informalidad y número de pisos. Una casa de un piso no tiene refugio ante una inundación.
+- **Vulnerabilidad social:** pobreza, niños y adultos mayores, hacinamiento y estrato.
+
+El riesgo es **explicable**: la herramienta no solo dice «este inmueble es crítico», muestra por qué.
+
+### Pregunta 1: ¿Qué zonas atiendo primero, con qué medida y por qué?
+
+**Orden.** Las zonas se ordenan por *personas en riesgo*: el riesgo de cada inmueble multiplicado por la gente que vive en él. Primero va donde hay más personas en más peligro.
+
+**Medida.** Se decide con reglas claras según lo que domina el riesgo de la zona:
+
+| Medida | Cuándo se elige |
+|---|---|
+| **Reubicar** | Deslizamiento muy alto con ocupación informal, o viviendas informales sobre el cauce. Se reubican solo los críticos y el resto se mitiga. |
+| **Mitigar** | Amenaza alta. Se baja en la fuente: canalización de arroyos, muros de contención, limpieza de lotes y franjas cortafuego. |
+| **Comunicar** | Amenaza media con hogares muy vulnerables: alerta temprana, simulacros y plan comunitario. |
+| **Vigilar** | Amenaza baja: monitoreo. |
+
+**Por qué.** Cada zona trae su razón escrita, por ejemplo: *«Amenaza muy alta por deslizamiento con 54% de ocupación informal: una obra no garantiza la seguridad, se reubican los inmuebles críticos y el resto se mitiga»*.
+
+### Pregunta 2: ¿Cuántos inmuebles críticos bajarían de nivel?
+
+1. Se fija un **presupuesto** con un slider.
+2. La herramienta financia las zonas en orden de prioridad hasta agotarlo.
+3. Al pulsar **«Ejecutar plan»** aplica a cada inmueble el efecto de su medida y recalcula el riesgo. Por ejemplo, mitigar una inundación baja la amenaza 55% y comunicar baja la vulnerabilidad social 40%.
+4. Muestra cuántos críticos bajan de nivel, la inversión, el porcentaje de personas en riesgo que se reduce y el mapa antes y después.
+
+Con los datos de demostración y $20 mil millones, **32 de 49 inmuebles críticos bajan de nivel** y las personas en riesgo bajan **28%**.
+
+### Lo que nos diferencia
+- **Sirve para decidir, no solo para mostrar.** Moviendo el presupuesto o el peso entre lo físico y lo social, el plan se recalcula al instante. El jurado o la Alcaldía pueden probar sus propios criterios.
+- **Transparente.** Pesos, efectos y costos son supuestos visibles en la app y documentados. Nada es una caja negra.
+- **Funciona con cualquier dato.** Acepta GeoJSON o CSV con columnas distintas, así que se pueden cargar datos oficiales sin tocar código.
+- **Datos abiertos reales.** El script cruza el censo del DANE 2018 por manzana (ya descargado: 8.984 manzanas), edificios de OpenStreetMap, elevación del terreno, focos de calor de la NASA y cobertura vegetal.
+- **Rápido y sin dependencias:** web estática, sin servidor, publicable en Vercel con un link.
+
+### Estado actual
+- ✅ App completa y funcionando: modelo, mapa, plan, antes/después, exportar en CSV. Tiene 15 tests que pasan.
+- ✅ Repositorio con README completo y reglas para agentes. Cada integrante tiene su rama y su bitácora: Luis, Ronaldo, Maxy, Steven y Pimienta.
+- 🔄 Datos reales: el script de Ronaldo está en curso. Hoy la app usa **datos de demostración**, sintéticos pero ubicados según la geografía real, y la app lo indica.
+- ⏳ Pendiente: calibrar los costos con referencias reales, verificar las cifras del pitch, publicar en Vercel y ensayar la demo antes del congelamiento del 10 de diciembre a la 1:00 p. m.
+
+> El detalle técnico de cada parte está en las secciones siguientes.
+
 ---
 
 ## 1. El problema
