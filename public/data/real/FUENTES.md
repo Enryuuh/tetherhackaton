@@ -14,7 +14,8 @@ El distrito tiene unas 237 000 huellas de edificio en OSM. Como puntos individua
 |---|---|---|---|
 | Geometría (centroide de manzana), `hogares`, `personas`, `estrato`, `dependientes`, insumos de `material` e `informal` | DANE: MGN 2018 integrado con el CNPV 2018, manzana censal | https://geoportal.dane.gov.co/mparcgis/rest/services/MGN2018/Serv_CapaManzanaInt_2018/MapServer/0 (diccionario: https://www.dane.gov.co/files/geoportal-provisional/MGN2018_Integrado_CNPV2018_InstructivoUso.pdf) | Datos abiertos DANE, con cita de la fuente |
 | `ipm` | DANE: Índice de Pobreza Multidimensional por manzana (CNPV 2018 sobre MGN 2020) | https://geoportal.dane.gov.co/mparcgis/rest/services/POBREZA_MULTIDIMENSIONAL/Serv_MGN2020_Integrado_IPM/FeatureServer/325 | Datos abiertos DANE, con cita de la fuente |
-| `barrio`, `localidad`, `barrios.geojson` | OpenStreetMap: relaciones `boundary=administrative`, `admin_level=9` (barrios) y `8` (localidades) dentro del Distrito de Barranquilla (`admin_level=6`), vía Overpass API | https://overpass-api.de / https://www.openstreetmap.org | ODbL 1.0, © colaboradores de OpenStreetMap |
+| `barrio`, `barrios.geojson` | OpenStreetMap: relaciones `boundary=administrative`, `admin_level=9` (120 barrios con polígono) dentro del Distrito (`admin_level=6`), más nodos `place=neighbourhood/suburb/quarter` (unos 430) para los barrios sin polígono, vía Overpass API | https://overpass-api.de / https://www.openstreetmap.org | ODbL 1.0, © colaboradores de OpenStreetMap |
+| `localidad` | DANE: atributo `NMB_LC_CM` de la manzana censal (localidad/comuna DANE). Respaldo: polígonos OSM `admin_level=8` | servicio MGN2018 de arriba | Datos abiertos DANE |
 | `pisos`, parte de `material` | OpenStreetMap: `way[building]` (centroide y etiquetas `building`, `building:levels`, `building:material`, `roof:material`) | Overpass API | ODbL 1.0 |
 | Amenaza de inundación | Drenajes de OSM (`waterway=river/stream/canal/drain/ditch`, `natural=water`) y Copernicus DEM GLO-30 | https://copernicus-dem-30m.s3.amazonaws.com/ (teselas N10/N11 W075) | Copernicus DEM: licencia libre © DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH 2014-2018, provisto bajo el programa COPERNICUS de la UE y la ESA |
 | Amenaza de deslizamiento | Pendiente derivada del Copernicus DEM GLO-30 | ídem | ídem |
@@ -27,16 +28,16 @@ Todas las amenazas se calculan sobre una grilla de 30 m en UTM 18N (EPSG:32618) 
 ### Amenaza (`amenaza_tipo`, `amenaza_nivel`)
 
 - **Antes de todo, el DEM se suaviza.** Copernicus GLO-30 es un modelo de superficie (DSM), así que incluye edificios y árboles. Para reducir ese ruido se le aplica un filtro gaussiano (σ = 2 px ≈ 60 m) antes de derivar pendiente y cotas.
-- **Inundación:** `max( f_hand · (0.4 + 0.6 · f_dist), 0.85 · f_baja )`.
-  - `f_dist = exp(-d/250 m)`, donde `d` es la distancia al drenaje o cuerpo de agua más cercano según OSM.
-  - `f_hand = exp(-h/5 m)`, donde `h` es la altura del terreno sobre ese drenaje (una aproximación a HAND).
-  - `f_baja = clip((10 m − cota)/10 m)`, que capta la llanura del Magdalena y la ciénaga de Mallorquín.
+- **Inundación:** `max( sqrt(f_hand · f_dist), 0.9 · f_baja )`.
+  - `f_dist = exp(-d/150 m)`, donde `d` es la distancia al drenaje o cuerpo de agua más cercano según OSM.
+  - `f_hand = exp(-h/3 m)`, donde `h` es la altura del terreno sobre ese drenaje (una aproximación a HAND).
+  - `f_baja = clip((12 m − cota)/9 m)`, que capta la llanura del Magdalena y la ciénaga de Mallorquín.
   - **Limitación:** los arroyos urbanos que corren por calles no siempre están mapeados como `waterway` en OSM, así que esta amenaza los subestima.
-- **Deslizamiento:** `clip((pendiente° − 2)/10)`, que llega a 1 con 12° o más de pendiente. Es un indicador de susceptibilidad por pendiente. No incluye geología, porque no hay un mapa geotécnico abierto en formato vectorial.
+- **Deslizamiento:** `clip((pendiente° − 1.5)/5)`, que llega a 1 con 6.5° o más de pendiente (pendiente del DEM suavizado, que subestima las pendientes reales de la ladera suroccidental). Es un indicador de susceptibilidad por pendiente. No incluye geología, porque no hay un mapa geotécnico abierto en formato vectorial.
 - **Incendio de cobertura vegetal:** `[0.6 · clip(veg/0.6) + 0.4 · (1 − exp(-n/3))] · sqrt(clip(veg/0.15))`.
   - `veg` es la fracción de árboles, arbustos, pastizal, humedal o manglar (WorldCover) en una ventana de unos 330 m.
   - `n` es la densidad de focos FIRMS en un radio de aproximadamente 1 km. Solo se usan los de `type = 0`, es decir, se excluyen las fuentes industriales estáticas.
-- **Tipo dominante:** `amenaza_tipo` es la amenaza con mayor nivel. Si el máximo queda por debajo de 0.15, se asigna `"ninguna"` con `amenaza_nivel = 0`.
+- **Tipo dominante:** `amenaza_tipo` es la amenaza con mayor nivel. Si el máximo queda por debajo de 0.20, se asigna `"ninguna"` con `amenaza_nivel = 0`.
 
 ### Social (DANE CNPV 2018 por manzana)
 
@@ -69,18 +70,24 @@ El CNPV integrado a manzana **no publica el material de paredes**, así que `mat
 | `DANE-CNPV2018-mz` | Valor del censo 2018 para esa manzana |
 | `DANE-CNPV2018-mediana-barrio` | La manzana no tenía el dato; se usó la mediana del barrio |
 | `DANE-IPM2018-mz` / `DANE-IPM2018-mediana-barrio` | IPM de la manzana / mediana del barrio |
-| `OSM-admin9` / `OSM-admin9-cercano` | El barrio OSM contiene la manzana / es el barrio más cercano (OSM no cubre todos los barrios) |
+| `OSM-admin9` | Un polígono de barrio OSM contiene la manzana (64 %) |
+| `OSM-place-nodo` | La manzana no cae en ningún polígono: se le asigna el nodo `place=neighbourhood` de OSM más cercano, a 700 m o menos (35 %) |
+| `OSM-admin9-cercano` | Último recurso: el polígono de barrio más cercano (<1 %) |
 | `OSM-waterway+COP-DEM30` | Inundación (drenajes OSM + DEM Copernicus) |
 | `COP-DEM30-pendiente` | Deslizamiento (pendiente del DEM) |
 | `FIRMS+ESA-WorldCover` | Incendio (focos históricos + vegetación) |
-| `COP-DEM30+OSM+FIRMS(<0.15)` | Ninguna amenaza supera 0.15 |
+| `COP-DEM30+OSM+FIRMS(<0.20)` | Ninguna amenaza supera 0.20 |
 | `OSM-building:levels` / `proxy-DANE-tipo-vivienda` | Origen de `pisos` |
 | `proxy-CNPV+IPM+OSM` | `material` (fórmula de arriba) |
 | `proxy-CNPV-servicios` | `informal` (regla de arriba) |
 
 ## Supuestos y limitaciones
 
+- **Distribución resultante y control:** en la última corrida, el 58 % de las manzanas tiene inundación como amenaza dominante, el 7 % incendio, el 7 % deslizamiento y el 28 % ninguna. Que domine la inundación es coherente con Barranquilla (arroyos y Magdalena). Como control, las manzanas de mayor pendiente caen en Las Terrazas, El Rubí, Carlos Meisel, Mequejo y Nueva Colombia (ladera suroccidental), y las de mayor amenaza de inundación en Siape, Brisas del Río, El Castillo, La Cangrejera y Las Flores (ribera del Magdalena y ciénaga de Mallorquín).
+
 - **Datos de 2018:** el censo es de 2018 y el IPM por manzana se construyó con el CNPV 2018. Los barrios nuevos posteriores a 2018 no aparecen.
 - **Amenazas indicativas:** son indicadores de susceptibilidad derivados de datos globales abiertos, no un estudio de amenaza oficial. Si se consiguen los mapas del POT o de la Oficina de Gestión del Riesgo, reemplazan estas capas sin cambiar el esquema.
-- **Cobertura de barrios en OSM:** OSM tiene unos 120 de los barrios del distrito. Las manzanas fuera de esos polígonos toman el barrio OSM más cercano (`fuente_barrio = OSM-admin9-cercano`).
+- **Barrios sin polígono en OSM:** en `barrios.geojson`, su geometría es la unión de sus manzanas DANE con un cierre morfológico de 25 m (`fuente = nombre OSM-place + union manzanas DANE-MGN2018`). Es una aproximación de los límites, no un límite oficial. Si se consigue la capa oficial de barrios de la Alcaldía, reemplaza este paso.
+- **Barrios repartidos entre dos localidades:** la localidad de la manzana viene del DANE y la del polígono de barrio, de OSM. Por eso un mismo barrio puede quedar repartido entre dos localidades (por ejemplo, Las Terrazas).
+- **Población total:** la suma de `personas` es de unas 1,11 M, menos que la población censada del distrito. La diferencia se debe a que se excluyen las manzanas sin hogares ni personas y a que el censo tiene personas que no quedaron asignadas a ninguna manzana (población en LEA o con omisión imputada solo a nivel municipal).
 - **Atribución obligatoria** al publicar: «© colaboradores de OpenStreetMap (ODbL)», «Fuente: DANE, CNPV 2018 y MGN», «Copernicus DEM © DLR/Airbus, programa Copernicus», «ESA WorldCover 2021 (CC BY 4.0)», «NASA FIRMS».

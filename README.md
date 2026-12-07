@@ -146,11 +146,11 @@ Se puede exportar el plan completo en CSV.
 
 | Capa | Fuente | Estado |
 |---|---|---|
-| Inmuebles | Huellas de edificios (Google Open Buildings / Microsoft / OSM) | Pipeline `scripts/build_data.py` en curso |
-| Hogares y vulnerabilidad social | DANE CNPV 2018 por manzana (MGN) | Pipeline en curso |
-| Inundación | Arroyos y río de OSM + DEM (Copernicus/SRTM) + planos de amenaza del POT | Pipeline en curso |
-| Deslizamiento | Pendiente del DEM + zonificación del SGC / Plan de Laderas | Pipeline en curso |
-| Incendio | Focos de calor NASA FIRMS + cobertura vegetal (ESA WorldCover) | Pipeline en curso |
+| Inmuebles | Manzanas censales DANE (MGN 2018 + CNPV 2018), con pisos y tipologías de los edificios OSM | ✅ Generado: 7.812 manzanas en `public/data/real/inmuebles.geojson` (por revisar) |
+| Hogares y vulnerabilidad social | DANE CNPV 2018 por manzana (MGN) + IPM por manzana | ✅ Generado (por revisar) |
+| Inundación | Drenajes de OSM + Copernicus DEM GLO-30 (distancia, altura sobre el drenaje, cota) | ✅ Indicativa; subestima arroyos urbanos no mapeados (por revisar) |
+| Deslizamiento | Pendiente del Copernicus DEM GLO-30 | ✅ Indicativa, solo pendiente (por revisar) |
+| Incendio | Focos de calor NASA FIRMS + cobertura vegetal (ESA WorldCover) | ✅ Generado (por revisar) |
 | **Semilla de demostración** | `scripts/seed.mjs`: 2.780 inmuebles sintéticos en 30 barrios, distribuidos según la geografía documentada | ✅ Listo |
 
 La app carga `public/data/real/inmuebles.geojson` si existe y, si no, la semilla. El encabezado indica qué fuente se está usando.
@@ -178,7 +178,7 @@ docs/
 AGENTS.md               Reglas de trabajo para agentes de IA (CLAUDE.md lo importa)
 scripts/
   seed.mjs              Generador de datos semilla
-  build_data.py         Pipeline de datos reales (en curso)
+  build_data.py         Pipeline de datos reales → public/data/real/
 ```
 
 **Stack:** Vite · React 19 · TypeScript · MapLibre GL (basemap CARTO Dark Matter, sin API key) · Vitest. Todo corre en el cliente, sin backend. Se despliega como sitio estático en Vercel.
