@@ -123,19 +123,61 @@ npm run build     # build de producción en dist/
 
 ---
 
-## 5. Equipo y reparto
+## 5. Equipo: pulir por partes
 
-| Integrante | Rol | Responsabilidades | Archivos principales |
-|---|---|---|---|
-| **Luis** | Líder técnico · Modelo de riesgo e integración | Calibrar pesos, umbrales, efectos y costos. Integrar los datos reales con la app. Revisar y unir el trabajo del equipo en `main`. Defender la metodología ante el jurado y mantener los tests en verde. | `src/model/*`, `src/data/*` |
-| **Ronaldo** | Datos / GIS | Descargar y limpiar las fuentes abiertas (edificios, DANE, DEM, OSM, FIRMS), recortarlas a Barranquilla y producir `public/data/real/inmuebles.geojson` con el esquema. Documentar las fuentes en `FUENTES.md`. | `scripts/build_data.py`, `public/data/real/` |
-| **Maxy** | Frontend | Mapa, panel de zona, tarjetas, responsive, exportación, carga de archivos y deploy en Vercel. | `src/components/*`, `src/App.tsx`, `src/styles.css` |
-| **Steven** | Validación, pitch y producto | Cruzar los resultados con los planos de amenaza del POT y del Plan de Laderas. Validar que los barrios críticos coincidan con la realidad (Nueva Colombia, Rebolo, La Chinita, Las Flores…) y verificar las cifras del pitch. Preparar el guion de 5 minutos y las slides, ensayar la demo y subir el proyecto a DoraHacks. | `docs/pitch.md` (por crear), `README.md` (sección 1) |
+La base ya funciona de punta a punta: modelo, mapa, plan y antes/después. **Cada integrante toma una parte de lo que ya existe y la pule.** No se construye nada desde cero: se mejora, se valida y se deja lista para la demo.
 
-**Puntos de cruce:**
-- Ronaldo le entrega a Luis el GeoJSON real con el esquema de `src/data/schema.ts`.
-- Luis le pasa a Steven los números finales: ranking y críticos que bajan de nivel.
-- Maxy y Steven acuerdan qué se muestra en la demo.
+### Cómo trabajamos
+1. Cada uno trabaja en su rama: `git checkout -b pulido/<nombre>`.
+2. Toca **solo los archivos de su parte** (columna «Archivos»), para no pisarse.
+3. Antes de subir: `npm test` y `npm run build` deben pasar. Luego abre un Pull Request a `main`.
+4. Luis revisa y une los PR. Cada uno marca sus tareas en esta lista (`[x]`).
+
+### Reparto
+
+| Integrante | Parte que pule | Archivos |
+|---|---|---|
+| **Luis** | Modelo de riesgo e integración | `src/model/*`, `src/data/*` |
+| **Ronaldo** | Datos reales | `scripts/*`, `public/data/*` |
+| **Maxy** | Interfaz y experiencia | `src/components/*`, `src/App.tsx`, `src/styles.css` |
+| **Steven** | Validación, contenido y pitch | `README.md`, `docs/*` |
+
+#### Luis · Modelo de riesgo e integración
+- [ ] Revisar pesos y umbrales en `src/model/risk.ts`. Con datos reales, ¿quedan pocos o demasiados críticos? Ajustar con criterio y documentarlo.
+- [ ] Calibrar efectos y costos de cada medida en `src/model/measures.ts` con referencias reales (costo de canalización por km, subsidio de reubicación, VIS).
+- [ ] Revisar las reglas de `decidirMedida`: casos borde y textos de «por qué» claros para el jurado.
+- [ ] Integrar el GeoJSON real de Ronaldo y ajustar `src/data/adapter.ts` si cambian las columnas.
+- [ ] Agregar tests por cada ajuste en `src/model/model.test.ts`.
+- [ ] Revisar y unir los PR del equipo.
+
+#### Ronaldo · Datos reales
+- [ ] Revisar el pipeline `scripts/build_data.py` (lo arrancamos con IA): correrlo, entender cada paso y corregir lo que falle.
+- [ ] Verificar que `public/data/real/inmuebles.geojson` cumpla el esquema de `src/data/schema.ts` y pese menos de 15 MB.
+- [ ] Revisar la calidad: barrios bien asignados, amenazas donde corresponde (arroyos del sur, ladera suroccidental, ribera), sin valores vacíos raros.
+- [ ] Mejorar `scripts/seed.mjs` con coordenadas reales de barrios, por si los datos reales no alcanzan.
+- [ ] Documentar fuentes, licencias y supuestos en `public/data/real/FUENTES.md`.
+
+#### Maxy · Interfaz y experiencia
+- [ ] Revisar la app en pantalla del proyector (1280×720) y en celular. Corregir lo que se corte o se superponga, sobre todo el panel de zona sobre el mapa.
+- [ ] Animación del botón «Ejecutar plan»: transición de colores en el mapa, no solo en las tarjetas.
+- [ ] Dibujar polígonos de barrios en el mapa (cuando Ronaldo los tenga) y resaltar la zona seleccionada.
+- [ ] Tooltip al pasar el mouse sobre un inmueble (nivel y puntaje).
+- [ ] Pantalla de carga mientras llega el mapa y estado vacío si no hay datos.
+- [ ] Deploy en Vercel y probar el link desde otro computador.
+
+#### Steven · Validación, contenido y pitch
+- [ ] Verificar con fuente y fecha cada dato de la sección 1 (68 barrios, ~300 casas en Nueva Colombia, 9 de 15 arroyos, Salamanca 2024). Quitar lo que no se pueda confirmar.
+- [ ] Comparar el ranking de la app con la realidad: ¿las zonas #1 a #5 tienen sentido? Reportar a Luis lo que no cuadre.
+- [ ] Revisar todos los textos de la app (ortografía, claridad para alguien no técnico).
+- [ ] Escribir `docs/pitch.md` con el guion de 5 minutos y preparar las slides.
+- [ ] Preparar respuestas para el jurado: «¿de dónde salen los datos?», «¿por qué esos pesos?», «¿cómo lo usaría la Alcaldía?».
+- [ ] Ensayar la demo con el equipo y subir el proyecto a DoraHacks antes de las 3:00 p. m. del 10 de diciembre.
+
+### Entregas entre partes
+- **Ronaldo → Luis:** GeoJSON real con el esquema → integración en la app.
+- **Luis → Steven:** números finales (ranking, críticos que bajan de nivel) → pitch.
+- **Steven → Maxy:** qué se muestra en la demo y en qué orden → ajustes de interfaz.
+- **Todos:** congelar el código el 10 de diciembre a la 1:00 p. m.
 
 ---
 
