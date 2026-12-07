@@ -1,6 +1,6 @@
 import type { Amenaza, Inmueble, Medida, Nivel } from '../data/schema'
 import { NIVELES } from '../data/schema'
-import { calcularRiesgo, nivelDe, scoreDe, type AjusteClima, type Pesos, type Riesgo } from './risk'
+import { calcularRiesgo, nivelDe, normalizadorRelativo, scoreDe, type AjusteClima, type Pesos, type Riesgo } from './risk'
 import { aplicarMedida, COSTO_UNITARIO, decidirMedida, type Decision } from './measures'
 
 export interface InmuebleEvaluado {
@@ -35,6 +35,8 @@ export interface Zona extends Decision {
   scoreMedioDespues: number
   nivelesDespues: Record<Nivel, number>
   reubicados: number
+  /** Inmuebles críticos atendidos con mitigación puntual dentro de una zona de vigilar/comunicar */
+  puntuales: number
   /** Reducción de personas-riesgo por cada 1.000 millones invertidos */
   eficiencia: number
 }
@@ -50,6 +52,10 @@ export interface ResultadoPlan {
     criticosAntes: number
     criticosQueBajan: number
     criticosDespues: number
+    /** Personas que viven en los inmuebles (o manzanas) críticos antes del plan */
+    personasCriticasAntes: number
+    /** Personas de los críticos que bajan de nivel con el plan */
+    personasQueBajan: number
     costoPlan: number
     zonasEnPlan: number
     personasRiesgoAntes: number
@@ -67,6 +73,11 @@ export interface OpcionesPlan {
   amenazas?: Set<Amenaza>
   /** Multiplicadores climáticos por amenaza (NASA POWER según fecha). Sin valor = sin ajuste. */
   clima?: AjusteClima
+  /**
+   * 'absoluta' (por defecto): vulnerabilidad 0-1 tal cual.
+   * 'relativa': percentil frente al resto de la ciudad (recomendada con datos agregados por manzana).
+   */
+  vulnerabilidad?: 'absoluta' | 'relativa'
 }
 
 export function evaluar(data: Inmueble[], opts: OpcionesPlan): ResultadoPlan {
@@ -75,7 +86,9 @@ export function evaluar(data: Inmueble[], opts: OpcionesPlan): ResultadoPlan {
     : data
 
   // 1. Riesgo por inmueble
-  const base = filtrados.map((i) => ({ inmueble: i, riesgo: calcularRiesgo(i, opts.pesos, opts.clima) }))
+  // La normalización usa toda la ciudad (no solo las amenazas filtradas) para que el percentil no cambie al filtrar
+  const norm = opts.vulnerabilidad === 'relativa' ? normalizadorRelativo(data) : undefined
+  const base = filtrados.map((i) => ({ inmueble: i, riesgo: calcularRiesgo(i, opts.pesos, opts.clima, norm) }))
 
   // 2. Agregar por zona (barrio)
   const porBarrio = new Map<string, typeof base>()
@@ -131,6 +144,7 @@ export function evaluar(data: Inmueble[], opts: OpcionesPlan): ResultadoPlan {
       scoreMedioDespues: 0,
       nivelesDespues: vacios(),
       reubicados: 0,
+      puntuales: 0,
       eficiencia: 0,
     })
   }
@@ -147,13 +161,16 @@ export function evaluar(data: Inmueble[], opts: OpcionesPlan): ResultadoPlan {
       const reubicable = e.riesgo.nivel === 'critico' && (e.inmueble.informal || e.riesgo.A >= 0.8)
       return reubicable ? 'reubicar' : 'mitigar'
     }
+    // Un crítico no se deja solo en vigilancia o comunicación: recibe mitigación puntual
+    if ((z.medida === 'vigilar' || z.medida === 'comunicar') && e.riesgo.nivel === 'critico') return 'mitigar'
     return z.medida
   }
   const medidas = base.map((e) => medidaInmueble(e, zonaDe.get(e.inmueble.barrio)!))
   base.forEach((e, k) => {
     const z = zonaDe.get(e.inmueble.barrio)!
-    z.costo += COSTO_UNITARIO[medidas[k]]
-    if (medidas[k] === 'reubicar') z.reubicados++
+    z.costo += COSTO_UNITARIO[medidas[k]] * Math.max(1, e.inmueble.hogares)
+    if (medidas[k] === 'reubicar') z.reubicados += Math.max(1, e.inmueble.hogares)
+    if (medidas[k] === 'mitigar' && (z.medida === 'vigilar' || z.medida === 'comunicar')) z.puntuales++
   })
 
   // 5. Se financian zonas en orden ESTRICTO de prioridad hasta que la siguiente no alcance.
@@ -161,7 +178,7 @@ export function evaluar(data: Inmueble[], opts: OpcionesPlan): ResultadoPlan {
   //    y el orden de intervención se respeta. (Vigilar no consume presupuesto del plan.)
   let gastado = 0
   for (const z of zonas) {
-    if (z.medida === 'vigilar') continue
+    if (z.medida === 'vigilar' && z.puntuales === 0) continue
     if (gastado + z.costo > opts.presupuesto) break
     z.enPlan = true
     gastado += z.costo
@@ -199,7 +216,9 @@ export function evaluar(data: Inmueble[], opts: OpcionesPlan): ResultadoPlan {
     nivelesDespues[e.nivelDespues]++
   }
   const criticosAntes = nivelesAntes.critico
-  const criticosQueBajan = inmuebles.filter((e) => e.riesgo.nivel === 'critico' && e.nivelDespues !== 'critico').length
+  const bajan = inmuebles.filter((e) => e.riesgo.nivel === 'critico' && e.nivelDespues !== 'critico')
+  const criticosQueBajan = bajan.length
+  const sumaPersonas = (xs: InmuebleEvaluado[]) => xs.reduce((a, e) => a + e.inmueble.personas, 0)
 
   return {
     inmuebles,
@@ -212,6 +231,8 @@ export function evaluar(data: Inmueble[], opts: OpcionesPlan): ResultadoPlan {
       criticosAntes,
       criticosQueBajan,
       criticosDespues: nivelesDespues.critico,
+      personasCriticasAntes: sumaPersonas(inmuebles.filter((e) => e.riesgo.nivel === 'critico')),
+      personasQueBajan: sumaPersonas(bajan),
       costoPlan: gastado,
       zonasEnPlan: zonas.filter((z) => z.enPlan).length,
       personasRiesgoAntes: zonas.reduce((a, z) => a + z.personasRiesgo, 0),

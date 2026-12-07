@@ -14,12 +14,18 @@ export const REDUCCION_VF_MITIGAR = 0.15 // refuerzo estructural asociado
 export const REDUCCION_VS_COMUNICAR = 0.4 // alerta temprana, simulacros, plan comunitario
 export const REDUCCION_REUBICAR = 0.95 // la familia sale; el lote pasa a zona de protección
 
-/** Costo referencial por inmueble, millones de COP (supuesto para ordenar, no presupuesto oficial). */
+/**
+ * Costo referencial POR HOGAR, millones de COP (supuesto para ordenar, no presupuesto oficial).
+ * Un inmueble puede tener varios hogares (en los datos reales cada punto es una manzana censal).
+ * - reubicar: vivienda de interés social + traslado (~150 SMMLV)
+ * - mitigar: obra colectiva (canalización, muros, cortafuegos) prorrateada por hogar beneficiado
+ * - comunicar: alerta temprana, simulacros y plan comunitario por hogar
+ */
 export const COSTO_UNITARIO: Record<Medida, number> = {
   reubicar: 180,
-  mitigar: 25,
-  comunicar: 0.6,
-  vigilar: 0.1,
+  mitigar: 6,
+  comunicar: 0.15,
+  vigilar: 0.02,
 }
 
 export const ACCION_MITIGAR: Record<Exclude<Amenaza, 'ninguna'>, string> = {

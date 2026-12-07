@@ -19,6 +19,41 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-07 · Todos los barrios en el mapa, filtros más simples y calibración con datos reales
+- **Qué:**
+  - **Mapa:** se dibujan los 212 barrios (polígonos OSM), pintados por riesgo promedio, antes y después del plan. Los barrios sin datos tienen borde punteado: ya no quedan zonas de Barranquilla «sin marcar».
+    - Los puntos crecen con las personas.
+    - A zoom bajo solo se rotulan las zonas del plan y las 12 primeras.
+    - El tooltip funciona sobre barrios y sobre puntos.
+    - El mapa arranca encuadrando toda la ciudad.
+    - «Ejecutar plan» quedó flotando sobre el mapa.
+  - **Filtros:** panel en 3 pasos con preguntas: temporada (Año normal / Lluvias / Sequía), amenaza (una opción, con conteos) y presupuesto en % del costo total («alcanza para N zonas», costo de la siguiente).
+    - El ranking tiene buscador, filtro por localidad y la línea «Hasta aquí alcanza el presupuesto».
+    - Pesos, carga de archivos y supuestos pasaron a «Ajustes avanzados», con etiquetas simples.
+  - **Modelo:** con los datos reales (agregados por manzana) solo había 1 crítico.
+    - Vf y Vs pasan a percentil frente a la ciudad (`normalizadorRelativo`).
+    - Los costos se cuentan **por hogar**.
+    - Los críticos de zonas en vigilar o comunicar reciben mitigación puntual.
+    - Los totales incluyen personas críticas y personas que bajan de nivel.
+  - **Celular:** el mapa va antes del panel y el ranking tiene scroll propio.
+- **Por qué:** pedido de Luis («zonas de Barranquilla que no marcaba nada, filtros más sencillos de entender, mejorar mucho el UX») y tarea de calibrar con datos reales.
+- **Archivos:** `src/model/risk.ts`, `src/model/measures.ts`, `src/model/prioritize.ts`, `src/model/model.test.ts`, `src/components/Map.tsx`, `src/components/ClimaPanel.tsx`, `src/components/KeyAnswers.tsx`, `src/App.tsx`, `src/styles.css`
+- **Cómo probarlo:**
+  1. `npm test` (32 tests).
+  2. `npm run dev`. Con `public/data/real/*.geojson` presentes, el mapa muestra toda la ciudad.
+  3. Pulsa «Ejecutar plan»: con 25% de presupuesto, 56 de 270 manzanas críticas bajan de nivel (6.339 personas) en 8 zonas.
+  4. Prueba la búsqueda y la localidad en el ranking.
+- **README actualizado:**
+  - Resumen: mapa, tabla de cifras reales por presupuesto, temporadas y estado.
+  - Secciones 01 (mapa y panel en 3 pasos), 02 (vulnerabilidad relativa) y 03 (costos por hogar y mitigación puntual).
+  - Sección 3, Datos (carga de archivos).
+  - Casillas de Luis.
+- **Pendiente / avisos:**
+  - **Ronaldo:** `public/data/real/inmuebles.geojson`, `barrios.geojson`, `FUENTES.md` y `scripts/build_data.py` los generó el pipeline, pero **no van en este PR** (son de tu rol). Revísalos y súbelos en el tuyo: la app los usa apenas estén en `main`.
+  - **Steven:** cambiaron las cifras del pitch. Ahora son reales: 270 manzanas críticas con 29.107 personas; con 25% del presupuesto, 56 bajan de nivel. Ver la tabla del Resumen.
+  - **Maxy:** toqué `App.tsx` en estructura y estado: presupuesto en %, filtro de amenaza único, carga de barrios y buscador.
+  - **Pimienta:** los costos por hogar (reubicar $180 M, mitigar $6 M, comunicar $0,15 M) siguen siendo referenciales: hacen falta fuentes.
+
 ## 2026-12-07 · Clima real NASA POWER, mapa animado y corrección del presupuesto
 - **Qué:**
   - **Clima:** 25 años de datos diarios de NASA POWER (lluvia, temperatura, humedad, viento) ajustan la amenaza según la fecha (×0,6 a ×1,4). Panel con barras de lluvia mensual, selector de fecha y atajos «Peor aguacero», «Peor sequía» y «Más reciente».

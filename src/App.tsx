@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
+import type { FeatureCollection } from 'geojson'
 import { AMENAZAS, AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_LABEL, type Amenaza, type Inmueble } from './data/schema'
 import { cargarArchivo, cargarDatos } from './data/adapter'
-import { evaluar, type ResultadoPlan } from './model/prioritize'
+import { evaluar, type ResultadoPlan, type Zona } from './model/prioritize'
 import { PESOS_DEFAULT } from './model/risk'
 import { COSTO_UNITARIO, REDUCCION_AMENAZA_MITIGAR, REDUCCION_REUBICAR, REDUCCION_VS_COMUNICAR } from './model/measures'
 import MapView from './components/Map'
@@ -11,8 +12,11 @@ import ClimaPanel, { resolverClima, type ModoClima } from './components/ClimaPan
 import { cargarClima, climatologia, derivar, type Derivados } from './model/clima'
 import { fmtCOP } from './components/format'
 
+type FiltroAmenaza = 'todas' | Exclude<Amenaza, 'ninguna'>
+const CORTO: Record<Exclude<Amenaza, 'ninguna'>, string> = { inundacion: 'Inundación', deslizamiento: 'Deslizamiento', incendio: 'Incendio' }
+
 function exportarCSV(r: ResultadoPlan) {
-  const cab = ['orden', 'barrio', 'localidad', 'medida', 'en_plan', 'amenaza', 'expuestos', 'personas_expuestas', 'criticos_antes', 'criticos_despues', 'riesgo_medio_antes', 'riesgo_medio_despues', 'costo_millones', 'reubicados', 'razon']
+  const cab = ['orden', 'barrio', 'localidad', 'medida', 'en_plan', 'amenaza', 'expuestos', 'personas_expuestas', 'criticos_antes', 'criticos_despues', 'riesgo_medio_antes', 'riesgo_medio_despues', 'costo_millones', 'hogares_reubicados', 'razon']
   const filas = r.zonas.map((z) =>
     [z.orden, z.barrio, z.localidad, z.medida, z.enPlan ? 'si' : 'no', z.amenazaDominante, z.expuestos, z.personasExpuestas, z.niveles.critico, z.nivelesDespues.critico, z.scoreMedio.toFixed(1), z.scoreMedioDespues.toFixed(1), z.costo.toFixed(0), z.reubicados, `"${z.razon.replace(/"/g, "'")}"`].join(','),
   )
@@ -23,46 +27,76 @@ function exportarCSV(r: ResultadoPlan) {
   a.click()
 }
 
+/** Zonas que consumen presupuesto (vigilar sin críticos no cuesta nada al plan). */
+const cuesta = (z: Zona) => !(z.medida === 'vigilar' && z.puntuales === 0)
+
 export default function App() {
   const [data, setData] = useState<Inmueble[]>([])
-  const [fuente, setFuente] = useState<string>('cargando…')
+  const [fuente, setFuente] = useState<'cargando' | 'real' | 'semilla' | 'archivo'>('cargando')
+  const [archivo, setArchivo] = useState('')
+  const [barrios, setBarrios] = useState<FeatureCollection | null>(null)
   const [fisica, setFisica] = useState(PESOS_DEFAULT.fisica)
-  const [presupuesto, setPresupuesto] = useState(20000)
-  const [amenazas, setAmenazas] = useState<Set<Amenaza>>(new Set(AMENAZAS))
+  const [pct, setPct] = useState(25)
+  const [filtro, setFiltro] = useState<FiltroAmenaza>('todas')
   const [despues, setDespues] = useState(false)
   const [zonaSel, setZonaSel] = useState<string | null>(null)
   const [inmSel, setInmSel] = useState<string | null>(null)
   const [climaD, setClimaD] = useState<Derivados | null>(null)
   const [modoClima, setModoClima] = useState<ModoClima>({ tipo: 'base' })
+  const [buscar, setBuscar] = useState('')
+  const [localidad, setLocalidad] = useState('')
 
   useEffect(() => {
     cargarDatos().then(({ data, fuente }) => {
       setData(data)
-      setFuente(fuente === 'real' ? 'Datos abiertos reales' : 'Datos semilla (sintéticos de demostración)')
+      setFuente(fuente)
+      if (fuente === 'real')
+        fetch('/data/real/barrios.geojson')
+          .then((r) => (r.ok ? r.json() : null))
+          .then((g) => g?.features && setBarrios(g))
+          .catch(() => undefined)
     })
     cargarClima().then((s) => s && setClimaD(derivar(s)))
   }, [])
 
   const pesos = useMemo(() => ({ fisica }), [fisica])
+  const amenazas = useMemo(() => new Set<Amenaza>(filtro === 'todas' ? AMENAZAS : [filtro]), [filtro])
   const clim = useMemo(() => (climaD ? climatologia(climaD) : []), [climaD])
   const climaRes = useMemo(() => resolverClima(climaD, clim, modoClima), [climaD, clim, modoClima])
   const clima = climaRes.mult
-  const r = useMemo(() => evaluar(data, { pesos, presupuesto, amenazas, clima }), [data, pesos, presupuesto, amenazas, clima])
+  const base = { pesos, amenazas, clima, vulnerabilidad: 'relativa' as const }
   const costoTotal = useMemo(
-    () => evaluar(data, { pesos, presupuesto: Infinity, amenazas, clima }).totales.costoPlan,
+    () => evaluar(data, { ...base, presupuesto: Infinity }).totales.costoPlan,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [data, pesos, amenazas, clima],
+  )
+  const presupuesto = (costoTotal * pct) / 100
+  const r = useMemo(
+    () => evaluar(data, { ...base, presupuesto }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data, pesos, presupuesto, amenazas, clima],
   )
   const zona = r.zonas.find((z) => z.barrio === zonaSel) ?? null
   const inmueble = r.inmuebles.find((e) => e.inmueble.id === inmSel) ?? null
-  const maxPres = Math.max(1000, Math.ceil(costoTotal / 1000) * 1000)
 
-  const toggleAmenaza = (a: Amenaza) =>
-    setAmenazas((s) => {
-      const n = new Set(s)
-      if (n.has(a)) n.delete(a)
-      else n.add(a)
-      return n
-    })
+  const unidad = fuente === 'real' ? 'manzanas' : 'inmuebles'
+  const conteoAmenaza = useMemo(() => {
+    const c: Record<string, number> = { todas: 0 }
+    for (const i of data)
+      if (i.amenaza_tipo !== 'ninguna') {
+        c[i.amenaza_tipo] = (c[i.amenaza_tipo] ?? 0) + 1
+        c.todas++
+      }
+    return c
+  }, [data])
+  const localidades = useMemo(() => [...new Set(r.zonas.map((z) => z.localidad))].filter(Boolean).sort(), [r.zonas])
+  const siguiente = r.zonas.find((z) => !z.enPlan && cuesta(z))
+  const corte = siguiente?.orden ?? Infinity
+  const q = buscar.trim().toLowerCase()
+  const visibles = r.zonas.filter((z) => (!q || z.barrio.toLowerCase().includes(q)) && (!localidad || z.localidad === localidad))
+  const criticosAtendidos = r.zonas.filter((z) => z.enPlan).reduce((a, z) => a + z.niveles.critico, 0)
+
+  const elegirZona = (b: string | null, id: string | null = null) => (setZonaSel(b), setInmSel(id))
 
   const subir = async (f: File | undefined) => {
     if (!f) return
@@ -70,13 +104,23 @@ export default function App() {
       const d = await cargarArchivo(f)
       if (!d.length) throw new Error('sin filas válidas')
       setData(d)
-      setFuente(`Archivo: ${f.name} (${d.length} inmuebles)`)
-      setZonaSel(null)
-      setInmSel(null)
+      setFuente('archivo')
+      setArchivo(f.name)
+      setBarrios(null)
+      elegirZona(null)
     } catch (e) {
       alert(`No se pudo leer el archivo: ${(e as Error).message}`)
     }
   }
+
+  const textoFuente =
+    fuente === 'cargando'
+      ? 'Cargando datos…'
+      : fuente === 'real'
+        ? `Datos reales · ${data.length.toLocaleString('es-CO')} manzanas censales (DANE CNPV 2018) · ${r.zonas.length} barrios`
+        : fuente === 'archivo'
+          ? `Archivo ${archivo} · ${data.length.toLocaleString('es-CO')} inmuebles`
+          : `Datos semilla sintéticos (demostración) · ${data.length.toLocaleString('es-CO')} inmuebles`
 
   return (
     <div className="app">
@@ -90,86 +134,138 @@ export default function App() {
           </h1>
         </div>
         <div className="fuente">
-          <span className="dot" /> {fuente} · {climaRes.titulo} · {r.totales.inmuebles.toLocaleString('es-CO')} inmuebles ·{' '}
-          {r.totales.expuestos.toLocaleString('es-CO')} expuestos
+          <span className={`dot ${fuente === 'semilla' ? 'aviso' : ''}`} /> {textoFuente}
+          {clima && <span className="tag">{climaRes.titulo}</span>}
         </div>
       </header>
 
-      <KeyAnswers r={r} despues={despues} onZona={(b) => (setZonaSel(b), setInmSel(null))} />
+      <KeyAnswers r={r} despues={despues} unidad={unidad} onZona={(b) => elegirZona(b)} />
 
       <div className="main">
         <aside className="side card">
-          <button className={`run ${despues ? 'on' : ''}`} onClick={() => setDespues((d) => !d)}>
-            {despues ? '↺ Ver situación actual' : '▶ Ejecutar plan'}
-          </button>
+          <section className="paso">
+            <h3>
+              <span className="n">1</span> ¿Qué temporada?
+            </h3>
+            <ClimaPanel d={climaD} clim={clim} modo={modoClima} onModo={setModoClima} resultado={climaRes} />
+          </section>
 
-          <label className="ctl">
-            <span>
-              Presupuesto <b>{fmtCOP(presupuesto)}</b> <span className="muted">de {fmtCOP(costoTotal)}</span>
-            </span>
-            <input type="range" min={0} max={maxPres} step={500} value={Math.min(presupuesto, maxPres)} onChange={(e) => setPresupuesto(+e.target.value)} />
-          </label>
-
-          <label className="ctl">
-            <span>
-              Peso vulnerabilidad física <b>{Math.round(fisica * 100)}%</b> · social <b>{Math.round((1 - fisica) * 100)}%</b>
-            </span>
-            <input type="range" min={0} max={1} step={0.05} value={fisica} onChange={(e) => setFisica(+e.target.value)} />
-          </label>
-
-          <div className="ctl">
-            <span>Amenazas</span>
-            <div className="row gap wrap">
-              {AMENAZAS.map((a) => (
-                <button key={a} className={`pill ${amenazas.has(a) ? 'on' : ''}`} onClick={() => toggleAmenaza(a)}>
-                  {AMENAZA_LABEL[a]}
+          <section className="paso">
+            <h3>
+              <span className="n">2</span> ¿Qué amenaza?
+            </h3>
+            <div className="seg cuatro" role="group" aria-label="Amenaza">
+              {(['todas', ...AMENAZAS] as FiltroAmenaza[]).map((a) => (
+                <button key={a} className={filtro === a ? 'on' : ''} onClick={() => setFiltro(a)}>
+                  {a === 'todas' ? 'Todas' : CORTO[a]}
+                  <small>{(conteoAmenaza[a] ?? 0).toLocaleString('es-CO')}</small>
                 </button>
               ))}
             </div>
-          </div>
+            <span className="small muted">
+              {filtro === 'todas' ? 'Número de ' + unidad + ' expuestas a cada amenaza.' : `Solo ${AMENAZA_LABEL[filtro].toLowerCase()}: el plan se recalcula con esa amenaza.`}
+            </span>
+          </section>
 
-          <ClimaPanel d={climaD} clim={clim} modo={modoClima} onModo={setModoClima} resultado={climaRes} />
+          <section className="paso">
+            <h3>
+              <span className="n">3</span> ¿Cuánto presupuesto hay?
+            </h3>
+            <div className="pres">
+              <b>{fmtCOP(presupuesto)}</b>
+              <span className="muted small">{pct}% de lo que cuesta atender todo ({fmtCOP(costoTotal)})</span>
+            </div>
+            <input type="range" min={0} max={100} step={1} value={pct} onChange={(e) => setPct(+e.target.value)} aria-label="Presupuesto en porcentaje" />
+            <div className="row gap">
+              {[10, 25, 50, 100].map((p) => (
+                <button key={p} className={`pill ${pct === p ? 'on' : ''}`} onClick={() => setPct(p)}>
+                  {p}%
+                </button>
+              ))}
+            </div>
+            <div className="alcanza small">
+              Alcanza para <b>{r.totales.zonasEnPlan}</b> zona(s) con <b>{criticosAtendidos}</b> {unidad} crítica(s).
+              {siguiente && (
+                <span className="muted">
+                  {' '}
+                  La siguiente, #{siguiente.orden} {siguiente.barrio}, cuesta {fmtCOP(siguiente.costo)}.
+                </span>
+              )}
+            </div>
+          </section>
 
-          <div className="eyebrow mt">Orden de intervención</div>
-          <ol className="ranking">
-            {r.zonas.map((z) => (
-              <li
-                key={z.barrio}
-                className={`${z.barrio === zonaSel ? 'sel' : ''} ${z.enPlan ? '' : 'fuera'}`}
-                onClick={() => (setZonaSel(z.barrio), setInmSel(null))}
-              >
-                <span className="orden">{z.orden}</span>
-                <span className="nombre">
-                  {z.barrio}
-                  <small>{z.localidad}</small>
-                </span>
-                <span className="chip" style={{ background: MEDIDA_COLOR[z.medida] }}>
-                  {MEDIDA_LABEL[z.medida]}
-                </span>
-                <span className="crit" title="Inmuebles críticos">
-                  {z.niveles.critico || ''}
-                </span>
-              </li>
-            ))}
-          </ol>
-
-          <div className="row gap wrap mt">
-            <button className="btn" onClick={() => exportarCSV(r)}>
-              ⬇ Exportar plan (CSV)
-            </button>
-            <label className="btn">
-              ⬆ Cargar datos
-              <input type="file" accept=".geojson,.json,.csv" hidden onChange={(e) => subir(e.target.files?.[0])} />
-            </label>
-          </div>
+          <section className="paso grow">
+            <div className="row between">
+              <h3>Orden de intervención</h3>
+              <button className="btn" onClick={() => exportarCSV(r)} title="Descargar el plan completo">
+                ⬇ CSV
+              </button>
+            </div>
+            <div className="row gap">
+              <input className="buscar" type="search" placeholder="Buscar barrio…" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
+              {localidades.length > 1 && (
+                <select className="buscar" value={localidad} onChange={(e) => setLocalidad(e.target.value)} aria-label="Localidad">
+                  <option value="">Todas las localidades</option>
+                  {localidades.map((l) => (
+                    <option key={l}>{l}</option>
+                  ))}
+                </select>
+              )}
+            </div>
+            <ol className="ranking">
+              {visibles.map((z, k) => (
+                <Fragment key={z.barrio}>
+                  {z.orden >= corte && (k === 0 ? true : visibles[k - 1].orden < corte) && (
+                    <li className="corte" aria-hidden>
+                      Hasta aquí alcanza el presupuesto
+                    </li>
+                  )}
+                  <li
+                    className={`${z.barrio === zonaSel ? 'sel' : ''} ${z.enPlan || !cuesta(z) ? '' : 'fuera'}`}
+                    onClick={() => elegirZona(z.barrio)}
+                    tabIndex={0}
+                    onKeyDown={(e) => e.key === 'Enter' && elegirZona(z.barrio)}
+                  >
+                    <span className="orden">{z.orden}</span>
+                    <span className="nombre">
+                      {z.barrio}
+                      <small>{z.localidad}</small>
+                    </span>
+                    <span className="chip" style={{ background: MEDIDA_COLOR[z.medida] }}>
+                      {MEDIDA_LABEL[z.medida]}
+                    </span>
+                    <span className="crit" title={`${unidad} críticas`}>
+                      {z.niveles.critico || ''}
+                    </span>
+                  </li>
+                </Fragment>
+              ))}
+              {!visibles.length && <li className="muted small">Ningún barrio coincide.</li>}
+            </ol>
+          </section>
 
           <details className="supuestos">
-            <summary>Supuestos del modelo</summary>
+            <summary>Ajustes avanzados y supuestos</summary>
+            <label className="ctl">
+              <span>¿Qué pesa más en la vulnerabilidad?</span>
+              <input type="range" min={0} max={1} step={0.05} value={fisica} onChange={(e) => setFisica(+e.target.value)} />
+              <span className="row between small">
+                <span>Estado de la vivienda {Math.round(fisica * 100)}%</span>
+                <span>Condición del hogar {Math.round((1 - fisica) * 100)}%</span>
+              </span>
+            </label>
+            <label className="btn">
+              ⬆ Cargar otros datos (GeoJSON o CSV)
+              <input type="file" accept=".geojson,.json,.csv" hidden onChange={(e) => subir(e.target.files?.[0])} />
+            </label>
             <p>
-              <b>Riesgo</b> = 100 × Amenaza × (w·Vf + (1−w)·Vs). Con escenario climático, la amenaza se multiplica por un factor de 0,6 a 1,4 según el percentil histórico de lluvia, calor y días secos (NASA POWER, 2001–2026). Niveles: bajo &lt;25, medio 25–50, alto 50–75, crítico ≥75.
+              <b>Riesgo</b> = 100 × Amenaza × (w·Vf + (1−w)·Vs). Vf (vivienda) y Vs (hogar) se expresan como percentil frente al resto de la ciudad, para que la
+              escala use todo el rango aunque los datos vengan agregados por manzana. Con temporada, la amenaza se multiplica por 0,6 a 1,4 según el percentil
+              histórico de lluvia, calor y días secos (NASA POWER, 2001–2026). Niveles: bajo &lt;25, medio 25–50, alto 50–75, crítico ≥75.
             </p>
             <p>
-              <b>Prioridad</b>: Σ riesgo × personas (personas-equivalentes en riesgo). Se financian zonas en ese orden estricto hasta que la siguiente no alcance (más presupuesto nunca da peor resultado).
+              <b>Prioridad</b>: Σ riesgo × personas (personas-equivalentes en riesgo). Se financian zonas en ese orden estricto hasta que la siguiente no alcance
+              (más presupuesto nunca da peor resultado). Los críticos de zonas en vigilar o comunicar reciben mitigación puntual.
             </p>
             <p>
               <b>Efectos</b>: mitigar baja la amenaza {Math.round(REDUCCION_AMENAZA_MITIGAR.inundacion * 100)}% (inundación),{' '}
@@ -177,7 +273,7 @@ export default function App() {
               comunicar baja la vulnerabilidad social {Math.round(REDUCCION_VS_COMUNICAR * 100)}%; reubicar retira {Math.round(REDUCCION_REUBICAR * 100)}% de la exposición.
             </p>
             <p>
-              <b>Costos referenciales</b> por inmueble: reubicar {fmtCOP(COSTO_UNITARIO.reubicar)}, mitigar {fmtCOP(COSTO_UNITARIO.mitigar)}, comunicar{' '}
+              <b>Costos referenciales por hogar</b>: reubicar {fmtCOP(COSTO_UNITARIO.reubicar)}, mitigar {fmtCOP(COSTO_UNITARIO.mitigar)}, comunicar{' '}
               {fmtCOP(COSTO_UNITARIO.comunicar)}.
             </p>
           </details>
@@ -187,12 +283,16 @@ export default function App() {
           <MapView
             inmuebles={r.inmuebles}
             zonas={r.zonas}
+            barrios={barrios}
             despues={despues}
             zonaSel={zonaSel}
             inmuebleSel={inmSel}
-            onSelect={(b, id) => (setZonaSel(b), setInmSel(id))}
+            onSelect={(b, id) => elegirZona(b, id)}
           />
-          <div className="leyenda card">
+          <button className={`run flotante ${despues ? 'on' : ''}`} onClick={() => setDespues((d) => !d)}>
+            {despues ? '↺ Ver situación actual' : '▶ Ejecutar plan'}
+          </button>
+          <div className={`leyenda card ${zona ? 'con-panel' : ''}`}>
             <b>{despues ? 'Después del plan' : 'Situación actual'}</b>
             {(['critico', 'alto', 'medio', 'bajo'] as const).map((n) => (
               <span key={n} className={`lv ${n}`}>
@@ -200,15 +300,19 @@ export default function App() {
               </span>
             ))}
             <span className="lv sin">Sin amenaza</span>
+            {barrios && <span className="lv nodata">Barrio sin datos</span>}
             {despues && <span className="lv bajo-ring">Crítico que baja de nivel</span>}
+            <span className="muted ley-nota">
+              {barrios ? 'Relleno: riesgo promedio del barrio · ' : ''}punto: {fuente === 'real' ? 'manzana' : 'inmueble'} (tamaño = personas)
+            </span>
           </div>
-          {data.length === 0 && fuente !== 'cargando…' && (
+          {data.length === 0 && fuente !== 'cargando' && (
             <div className="map-estado">
               <b>No hay datos para mostrar</b>
-              <span>Carga un GeoJSON o CSV con «⬆ Cargar datos», o ejecuta <code>npm run seed</code>.</span>
+              <span>Carga un GeoJSON o CSV en «Ajustes avanzados», o ejecuta <code>npm run seed</code>.</span>
             </div>
           )}
-          {zona && <ZonePanel zona={zona} inmueble={inmueble} pesos={pesos} onClose={() => (setZonaSel(null), setInmSel(null))} />}
+          {zona && <ZonePanel zona={zona} inmueble={inmueble} pesos={pesos} onClose={() => elegirZona(null)} />}
         </div>
       </div>
     </div>

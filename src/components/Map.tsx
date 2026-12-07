@@ -18,6 +18,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 setWorkerUrl(workerUrl)
 import { AMENAZA_LABEL, MEDIDA_LABEL, NIVEL_COLOR, NIVEL_LABEL, type Amenaza, type Medida, type Nivel } from '../data/schema'
 import type { InmuebleEvaluado, Zona } from '../model/prioritize'
+import { nivelDe } from '../model/risk'
 
 interface Props {
   inmuebles: InmuebleEvaluado[]
@@ -26,12 +27,31 @@ interface Props {
   zonaSel: string | null
   inmuebleSel: string | null
   onSelect: (barrio: string, id: string | null) => void
+  /** Polígonos de barrios (opcional): pinta toda la ciudad, también los barrios sin datos */
+  barrios?: FeatureCollection | null
 }
 
 const ESTILO = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'
 const TRANSICION = { duration: 900, delay: 0 }
-const RADIO: ExpressionSpecification = ['interpolate', ['linear'], ['zoom'], 11, 2.2, 14, 5, 17, 10]
-const RADIO_HALO: ExpressionSpecification = ['interpolate', ['linear'], ['zoom'], 11, 4.5, 14, 8, 17, 14]
+// El radio crece con las personas del punto (propiedad r, relativa a la mediana de la ciudad)
+const RADIO: ExpressionSpecification = ['interpolate', ['linear'], ['zoom'], 11, ['*', 1.6, ['get', 'r']], 14, ['*', 4.5, ['get', 'r']], 17, ['*', 10, ['get', 'r']]]
+const RADIO_HALO: ExpressionSpecification = ['interpolate', ['linear'], ['zoom'], 11, ['+', 2.5, ['*', 2.2, ['get', 'r']]], 14, ['+', 3.5, ['*', 5, ['get', 'r']]], 17, ['+', 4, ['*', 10, ['get', 'r']]]]
+const VACIO: FeatureCollection = { type: 'FeatureCollection', features: [] }
+const COLOR_SIN = '#64748b'
+
+const colorBarrio = (prop: 'nivelA' | 'nivelD'): ExpressionSpecification => [
+  'match',
+  ['get', prop],
+  'critico',
+  NIVEL_COLOR.critico,
+  'alto',
+  NIVEL_COLOR.alto,
+  'medio',
+  NIVEL_COLOR.medio,
+  'bajo',
+  NIVEL_COLOR.bajo,
+  COLOR_SIN,
+]
 
 const colorPorNivel = (prop: 'antes' | 'despues'): ExpressionSpecification => [
   'match',
@@ -48,7 +68,14 @@ const colorPorNivel = (prop: 'antes' | 'despues'): ExpressionSpecification => [
 const EXPUESTO: FilterSpecification = ['==', ['get', 'expuesto'], 1]
 const BAJARON: FilterSpecification = ['all', EXPUESTO, ['==', ['get', 'antes'], 'critico'], ['!=', ['get', 'despues'], 'critico']]
 
+function mediana(v: number[]) {
+  if (!v.length) return 1
+  const o = [...v].sort((a, b) => a - b)
+  return o[Math.floor(o.length / 2)] || 1
+}
+
 function aGeoJSON(items: InmuebleEvaluado[]): FeatureCollection {
+  const med = mediana(items.map((e) => e.inmueble.personas))
   return {
     type: 'FeatureCollection',
     features: items.map((e) => ({
@@ -65,6 +92,7 @@ function aGeoJSON(items: InmuebleEvaluado[]): FeatureCollection {
         score: Math.round(e.riesgo.score),
         scoreD: Math.round(e.scoreDespues),
         personas: e.inmueble.personas,
+        r: Math.max(0.7, Math.min(1.5, Math.sqrt(e.inmueble.personas / med))),
         expuesto: e.inmueble.amenaza_tipo !== 'ninguna' ? 1 : 0,
       },
     })),
@@ -93,6 +121,66 @@ function etiquetas(zonas: Zona[], items: InmuebleEvaluado[]): FeatureCollection 
         }
       }),
   }
+}
+
+/**
+ * Une los polígonos de barrio con el resultado del plan.
+ * nivelA / nivelD: nivel del riesgo promedio de las manzanas expuestas, antes y después.
+ * 'sin' = barrio con datos pero sin amenaza registrada; 'nodata' = barrio sin datos.
+ */
+function barriosConRiesgo(barrios: FeatureCollection | null | undefined, zonas: Zona[], items: InmuebleEvaluado[]): FeatureCollection {
+  if (!barrios) return VACIO
+  const acc = new Map<string, { a: number; d: number; n: number }>()
+  for (const e of items) {
+    if (e.inmueble.amenaza_tipo === 'ninguna') continue
+    const x = acc.get(e.inmueble.barrio) ?? { a: 0, d: 0, n: 0 }
+    x.a += e.riesgo.score
+    x.d += e.scoreDespues
+    x.n++
+    acc.set(e.inmueble.barrio, x)
+  }
+  const zonaDe = new Map(zonas.map((z) => [z.barrio, z]))
+  return {
+    type: 'FeatureCollection',
+    features: barrios.features.map((f) => {
+      const barrio = String(f.properties?.barrio ?? '')
+      const z = zonaDe.get(barrio)
+      const x = acc.get(barrio)
+      const nivelA = !z ? 'nodata' : x ? nivelDe(x.a / x.n) : 'sin'
+      const nivelD = !z ? 'nodata' : x ? nivelDe(x.d / x.n) : 'sin'
+      return {
+        ...f,
+        properties: {
+          barrio,
+          localidad: f.properties?.localidad ?? '',
+          nivelA,
+          nivelD,
+          scoreA: x ? Math.round(x.a / x.n) : 0,
+          scoreD: x ? Math.round(x.d / x.n) : 0,
+          orden: z?.orden ?? 0,
+          enPlan: z?.enPlan ? 1 : 0,
+          medida: z?.medida ?? '',
+          criticos: z?.niveles.critico ?? 0,
+          criticosD: z?.nivelesDespues.critico ?? 0,
+          puntos: z?.n ?? 0,
+        },
+      }
+    }),
+  }
+}
+
+function htmlBarrio(p: Record<string, unknown>, despues: boolean): string {
+  const head = `<div class="tt-head"><b>${esc(String(p.barrio))}</b><span>${esc(String(p.localidad ?? ''))}</span></div>`
+  if (p.nivelA === 'nodata') return `<div class="tt">${head}<div class="tt-sub">Sin datos del censo para este barrio</div></div>`
+  if (p.nivelA === 'sin')
+    return `<div class="tt">${head}<div class="tt-sub">Sin amenaza registrada · ${p.puntos} manzanas · prioridad #${p.orden}</div></div>`
+  const n = (despues ? p.nivelD : p.nivelA) as Nivel
+  const s = despues ? p.scoreD : p.scoreA
+  const crit = despues ? p.criticosD : p.criticos
+  return `<div class="tt">${head}
+    <div class="tt-row"><span class="tt-chip" style="background:${NIVEL_COLOR[n]}">Riesgo promedio ${s} · ${NIVEL_LABEL[n]}</span></div>
+    <div class="tt-sub">Prioridad #${p.orden} · ${MEDIDA_LABEL[p.medida as Medida]}${p.enPlan === 1 ? ' (en el plan)' : ''} · ${crit} crítico(s)</div>
+  </div>`
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
@@ -126,19 +214,20 @@ function masCercano(map: MLMap, ev: MapMouseEvent, capas: string[], tol = 7): Ma
   return mejor
 }
 
-export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSel, onSelect }: Props) {
+export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSel, onSelect, barrios }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MLMap | null>(null)
   const listo = useRef(false)
   const pendientes = useRef<(() => void)[]>([])
   const cuandoListo = (fn: () => void) => (listo.current ? fn() : pendientes.current.push(fn))
+  const encuadrado = useRef(0)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState(false)
 
   const onSelectRef = useRef(onSelect)
   onSelectRef.current = onSelect
-  const datosRef = useRef({ inmuebles, zonas, despues })
-  datosRef.current = { inmuebles, zonas, despues }
+  const datosRef = useRef({ inmuebles, zonas, despues, barrios })
+  datosRef.current = { inmuebles, zonas, despues, barrios }
 
   useEffect(() => {
     const map = new MLMap({
@@ -157,6 +246,40 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       const d = datosRef.current
       map.addSource('inmuebles', { type: 'geojson', data: aGeoJSON(d.inmuebles) })
       map.addSource('zonas', { type: 'geojson', data: etiquetas(d.zonas, d.inmuebles) })
+      map.addSource('barrios', { type: 'geojson', data: barriosConRiesgo(d.barrios, d.zonas, d.inmuebles) })
+
+      // Barrios: relleno por riesgo promedio (toda la ciudad queda pintada, incluso sin datos)
+      map.addLayer({
+        id: 'barrios-fill',
+        type: 'fill',
+        source: 'barrios',
+        paint: {
+          'fill-color': colorBarrio('nivelA'),
+          'fill-color-transition': TRANSICION,
+          'fill-opacity': ['match', ['get', 'nivelA'], 'nodata', 0.04, 'sin', 0.1, 0.2],
+        },
+      })
+      map.addLayer({
+        id: 'barrios-line',
+        type: 'line',
+        source: 'barrios',
+        filter: ['!=', ['get', 'nivelA'], 'nodata'],
+        paint: { 'line-color': '#5b7694', 'line-width': 0.6, 'line-opacity': 0.55 },
+      })
+      map.addLayer({
+        id: 'barrios-nodata',
+        type: 'line',
+        source: 'barrios',
+        filter: ['==', ['get', 'nivelA'], 'nodata'],
+        paint: { 'line-color': '#8ea3b8', 'line-width': 0.8, 'line-opacity': 0.6, 'line-dasharray': [2, 2] },
+      })
+      map.addLayer({
+        id: 'barrio-sel',
+        type: 'line',
+        source: 'barrios',
+        filter: ['==', ['get', 'barrio'], ''],
+        paint: { 'line-color': '#fcc84a', 'line-width': 2.5 },
+      })
 
       // Inmuebles sin amenaza: contexto tenue
       map.addLayer({
@@ -225,6 +348,8 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         id: 'zonas-label',
         type: 'symbol',
         source: 'zonas',
+        // Con muchos barrios, a zoom bajo solo se rotulan las zonas del plan y las 12 primeras
+        filter: ['any', ['>=', ['zoom'], 14], ['==', ['get', 'enPlan'], 1], ['<=', ['get', 'orden'], 12]],
         layout: {
           'text-field': ['get', 'label'],
           'text-size': ['interpolate', ['linear'], ['zoom'], 11, 10.5, 15, 15],
@@ -243,18 +368,23 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       map.on('click', (ev: MapMouseEvent) => {
         const etiqueta = map.queryRenderedFeatures(ev.point, { layers: ['zonas-label'] })[0]
         const f = masCercano(map, ev, capasClic)
+        const poli = map.queryRenderedFeatures(ev.point, { layers: ['barrios-fill'] })[0]
         if (f) onSelectRef.current(String(f.properties.barrio), String(f.properties.id))
         else if (etiqueta) onSelectRef.current(String(etiqueta.properties.barrio), null)
+        else if (poli && poli.properties.nivelA !== 'nodata') onSelectRef.current(String(poli.properties.barrio), null)
       })
       map.on('mousemove', (ev: MapMouseEvent) => {
         const f = masCercano(map, ev, ['riesgo-antes'])
         const etiqueta = !f && map.queryRenderedFeatures(ev.point, { layers: ['zonas-label'] }).length > 0
-        map.getCanvas().style.cursor = f || etiqueta ? 'pointer' : ''
+        const poli = !f ? map.queryRenderedFeatures(ev.point, { layers: ['barrios-fill'] })[0] : undefined
+        map.getCanvas().style.cursor = f || etiqueta || (poli && poli.properties.nivelA !== 'nodata') ? 'pointer' : ''
         if (f) {
           tooltip
             .setLngLat((f.geometry as unknown as { coordinates: [number, number] }).coordinates)
             .setHTML(htmlTooltip(f.properties, datosRef.current.despues))
             .addTo(map)
+        } else if (poli) {
+          tooltip.setLngLat(ev.lngLat).setHTML(htmlBarrio(poli.properties, datosRef.current.despues)).addTo(map)
         } else tooltip.remove()
       })
       map.on('mouseout', () => tooltip.remove())
@@ -278,9 +408,18 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
     cuandoListo(() => {
       ;(map.getSource('inmuebles') as GeoJSONSource | undefined)?.setData(aGeoJSON(inmuebles))
       ;(map.getSource('zonas') as GeoJSONSource | undefined)?.setData(etiquetas(zonas, inmuebles))
+      ;(map.getSource('barrios') as GeoJSONSource | undefined)?.setData(barriosConRiesgo(barrios, zonas, inmuebles))
+      // Primera carga: encuadrar toda la ciudad
+      const n = inmuebles.length
+      if (n && encuadrado.current === 0) {
+        encuadrado.current = n
+        const b = new LngLatBounds()
+        inmuebles.forEach((e) => b.extend([e.inmueble.lon, e.inmueble.lat]))
+        map.fitBounds(b, { padding: 30, duration: 0 })
+      }
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inmuebles, zonas])
+  }, [inmuebles, zonas, barrios])
 
   // Antes / después: fundido cruzado
   useEffect(() => {
@@ -292,6 +431,7 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       map.setPaintProperty('riesgo-despues', 'circle-opacity', despues ? 0.9 : 0)
       map.setPaintProperty('riesgo-despues', 'circle-stroke-opacity', despues ? 1 : 0)
       map.setPaintProperty('bajaron', 'circle-stroke-opacity', despues ? 0.95 : 0)
+      map.setPaintProperty('barrios-fill', 'fill-color', colorBarrio(despues ? 'nivelD' : 'nivelA'))
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [despues])
@@ -302,6 +442,7 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
     if (!map) return
     cuandoListo(() => {
       map.setFilter('zona-halo', ['==', ['get', 'barrio'], zonaSel ?? ''])
+      map.setFilter('barrio-sel', ['==', ['get', 'barrio'], zonaSel ?? ''])
       map.setFilter('inmueble-sel', ['==', ['get', 'id'], inmuebleSel ?? ''])
       const borde: ExpressionSpecification | number = zonaSel ? ['case', ['==', ['get', 'barrio'], zonaSel], 1, 0] : 0
       map.setPaintProperty('riesgo-antes', 'circle-stroke-width', borde)

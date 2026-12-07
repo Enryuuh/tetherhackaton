@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Inmueble } from '../data/schema'
-import { calcularRiesgo, nivelDe } from './risk'
-import { aplicarMedida, decidirMedida } from './measures'
+import { calcularRiesgo, nivelDe, normalizadorRelativo } from './risk'
+import { aplicarMedida, COSTO_UNITARIO, decidirMedida } from './measures'
 import { evaluar } from './prioritize'
 import { desdeCSV, desdeGeoJSON, normalizarAmenaza, normalizarNivel } from '../data/adapter'
 import { derivar, escenarioEn, indiceDeFecha, MULT_MAX, MULT_MIN, percentil } from './clima'
@@ -116,6 +116,55 @@ describe('plan', () => {
     const r = evaluar(data, { pesos: { fisica: 0.5 }, presupuesto: Infinity })
     expect(r.zonas[0].barrio).toBe('Ladera')
     expect(r.zonas.at(-1)!.barrio).toBe('Seguro')
+  })
+})
+
+describe('calibración con datos agregados', () => {
+  const ciudad: Inmueble[] = Array.from({ length: 40 }, (_, k) => ({
+    ...base,
+    id: `m${k}`,
+    barrio: `B${k % 4}`,
+    amenaza_tipo: k % 5 === 0 ? ('ninguna' as const) : ('inundacion' as const),
+    amenaza_nivel: 0.9,
+    informal: false,
+    material: 0.3 + (k % 10) * 0.02,
+    ipm: 0.2 + (k % 7) * 0.03,
+    hogares: 1 + (k % 3) * 20,
+  }))
+  it('la vulnerabilidad relativa es un percentil en [0,1] y conserva el orden', () => {
+    const norm = normalizadorRelativo(ciudad)
+    const v = ciudad.map((i) => calcularRiesgo(i, { fisica: 0.5 }, undefined, norm))
+    for (const r of v) {
+      expect(r.Vf).toBeGreaterThanOrEqual(0)
+      expect(r.Vf).toBeLessThanOrEqual(1)
+    }
+    const abs = ciudad.map((i) => calcularRiesgo(i, { fisica: 0.5 }))
+    const iMax = abs.reduce((m, r, k) => (r.Vf > abs[m].Vf ? k : m), 0)
+    const iMin = abs.reduce((m, r, k) => (r.Vf < abs[m].Vf ? k : m), 0)
+    expect(v[iMax].Vf).toBeGreaterThan(v[iMin].Vf)
+  })
+  it('la relativa usa más rango que la absoluta con datos comprimidos', () => {
+    const rango = (xs: number[]) => Math.max(...xs) - Math.min(...xs)
+    const abs = ciudad.map((i) => calcularRiesgo(i, { fisica: 0.5 }).score)
+    const rel = ciudad.map((i) => calcularRiesgo(i, { fisica: 0.5 }, undefined, normalizadorRelativo(ciudad)).score)
+    expect(rango(rel)).toBeGreaterThan(rango(abs))
+  })
+  it('el costo de la zona se calcula por hogar', () => {
+    const z = [{ ...base, id: 'h1', barrio: 'Z', amenaza_tipo: 'inundacion' as const, amenaza_nivel: 0.7, informal: false, hogares: 30 }]
+    const r = evaluar(z, { pesos: { fisica: 0.5 }, presupuesto: Infinity })
+    const medida = r.inmuebles[0].medida
+    expect(r.zonas[0].costo).toBeCloseTo(COSTO_UNITARIO[medida] * 30)
+  })
+  it('un crítico en zona de vigilar o comunicar recibe mitigación puntual', () => {
+    const r = evaluar(ciudad, { pesos: { fisica: 0.5 }, presupuesto: Infinity, vulnerabilidad: 'relativa' })
+    for (const e of r.inmuebles) {
+      const z = r.zonas.find((x) => x.barrio === e.inmueble.barrio)!
+      if (e.riesgo.nivel === 'critico' && (z.medida === 'vigilar' || z.medida === 'comunicar')) expect(e.medida).toBe('mitigar')
+    }
+  })
+  it('totales de personas: las que bajan no superan a las críticas', () => {
+    const r = evaluar(ciudad, { pesos: { fisica: 0.5 }, presupuesto: Infinity, vulnerabilidad: 'relativa' })
+    expect(r.totales.personasQueBajan).toBeLessThanOrEqual(r.totales.personasCriticasAntes)
   })
 })
 

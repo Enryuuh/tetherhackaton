@@ -16,7 +16,19 @@ export interface Factores {
   Vs: number
 }
 
+/**
+ * Normalizador de vulnerabilidad: convierte el valor absoluto (0-1) en uno relativo a la ciudad
+ * (percentil frente al resto de inmuebles del dataset). Sin normalizador se usa el valor absoluto.
+ */
+export interface Normalizador {
+  Vf: (v: number) => number
+  Vs: (v: number) => number
+}
+
 export interface Riesgo extends Factores {
+  /** Vulnerabilidades absolutas (antes de normalizar a la ciudad) */
+  VfAbs: number
+  VsAbs: number
   /** Amenaza estructural antes del ajuste climático */
   Abase: number
   /** Multiplicador climático aplicado a la amenaza */
@@ -88,15 +100,17 @@ export function factoresDe(i: Inmueble, clima?: AjusteClima): Factores {
   }
 }
 
-export function calcularRiesgo(i: Inmueble, pesos: Pesos = PESOS_DEFAULT, clima?: AjusteClima): Riesgo {
+export function calcularRiesgo(i: Inmueble, pesos: Pesos = PESOS_DEFAULT, clima?: AjusteClima, norm?: Normalizador): Riesgo {
   const vf = vulnerabilidadFisica(i)
   const vs = vulnerabilidadSocial(i)
   const am = amenazaEfectiva(i, clima)
-  const f: Factores = { A: am.A, Vf: vf.valor, Vs: vs.valor }
+  const f: Factores = { A: am.A, Vf: norm ? norm.Vf(vf.valor) : vf.valor, Vs: norm ? norm.Vs(vs.valor) : vs.valor }
   const score = scoreDe(f, pesos)
   const wf = clamp01(pesos.fisica)
   return {
     ...f,
+    VfAbs: vf.valor,
+    VsAbs: vs.valor,
     Abase: am.Abase,
     multClima: am.mult,
     score,
@@ -104,4 +118,30 @@ export function calcularRiesgo(i: Inmueble, pesos: Pesos = PESOS_DEFAULT, clima?
     dominante: wf * f.Vf >= (1 - wf) * f.Vs ? 'fisica' : 'social',
     detalle: { fisica: vf.detalle, social: vs.detalle },
   }
+}
+
+/** Percentil con rango medio (0-1) de v en un arreglo ordenado. */
+function rangoMedio(ordenado: number[], v: number): number {
+  if (!ordenado.length) return 0.5
+  let lo = 0
+  let hi = ordenado.length
+  while (lo < hi) {
+    const m = (lo + hi) >> 1
+    if (ordenado[m] < v) lo = m + 1
+    else hi = m
+  }
+  let hasta = lo
+  while (hasta < ordenado.length && ordenado[hasta] === v) hasta++
+  return (lo + (hasta - lo) / 2) / ordenado.length
+}
+
+/**
+ * Vulnerabilidad relativa a la ciudad: percentil de cada inmueble expuesto frente al resto.
+ * Útil con datos agregados (manzanas), donde los promedios comprimen los valores absolutos.
+ */
+export function normalizadorRelativo(data: Inmueble[]): Normalizador {
+  const expuestos = data.filter((i) => i.amenaza_tipo !== 'ninguna')
+  const vf = expuestos.map((i) => vulnerabilidadFisica(i).valor).sort((a, b) => a - b)
+  const vs = expuestos.map((i) => vulnerabilidadSocial(i).valor).sort((a, b) => a - b)
+  return { Vf: (v) => rangoMedio(vf, v), Vs: (v) => rangoMedio(vs, v) }
 }

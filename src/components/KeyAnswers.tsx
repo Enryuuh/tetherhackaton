@@ -45,10 +45,12 @@ export function BarraNiveles({ niveles, total }: { niveles: Record<Nivel, number
 interface Props {
   r: ResultadoPlan
   despues: boolean
+  /** 'manzanas' con datos reales agregados, 'inmuebles' con datos por predio */
+  unidad?: string
   onZona: (b: string) => void
 }
 
-export default function KeyAnswers({ r, despues, onZona }: Props) {
+export default function KeyAnswers({ r, despues, unidad = 'inmuebles', onZona }: Props) {
   const t = r.totales
   const bajan = useAnimado(despues ? t.criticosQueBajan : 0)
   const top: Zona[] = r.zonas.filter((z) => z.enPlan).slice(0, 3)
@@ -86,7 +88,15 @@ export default function KeyAnswers({ r, despues, onZona }: Props) {
         <div className="big-row">
           <div className="big">
             <span className="num">{Math.round(bajan)}</span>
-            <span className="de">de {t.criticosAntes} críticos</span>
+            <span className="de">
+              de {t.criticosAntes} {unidad} críticas
+              {unidad === 'manzanas' && (
+                <small>
+                  {despues ? `${t.personasQueBajan.toLocaleString('es-CO')} de ` : ''}
+                  {t.personasCriticasAntes.toLocaleString('es-CO')} personas
+                </small>
+              )}
+            </span>
           </div>
           <div className="kpis">
             <div>

@@ -17,6 +17,7 @@ const AMENAZAS_CLIMA: AmenazaClima[] = ['inundacion', 'deslizamiento', 'incendio
 
 const aISO = (f: string) => `${f.slice(0, 4)}-${f.slice(4, 6)}-${f.slice(6, 8)}`
 const deISO = (s: string) => s.replace(/-/g, '')
+const mayus = (s: string) => s[0].toUpperCase() + s.slice(1)
 
 export interface ResultadoClima {
   mult: Multiplicadores | undefined
@@ -31,7 +32,7 @@ export function resolverClima(d: Derivados | null, clim: MesClima[], modo: ModoC
     const m = clim[modo.mes - 1]
     return {
       mult: m.mult,
-      titulo: `${MESES_LARGOS[modo.mes - 1][0].toUpperCase()}${MESES_LARGOS[modo.mes - 1].slice(1)} típico (promedio 2001–${d.fechas.at(-1)!.slice(0, 4)})`,
+      titulo: `${mayus(MESES_LARGOS[modo.mes - 1])} típico (promedio 2001–${d.fechas.at(-1)!.slice(0, 4)})`,
       detalle: {
         inundacion: `Lluvia promedio del mes: ${Math.round(m.lluvia)} mm`,
         deslizamiento: `Lluvia promedio del mes: ${Math.round(m.lluvia)} mm`,
@@ -41,6 +42,18 @@ export function resolverClima(d: Derivados | null, clim: MesClima[], modo: ModoC
   }
   const e = escenarioEn(d, indiceDeFecha(d, modo.fecha))
   return { mult: e.mult, titulo: `Clima del ${fechaLegible(e.fecha)}`, detalle: e.explicacion }
+}
+
+/** Mes más lluvioso y mes más seco de la climatología (para los atajos de temporada). */
+export function mesesExtremos(clim: MesClima[]) {
+  if (!clim.length) return { lluvioso: 10, seco: 2 }
+  let lluvioso = clim[0]
+  let seco = clim[0]
+  for (const m of clim) {
+    if (m.lluvia > lluvioso.lluvia) lluvioso = m
+    if (m.lluvia < seco.lluvia) seco = m
+  }
+  return { lluvioso: lluvioso.mes, seco: seco.mes }
 }
 
 interface Props {
@@ -53,80 +66,78 @@ interface Props {
 
 export default function ClimaPanel({ d, clim, modo, onModo, resultado }: Props) {
   if (!d) {
-    return (
-      <div className="ctl">
-        <span>Escenario climático</span>
-        <span className="small muted">Sin serie de NASA POWER. Ejecuta <code>node scripts/clima_nasa_power.mjs</code>.</span>
-      </div>
-    )
+    return <span className="small muted">Sin serie de NASA POWER: el riesgo se calcula sin ajuste climático.</span>
   }
   const maxLluvia = Math.max(...clim.map((m) => m.lluvia), 1)
   const ultimo = d.fechas.at(-1)!
+  const { lluvioso, seco } = mesesExtremos(clim)
   const peorDia = () => {
     let k = 0
     for (let i = 0; i < d.lluvia3.length; i++) if (d.lluvia3[i] > d.lluvia3[k]) k = i
     return d.fechas[k]
   }
-  const peorSequia = () => {
-    let k = 0
-    for (let i = 0; i < d.diasSecos.length; i++) if (escenarioEn(d, i).indice.incendio > escenarioEn(d, k).indice.incendio) k = i
-    return d.fechas[k]
-  }
+  const es = (m: ModoClima) => JSON.stringify(m) === JSON.stringify(modo)
+  const atajos: { label: string; sub: string; modo: ModoClima }[] = [
+    { label: 'Año normal', sub: 'sin ajuste', modo: { tipo: 'base' } },
+    { label: 'Lluvias', sub: `${MESES_LARGOS[lluvioso - 1]} típico`, modo: { tipo: 'mes', mes: lluvioso } },
+    { label: 'Sequía', sub: `${MESES_LARGOS[seco - 1]} típico`, modo: { tipo: 'mes', mes: seco } },
+  ]
+  const otro = !atajos.some((a) => es(a.modo))
 
   return (
-    <div className="ctl clima">
-      <span className="row between">
-        <span>Escenario climático</span>
-        <span className="small muted">NASA POWER</span>
-      </span>
-
-      <div className="meses" role="group" aria-label="Lluvia promedio por mes">
-        {clim.map((m) => {
-          const sel = modo.tipo === 'mes' && modo.mes === m.mes
-          return (
-            <button
-              key={m.mes}
-              className={`mes ${sel ? 'sel' : ''}`}
-              onClick={() => onModo(sel ? { tipo: 'base' } : { tipo: 'mes', mes: m.mes })}
-              title={`${MESES_LARGOS[m.mes - 1]}: ${Math.round(m.lluvia)} mm de lluvia promedio`}
-            >
-              <span className="barra-mes" style={{ height: `${Math.max(4, (m.lluvia / maxLluvia) * 100)}%` }} />
-              <span className="mes-l">{MESES[m.mes - 1]}</span>
-            </button>
-          )
-        })}
+    <div className="clima">
+      <div className="seg" role="group" aria-label="Temporada">
+        {atajos.map((a) => (
+          <button key={a.label} className={es(a.modo) ? 'on' : ''} onClick={() => onModo(a.modo)}>
+            {a.label}
+            <small>{a.sub}</small>
+          </button>
+        ))}
       </div>
 
-      <div className="row gap wrap">
-        <button className={`pill ${modo.tipo === 'base' ? 'on' : ''}`} onClick={() => onModo({ tipo: 'base' })}>
-          Sin clima
-        </button>
-        <button className="pill" onClick={() => onModo({ tipo: 'fecha', fecha: peorDia() })} title="Mayor lluvia de 3 días registrada">
-          Peor aguacero
-        </button>
-        <button className="pill" onClick={() => onModo({ tipo: 'fecha', fecha: peorSequia() })} title="Mayor índice de incendio registrado">
-          Peor sequía
-        </button>
-        <button className="pill" onClick={() => onModo({ tipo: 'fecha', fecha: ultimo })} title="Último dato disponible">
-          Más reciente
-        </button>
-      </div>
-
-      <label className="row gap small">
-        Fecha
-        <input
-          type="date"
-          className="fecha"
-          min={aISO(d.fechas[0])}
-          max={aISO(ultimo)}
-          value={modo.tipo === 'fecha' ? aISO(modo.fecha) : ''}
-          onChange={(e) => e.target.value && onModo({ tipo: 'fecha', fecha: deISO(e.target.value) })}
-        />
-      </label>
+      <details className="mas" open={otro}>
+        <summary>Elegir otro mes o una fecha real</summary>
+        <div className="meses" role="group" aria-label="Lluvia promedio por mes">
+          {clim.map((m) => {
+            const sel = modo.tipo === 'mes' && modo.mes === m.mes
+            return (
+              <button
+                key={m.mes}
+                className={`mes ${sel ? 'sel' : ''}`}
+                onClick={() => onModo(sel ? { tipo: 'base' } : { tipo: 'mes', mes: m.mes })}
+                title={`${mayus(MESES_LARGOS[m.mes - 1])}: ${Math.round(m.lluvia)} mm de lluvia promedio`}
+              >
+                <span className="barra-mes" style={{ height: `${Math.max(4, (m.lluvia / maxLluvia) * 100)}%` }} />
+                <span className="mes-l">{MESES[m.mes - 1]}</span>
+              </button>
+            )
+          })}
+        </div>
+        <div className="small muted">Barras: lluvia promedio de cada mes (NASA POWER, 2001–{ultimo.slice(0, 4)}).</div>
+        <div className="row gap wrap">
+          <label className="row gap small">
+            Fecha
+            <input
+              type="date"
+              className="fecha"
+              min={aISO(d.fechas[0])}
+              max={aISO(ultimo)}
+              value={modo.tipo === 'fecha' ? aISO(modo.fecha) : ''}
+              onChange={(e) => e.target.value && onModo({ tipo: 'fecha', fecha: deISO(e.target.value) })}
+            />
+          </label>
+          <button className="pill" onClick={() => onModo({ tipo: 'fecha', fecha: peorDia() })} title="Mayor lluvia de 3 días registrada">
+            Peor aguacero
+          </button>
+          <button className="pill" onClick={() => onModo({ tipo: 'fecha', fecha: ultimo })} title="Último dato disponible">
+            Más reciente
+          </button>
+        </div>
+      </details>
 
       {resultado.mult && (
         <div className="clima-card">
-          <b className="small">{resultado.titulo}</b>
+          <b className="small">{resultado.titulo}: la amenaza se multiplica por</b>
           {AMENAZAS_CLIMA.map((a) => {
             const m = resultado.mult![a]
             const clase = m > 1.05 ? 'sube' : m < 0.95 ? 'baja' : ''
@@ -134,7 +145,6 @@ export default function ClimaPanel({ d, clim, modo, onModo, resultado }: Props) 
               <div key={a} className="clima-fila" title={resultado.detalle[a]}>
                 <span>{AMENAZA_LABEL[a]}</span>
                 <span className={`mult ${clase}`}>×{m.toFixed(2)}</span>
-                <span className="small muted clima-det">{resultado.detalle[a]}</span>
               </div>
             )
           })}
@@ -143,4 +153,3 @@ export default function ClimaPanel({ d, clim, modo, onModo, resultado }: Props) 
     </div>
   )
 }
-
