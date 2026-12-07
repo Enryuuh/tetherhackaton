@@ -55,11 +55,19 @@ El riesgo es **explicable**: la herramienta no solo dice «este inmueble es crí
 ### Pregunta 2: ¿Cuántos inmuebles críticos bajarían de nivel?
 
 1. Se fija un **presupuesto** con un slider.
-2. La herramienta financia las zonas en orden de prioridad hasta agotarlo.
+2. La herramienta financia las zonas en orden estricto de prioridad hasta que la siguiente no alcance. Así más presupuesto nunca da peor resultado.
 3. Al pulsar **«Ejecutar plan»** aplica a cada inmueble el efecto de su medida y recalcula el riesgo. Por ejemplo, mitigar una inundación baja la amenaza 55% y comunicar baja la vulnerabilidad social 40%.
 4. Muestra cuántos críticos bajan de nivel, la inversión, el porcentaje de personas en riesgo que se reduce y el mapa antes y después.
 
-Con los datos de demostración y $20 mil millones, **32 de 49 inmuebles críticos bajan de nivel** y las personas en riesgo bajan **28%**.
+Con los datos de demostración y un presupuesto de $20 mil millones (se usan $18,1 mil M en 7 zonas), **32 de 49 inmuebles críticos bajan de nivel** y las personas en riesgo bajan **25%**.
+
+### El clima real cambia el plan (NASA POWER)
+La amenaza de cada inmueble es **estructural** (dónde está). El **clima es el detonante**: con 25 años de datos diarios de NASA POWER para Barranquilla (lluvia, temperatura, humedad y viento, 2001–2026), la herramienta ajusta la amenaza según la fecha:
+- **Inundación** sube con la lluvia de los últimos 3 días (crecientes súbitas de los arroyos).
+- **Deslizamiento** sube con la lluvia acumulada de 30 días (suelo saturado en la ladera).
+- **Incendio** sube con la racha de días secos, el calor y el aire seco.
+
+Se puede elegir un **mes típico** (barras de lluvia mensual), una **fecha exacta** o los atajos «Peor aguacero», «Peor sequía» y «Más reciente». Con los datos de demostración, en **octubre típico** (233 mm de lluvia) los críticos suben de 49 a **205**; en **febrero** bajan a **13**. El plan y el ranking se recalculan solos.
 
 ### Lo que nos diferencia
 - **Sirve para decidir, no solo para mostrar.** Moviendo el presupuesto o el peso entre lo físico y lo social, el plan se recalcula al instante. El jurado o la Alcaldía pueden probar sus propios criterios.
@@ -69,7 +77,7 @@ Con los datos de demostración y $20 mil millones, **32 de 49 inmuebles crítico
 - **Rápido y sin dependencias:** web estática, sin servidor, publicable en Vercel con un link.
 
 ### Estado actual
-- ✅ App completa y funcionando: modelo, mapa, plan, antes/después, exportar en CSV. Tiene 15 tests que pasan.
+- ✅ App completa y funcionando: modelo, mapa, plan, antes/después, escenario climático con NASA POWER, exportar en CSV. Tiene 27 tests que pasan.
 - ✅ Repositorio con README completo y reglas para agentes. Cada integrante tiene su rama y su bitácora: Luis, Ronaldo, Maxy, Steven y Pimienta.
 - 🔄 Datos reales: el script de Ronaldo está en curso. Hoy la app usa **datos de demostración**, sintéticos pero ubicados según la geografía real, y la app lo indica.
 - ⏳ Pendiente: calibrar los costos con referencias reales, verificar las cifras del pitch, publicar en Vercel y ensayar la demo antes del congelamiento del 10 de diciembre a la 1:00 p. m.
@@ -117,6 +125,23 @@ Riesgo = 100 × A × ( w · Vf + (1 − w) · Vs )
 - Cada inmueble muestra su fórmula con números reales, por ejemplo `72 = 100 × 0.90 × (0.5·0.80 + 0.5·0.60)`, el aporte de cada componente y el factor dominante.
 - El peso `w` entre lo físico y lo social se ajusta con un slider. El jurado puede probar sus propios supuestos.
 
+### 02b · Escenario climático (NASA POWER)
+
+```
+Amenaza efectiva = Amenaza estructural × multiplicador climático   (0,6 a 1,4)
+multiplicador    = 0,6 + 0,8 × índice      (índice 0,5 = año típico = ×1)
+```
+
+| Amenaza | Índice (percentil histórico 2001–2026) |
+|---|---|
+| Inundación | 75% lluvia de 3 días + 25% lluvia de 30 días |
+| Deslizamiento | 60% lluvia de 30 días + 40% lluvia de 3 días |
+| Incendio | 45% días seguidos sin lluvia + 30% temperatura máxima + 25% (1 − humedad) |
+
+- Los datos vienen de la API pública de NASA POWER (`scripts/clima_nasa_power.mjs` → `public/data/clima/barranquilla.json`, 9.462 días). No requiere clave.
+- En el panel de zona, cada inmueble muestra «Amenaza 0,80 (estructural) × 1,25 (clima) = 1,00».
+- Los pesos de cada índice son supuestos explícitos en [`src/model/clima.ts`](src/model/clima.ts).
+
 ### 03 · Plan por zona
 **Regla de medida.** Cada barrio recibe una medida según el factor que domina su riesgo:
 
@@ -129,7 +154,7 @@ Riesgo = 100 × A × ( w · Vf + (1 − w) · Vs )
 
 **Orden de intervención.** Las zonas se ordenan por *personas-equivalentes en riesgo* = Σ (riesgo/100 × personas). Primero va donde más gente está en más peligro.
 
-**Presupuesto.** Con un slider se fija el presupuesto. Las zonas se financian en orden de prioridad hasta agotarlo, con costos referenciales por inmueble: reubicar $180 M, mitigar $25 M, comunicar $0,6 M COP.
+**Presupuesto.** Con un slider se fija el presupuesto. Las zonas se financian en orden estricto de prioridad hasta que la siguiente no alcance (no se salta a zonas menos prioritarias más baratas; así más presupuesto nunca da peor resultado), con costos referenciales por inmueble: reubicar $180 M, mitigar $25 M, comunicar $0,6 M COP.
 
 **Ejecutar plan.** El botón recalcula el riesgo con las medidas aplicadas y muestra:
 - **cuántos críticos bajan de nivel** (pregunta 2),
@@ -151,6 +176,7 @@ Se puede exportar el plan completo en CSV.
 | Inundación | Arroyos y río de OSM + DEM (Copernicus/SRTM) + planos de amenaza del POT | Pipeline en curso |
 | Deslizamiento | Pendiente del DEM + zonificación del SGC / Plan de Laderas | Pipeline en curso |
 | Incendio | Focos de calor NASA FIRMS + cobertura vegetal (ESA WorldCover) | Pipeline en curso |
+| Clima (lluvia, temperatura, humedad, viento) | NASA POWER, diario 2001–2026, punto 10,96 N −74,80 O | ✅ Listo (`scripts/clima_nasa_power.mjs`) |
 | **Semilla de demostración** | `scripts/seed.mjs`: 2.780 inmuebles sintéticos en 30 barrios, distribuidos según la geografía documentada | ✅ Listo |
 
 La app carga `public/data/real/inmuebles.geojson` si existe y, si no, la semilla. El encabezado indica qué fuente se está usando.
@@ -168,7 +194,9 @@ src/
   model/risk.ts         Riesgo 0–100 y su desglose explicable
   model/measures.ts     Reglas de decisión, efectos y costos de las medidas
   model/prioritize.ts   Agregación por zona, prioridad, presupuesto y antes/después
-  model/model.test.ts   Tests unitarios (15)
+  model/clima.ts        Cruce con NASA POWER: acumulados, percentiles y multiplicadores por fecha
+  components/ClimaPanel.tsx  Selector de escenario climático (mes típico, fecha, atajos)
+  model/model.test.ts   Tests unitarios (27)
   components/Map.tsx         Mapa MapLibre (puntos por nivel, rótulos de zona)
   components/KeyAnswers.tsx  Tarjetas de las dos preguntas del reto
   components/ZonePanel.tsx   Detalle de zona y desglose por inmueble
@@ -275,9 +303,9 @@ git push origin pulido/<tu-nombre>
 - [ ] Revisar y unir los PR del equipo.
 
 **Tests** (`src/model/model.test.ts`, `npm test`)
-- [ ] Ampliar los tests del modelo: cada regla de `decidirMedida`, cada efecto de medida y los umbrales de nivel.
-- [ ] Tests del adapter con archivos reales: GeoJSON de Ronaldo, CSV con `;` y comas decimales, columnas faltantes o vacías.
-- [ ] Test de invariantes del plan con los datos reales: los conteos cuadran, el riesgo nunca sube, presupuesto 0 → nada cambia, más presupuesto → nunca menos críticos que bajan.
+- [x] Ampliar los tests del modelo: cada regla de `decidirMedida`, cada efecto de medida y los umbrales de nivel.
+- [ ] Tests del adapter con archivos reales: GeoJSON de Ronaldo, CSV con `;` y comas decimales, columnas faltantes o vacías. *(CSV, columnas faltantes y polígonos listos; falta el GeoJSON real.)*
+- [ ] Test de invariantes del plan con los datos reales: los conteos cuadran, el riesgo nunca sube, presupuesto 0 → nada cambia, más presupuesto → nunca menos críticos que bajan. *(Listos con datos sintéticos; la monotonía encontró y corrigió un fallo de presupuesto.)*
 - [ ] Prueba completa en el navegador antes de cada PR grande: cargar app → «Ejecutar plan» → seleccionar zona → clic en inmueble → mover sliders → exportar CSV → cargar archivo.
 - [ ] Probar el deploy de Vercel en otro computador y en celular el 10 de diciembre en la mañana.
 
@@ -286,16 +314,20 @@ git push origin pulido/<tu-nombre>
 - [ ] Tarjetas de las dos preguntas: que se lean en 3 segundos desde el fondo de la sala.
 - [ ] Ranking, panel de zona y controles (presupuesto, pesos, amenazas): claridad, estados hover y selección, microinteracciones.
 - [ ] Flujo de la demo: que el recorrido «ver ranking → elegir zona → clic en inmueble → Ejecutar plan» sea obvio sin explicarlo.
-- [ ] Responsive: proyector (1280×720), laptop y celular. Que el panel de zona no tape el mapa.
-- [ ] Estados de carga, vacío y error con diseño propio.
-- [ ] Accesibilidad básica: contraste, tamaños mínimos y foco con teclado.
+- [ ] Responsive: proyector (1280×720), laptop y celular. Que el panel de zona no tape el mapa. *(Proyector listo; falta celular.)*
+- [x] Estados de carga, vacío y error con diseño propio.
+- [ ] Accesibilidad básica: contraste, tamaños mínimos y foco con teclado. *(Foco visible listo.)*
 
 **Diseño del mapa** (`src/components/Map.tsx`)
 - [ ] Estilo del mapa base, colores por nivel, tamaño y opacidad de los puntos, y rótulos de zona legibles en el proyector.
-- [ ] Animación de «Ejecutar plan»: transición de colores en el mapa, no solo en las tarjetas.
+- [x] Animación de «Ejecutar plan»: transición de colores en el mapa, no solo en las tarjetas.
 - [ ] Dibujar polígonos de barrios (cuando Ronaldo los tenga) y resaltar la zona seleccionada.
-- [ ] Tooltip al pasar el mouse sobre un inmueble (nivel y puntaje).
-- [ ] Leyenda clara y, si da tiempo, una capa opcional por tipo de amenaza.
+- [x] Tooltip al pasar el mouse sobre un inmueble (nivel y puntaje).
+- [ ] Leyenda clara y, si da tiempo, una capa opcional por tipo de amenaza. *(Leyenda lista, con «sin amenaza» y «crítico que baja de nivel».)*
+
+**Clima real** (`src/model/clima.ts`, `src/components/ClimaPanel.tsx`)
+- [x] Cruzar la amenaza con NASA POWER por fecha: lluvia, calor, humedad y días secos.
+- [ ] Validar con eventos reales conocidos (por ejemplo, aguaceros fuertes en Barranquilla) que el índice sube en esas fechas.
 
 #### Ronaldo · Datos reales
 - [ ] Revisar el pipeline `scripts/build_data.py` (lo arrancamos con IA): correrlo, entender cada paso y corregir lo que falle.
@@ -359,6 +391,7 @@ git push origin pulido/<tu-nombre>
    - Pregunta 1: el ranking y la razón de la zona #1.
    - Clic en un inmueble: «este 72 sale de…».
    - **Ejecutar plan:** «con $20 mil M, 32 de 49 críticos bajan de nivel».
+   - **Clima:** clic en octubre → «en temporada de lluvias los críticos se multiplican por 4; el plan se reordena solo».
    - Mover el presupuesto y el peso social para mostrar que la herramienta sirve para decidir.
 3. **(1 min) Cómo funciona:** fórmula, datos abiertos y que acepta cualquier dataset.
 4. **(45 s) Impacto y siguiente paso:** integración con la Oficina de Gestión del Riesgo, datos catastrales oficiales y alertas.
@@ -368,5 +401,5 @@ git push origin pulido/<tu-nombre>
 ## 7. Próximos pasos
 - Reemplazar la semilla por datos reales y los costos referenciales por costos oficiales.
 - Polígonos reales de barrios y manzanas en el mapa.
-- Escenarios por temporada (lluvias o seca) y fenómeno de La Niña o El Niño.
+- Escenarios de La Niña o El Niño y pronóstico (no solo histórico) para anticipar la próxima temporada.
 - Exportar el plan en PDF para la Oficina de Gestión del Riesgo.

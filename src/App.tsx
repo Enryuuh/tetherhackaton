@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AMENAZAS, AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, type Amenaza, type Inmueble } from './data/schema'
+import { AMENAZAS, AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_LABEL, type Amenaza, type Inmueble } from './data/schema'
 import { cargarArchivo, cargarDatos } from './data/adapter'
 import { evaluar, type ResultadoPlan } from './model/prioritize'
 import { PESOS_DEFAULT } from './model/risk'
@@ -7,6 +7,8 @@ import { COSTO_UNITARIO, REDUCCION_AMENAZA_MITIGAR, REDUCCION_REUBICAR, REDUCCIO
 import MapView from './components/Map'
 import KeyAnswers from './components/KeyAnswers'
 import ZonePanel from './components/ZonePanel'
+import ClimaPanel, { resolverClima, type ModoClima } from './components/ClimaPanel'
+import { cargarClima, climatologia, derivar, type Derivados } from './model/clima'
 import { fmtCOP } from './components/format'
 
 function exportarCSV(r: ResultadoPlan) {
@@ -30,19 +32,25 @@ export default function App() {
   const [despues, setDespues] = useState(false)
   const [zonaSel, setZonaSel] = useState<string | null>(null)
   const [inmSel, setInmSel] = useState<string | null>(null)
+  const [climaD, setClimaD] = useState<Derivados | null>(null)
+  const [modoClima, setModoClima] = useState<ModoClima>({ tipo: 'base' })
 
   useEffect(() => {
     cargarDatos().then(({ data, fuente }) => {
       setData(data)
       setFuente(fuente === 'real' ? 'Datos abiertos reales' : 'Datos semilla (sintéticos de demostración)')
     })
+    cargarClima().then((s) => s && setClimaD(derivar(s)))
   }, [])
 
   const pesos = useMemo(() => ({ fisica }), [fisica])
-  const r = useMemo(() => evaluar(data, { pesos, presupuesto, amenazas }), [data, pesos, presupuesto, amenazas])
+  const clim = useMemo(() => (climaD ? climatologia(climaD) : []), [climaD])
+  const climaRes = useMemo(() => resolverClima(climaD, clim, modoClima), [climaD, clim, modoClima])
+  const clima = climaRes.mult
+  const r = useMemo(() => evaluar(data, { pesos, presupuesto, amenazas, clima }), [data, pesos, presupuesto, amenazas, clima])
   const costoTotal = useMemo(
-    () => evaluar(data, { pesos, presupuesto: Infinity, amenazas }).totales.costoPlan,
-    [data, pesos, amenazas],
+    () => evaluar(data, { pesos, presupuesto: Infinity, amenazas, clima }).totales.costoPlan,
+    [data, pesos, amenazas, clima],
   )
   const zona = r.zonas.find((z) => z.barrio === zonaSel) ?? null
   const inmueble = r.inmuebles.find((e) => e.inmueble.id === inmSel) ?? null
@@ -82,7 +90,7 @@ export default function App() {
           </h1>
         </div>
         <div className="fuente">
-          <span className="dot" /> {fuente} · {r.totales.inmuebles.toLocaleString('es-CO')} inmuebles ·{' '}
+          <span className="dot" /> {fuente} · {climaRes.titulo} · {r.totales.inmuebles.toLocaleString('es-CO')} inmuebles ·{' '}
           {r.totales.expuestos.toLocaleString('es-CO')} expuestos
         </div>
       </header>
@@ -120,6 +128,8 @@ export default function App() {
             </div>
           </div>
 
+          <ClimaPanel d={climaD} clim={clim} modo={modoClima} onModo={setModoClima} resultado={climaRes} />
+
           <div className="eyebrow mt">Orden de intervención</div>
           <ol className="ranking">
             {r.zonas.map((z) => (
@@ -156,10 +166,10 @@ export default function App() {
           <details className="supuestos">
             <summary>Supuestos del modelo</summary>
             <p>
-              <b>Riesgo</b> = 100 × Amenaza × (w·Vf + (1−w)·Vs). Niveles: bajo &lt;25, medio 25–50, alto 50–75, crítico ≥75.
+              <b>Riesgo</b> = 100 × Amenaza × (w·Vf + (1−w)·Vs). Con escenario climático, la amenaza se multiplica por un factor de 0,6 a 1,4 según el percentil histórico de lluvia, calor y días secos (NASA POWER, 2001–2026). Niveles: bajo &lt;25, medio 25–50, alto 50–75, crítico ≥75.
             </p>
             <p>
-              <b>Prioridad</b>: Σ riesgo × personas (personas-equivalentes en riesgo). Se financian zonas en ese orden hasta agotar el presupuesto.
+              <b>Prioridad</b>: Σ riesgo × personas (personas-equivalentes en riesgo). Se financian zonas en ese orden estricto hasta que la siguiente no alcance (más presupuesto nunca da peor resultado).
             </p>
             <p>
               <b>Efectos</b>: mitigar baja la amenaza {Math.round(REDUCCION_AMENAZA_MITIGAR.inundacion * 100)}% (inundación),{' '}
@@ -179,16 +189,25 @@ export default function App() {
             zonas={r.zonas}
             despues={despues}
             zonaSel={zonaSel}
+            inmuebleSel={inmSel}
             onSelect={(b, id) => (setZonaSel(b), setInmSel(id))}
           />
           <div className="leyenda card">
             <b>{despues ? 'Después del plan' : 'Situación actual'}</b>
             {(['critico', 'alto', 'medio', 'bajo'] as const).map((n) => (
               <span key={n} className={`lv ${n}`}>
-                {n === 'critico' ? 'Crítico' : n[0].toUpperCase() + n.slice(1)}
+                {NIVEL_LABEL[n]}
               </span>
             ))}
+            <span className="lv sin">Sin amenaza</span>
+            {despues && <span className="lv bajo-ring">Crítico que baja de nivel</span>}
           </div>
+          {data.length === 0 && fuente !== 'cargando…' && (
+            <div className="map-estado">
+              <b>No hay datos para mostrar</b>
+              <span>Carga un GeoJSON o CSV con «⬆ Cargar datos», o ejecuta <code>npm run seed</code>.</span>
+            </div>
+          )}
           {zona && <ZonePanel zona={zona} inmueble={inmueble} pesos={pesos} onClose={() => (setZonaSel(null), setInmSel(null))} />}
         </div>
       </div>

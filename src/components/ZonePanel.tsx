@@ -36,6 +36,11 @@ function Desglose({ e, pesos }: { e: InmuebleEvaluado; pesos: Pesos }) {
         {fmt1(r.score)} = 100 × A <b>{fmt2(r.A)}</b> × ({fmt2(pesos.fisica)}·Vf <b>{fmt2(r.Vf)}</b> + {fmt2(1 - pesos.fisica)}·Vs{' '}
         <b>{fmt2(r.Vs)}</b>)
       </div>
+      {r.multClima !== 1 && (
+        <div className="small">
+          Amenaza {fmt2(r.Abase)} (estructural) × <b>{fmt2(r.multClima)}</b> (clima NASA POWER) = <b>{fmt2(r.A)}</b>
+        </div>
+      )}
       <div className="small muted">
         {AMENAZA_LABEL[i.amenaza_tipo]} · {i.personas} personas en {i.hogares} hogar(es) · estrato {i.estrato} · {i.pisos} piso(s)
         {i.informal ? ' · informal' : ''}

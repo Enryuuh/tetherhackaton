@@ -1,6 +1,6 @@
 import type { Amenaza, Inmueble, Medida, Nivel } from '../data/schema'
 import { NIVELES } from '../data/schema'
-import { calcularRiesgo, nivelDe, scoreDe, type Pesos, type Riesgo } from './risk'
+import { calcularRiesgo, nivelDe, scoreDe, type AjusteClima, type Pesos, type Riesgo } from './risk'
 import { aplicarMedida, COSTO_UNITARIO, decidirMedida, type Decision } from './measures'
 
 export interface InmuebleEvaluado {
@@ -65,6 +65,8 @@ export interface OpcionesPlan {
   /** Presupuesto en millones de COP; Infinity = todas las zonas */
   presupuesto: number
   amenazas?: Set<Amenaza>
+  /** Multiplicadores climáticos por amenaza (NASA POWER según fecha). Sin valor = sin ajuste. */
+  clima?: AjusteClima
 }
 
 export function evaluar(data: Inmueble[], opts: OpcionesPlan): ResultadoPlan {
@@ -73,7 +75,7 @@ export function evaluar(data: Inmueble[], opts: OpcionesPlan): ResultadoPlan {
     : data
 
   // 1. Riesgo por inmueble
-  const base = filtrados.map((i) => ({ inmueble: i, riesgo: calcularRiesgo(i, opts.pesos) }))
+  const base = filtrados.map((i) => ({ inmueble: i, riesgo: calcularRiesgo(i, opts.pesos, opts.clima) }))
 
   // 2. Agregar por zona (barrio)
   const porBarrio = new Map<string, typeof base>()
@@ -154,14 +156,15 @@ export function evaluar(data: Inmueble[], opts: OpcionesPlan): ResultadoPlan {
     if (medidas[k] === 'reubicar') z.reubicados++
   })
 
-  // 5. Selección greedy por prioridad dentro del presupuesto (vigilar no consume presupuesto del plan)
+  // 5. Se financian zonas en orden ESTRICTO de prioridad hasta que la siguiente no alcance.
+  //    No se salta a zonas menos prioritarias más baratas: así más presupuesto nunca da peor resultado
+  //    y el orden de intervención se respeta. (Vigilar no consume presupuesto del plan.)
   let gastado = 0
   for (const z of zonas) {
     if (z.medida === 'vigilar') continue
-    if (gastado + z.costo <= opts.presupuesto) {
-      z.enPlan = true
-      gastado += z.costo
-    }
+    if (gastado + z.costo > opts.presupuesto) break
+    z.enPlan = true
+    gastado += z.costo
   }
 
   // 6. Riesgo después

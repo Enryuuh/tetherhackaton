@@ -3,7 +3,8 @@ import type { Inmueble } from '../data/schema'
 import { calcularRiesgo, nivelDe } from './risk'
 import { aplicarMedida, decidirMedida } from './measures'
 import { evaluar } from './prioritize'
-import { desdeCSV, normalizarAmenaza, normalizarNivel } from '../data/adapter'
+import { desdeCSV, desdeGeoJSON, normalizarAmenaza, normalizarNivel } from '../data/adapter'
+import { derivar, escenarioEn, indiceDeFecha, MULT_MAX, MULT_MIN, percentil } from './clima'
 
 const base: Inmueble = {
   id: 'x',
@@ -93,6 +94,24 @@ describe('plan', () => {
     expect(r.totales.criticosQueBajan).toBe(0)
     expect(r.totales.costoPlan).toBe(0)
   })
+  it('más presupuesto nunca baja menos críticos (monotonía)', () => {
+    const mix: Inmueble[] = [
+      ...data,
+      ...Array.from({ length: 6 }, (_, k) => ({ ...base, id: `d${k}`, barrio: 'Pequeña', amenaza_tipo: 'incendio' as const, amenaza_nivel: 0.9 })),
+    ]
+    let prev = -1
+    for (let p = 0; p <= 5000; p += 50) {
+      const b = evaluar(mix, { pesos: { fisica: 0.5 }, presupuesto: p }).totales.criticosQueBajan
+      expect(b).toBeGreaterThanOrEqual(prev)
+      prev = b
+    }
+  })
+  it('se respeta el orden: una zona solo entra si entraron todas las anteriores', () => {
+    const r = evaluar(data, { pesos: { fisica: 0.5 }, presupuesto: 1000 })
+    const conMedida = r.zonas.filter((z) => z.medida !== 'vigilar')
+    const k = conMedida.findIndex((z) => !z.enPlan)
+    if (k >= 0) expect(conMedida.slice(k).every((z) => !z.enPlan)).toBe(true)
+  })
   it('la zona con más personas en riesgo va primero', () => {
     const r = evaluar(data, { pesos: { fisica: 0.5 }, presupuesto: Infinity })
     expect(r.zonas[0].barrio).toBe('Ladera')
@@ -115,5 +134,91 @@ describe('adapter', () => {
     expect(i.amenaza_tipo).toBe('inundacion')
     expect(i.amenaza_nivel).toBe(0.8)
     expect(i.lat).toBeCloseTo(10.95)
+  })
+})
+
+describe('clima (NASA POWER)', () => {
+  const dias = 120
+  const fechas = Array.from({ length: dias }, (_, k) => {
+    const d = new Date(Date.UTC(2024, 0, 1) + k * 86400000)
+    return d.toISOString().slice(0, 10).replace(/-/g, '')
+  })
+  // 60 días secos y calientes, luego 60 días lluviosos
+  const serie = {
+    fuente: 'test',
+    descargado: '2026-12-07',
+    fechas,
+    lluvia: fechas.map((_, k) => (k < 60 ? 0 : 25)),
+    tmax: fechas.map((_, k) => (k < 60 ? 35 : 29)),
+    hr: fechas.map((_, k) => (k < 60 ? 60 : 90)),
+    viento: fechas.map(() => 3),
+  }
+  const d = derivar(serie)
+
+  it('percentil con empates usa rango medio', () => {
+    expect(percentil([0, 0, 0, 0], 0)).toBe(0.5)
+    expect(percentil([1, 2, 3, 4], 5)).toBe(1)
+    expect(percentil([1, 2, 3, 4], 0)).toBe(0)
+  })
+  it('acumulados y racha seca', () => {
+    expect(d.lluvia3[70]).toBe(75)
+    expect(d.lluvia30[100]).toBe(750)
+    expect(d.diasSecos[59]).toBe(60)
+    expect(d.diasSecos[61]).toBe(0)
+  })
+  it('lluvia sube inundación/deslizamiento; sequía sube incendio', () => {
+    const seco = escenarioEn(d, 55)
+    const lluvioso = escenarioEn(d, 110)
+    expect(lluvioso.mult.inundacion).toBeGreaterThan(seco.mult.inundacion)
+    expect(lluvioso.mult.deslizamiento).toBeGreaterThan(seco.mult.deslizamiento)
+    expect(seco.mult.incendio).toBeGreaterThan(lluvioso.mult.incendio)
+  })
+  it('multiplicadores en [MULT_MIN, MULT_MAX]', () => {
+    for (let i = 0; i < dias; i++) {
+      for (const v of Object.values(escenarioEn(d, i).mult)) {
+        expect(v).toBeGreaterThanOrEqual(MULT_MIN)
+        expect(v).toBeLessThanOrEqual(MULT_MAX)
+      }
+    }
+  })
+  it('busca la fecha más cercana anterior', () => {
+    expect(indiceDeFecha(d, '20231201')).toBe(0)
+    expect(indiceDeFecha(d, '20240105')).toBe(4)
+    expect(indiceDeFecha(d, '20991231')).toBe(dias - 1)
+  })
+  it('la amenaza ajustada nunca pasa de 1 y sin clima no cambia', () => {
+    const r1 = calcularRiesgo(base)
+    const r2 = calcularRiesgo(base, { fisica: 0.5 }, { deslizamiento: 1.4 })
+    expect(r2.A).toBeLessThanOrEqual(1)
+    expect(r2.score).toBeGreaterThanOrEqual(r1.score)
+    expect(calcularRiesgo(base, { fisica: 0.5 }, {}).score).toBe(r1.score)
+  })
+  it('clima lluvioso aumenta los críticos en ladera', () => {
+    const data: Inmueble[] = Array.from({ length: 10 }, (_, k) => ({ ...base, id: `l${k}`, amenaza_nivel: 0.7 }))
+    const seco = evaluar(data, { pesos: { fisica: 0.5 }, presupuesto: 0, clima: { deslizamiento: 0.7 } })
+    const lluvia = evaluar(data, { pesos: { fisica: 0.5 }, presupuesto: 0, clima: { deslizamiento: 1.4 } })
+    expect(lluvia.totales.criticosAntes).toBeGreaterThan(seco.totales.criticosAntes)
+  })
+})
+
+describe('adapter (más casos)', () => {
+  it('columnas faltantes toman valores por defecto', () => {
+    const [i] = desdeCSV('lat,lon\n10.9,-74.8')
+    expect(i.amenaza_tipo).toBe('ninguna')
+    expect(i.hogares).toBe(1)
+    expect(i.estrato).toBe(2)
+    expect(i.barrio).toBe('Sin barrio')
+  })
+  it('descarta filas sin coordenadas', () => {
+    expect(desdeCSV('lat,lon,barrio\n,,X\n10.9,-74.8,Y').map((i) => i.barrio)).toEqual(['Y'])
+  })
+  it('GeoJSON con polígonos usa el centroide', () => {
+    const fc = {
+      type: 'FeatureCollection' as const,
+      features: [{ geometry: { type: 'Polygon', coordinates: [[[0, 0], [2, 0], [2, 2], [0, 2]]] }, properties: { barrio: 'P' } }],
+    }
+    const [i] = desdeGeoJSON(fc)
+    expect(i.lon).toBe(1)
+    expect(i.lat).toBe(1)
   })
 })

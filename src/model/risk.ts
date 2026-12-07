@@ -1,4 +1,7 @@
-import type { Inmueble, Nivel } from '../data/schema'
+import type { Amenaza, Inmueble, Nivel } from '../data/schema'
+
+/** Multiplicador climático por amenaza (1 = sin ajuste). Ver model/clima.ts */
+export type AjusteClima = Partial<Record<Exclude<Amenaza, 'ninguna'>, number>>
 
 export interface Pesos {
   /** Peso de la vulnerabilidad física (la social es 1 - fisica) */
@@ -14,6 +17,10 @@ export interface Factores {
 }
 
 export interface Riesgo extends Factores {
+  /** Amenaza estructural antes del ajuste climático */
+  Abase: number
+  /** Multiplicador climático aplicado a la amenaza */
+  multClima: number
   score: number
   nivel: Nivel
   /** Factor de vulnerabilidad que más aporta */
@@ -66,22 +73,32 @@ export function scoreDe(f: Factores, pesos: Pesos = PESOS_DEFAULT): number {
   return 100 * clamp01(f.A) * (wf * clamp01(f.Vf) + (1 - wf) * clamp01(f.Vs))
 }
 
-export function factoresDe(i: Inmueble): Factores {
+export function amenazaEfectiva(i: Inmueble, clima?: AjusteClima): { A: number; Abase: number; mult: number } {
+  if (i.amenaza_tipo === 'ninguna') return { A: 0, Abase: 0, mult: 1 }
+  const Abase = clamp01(i.amenaza_nivel)
+  const mult = clima?.[i.amenaza_tipo] ?? 1
+  return { A: clamp01(Abase * mult), Abase, mult }
+}
+
+export function factoresDe(i: Inmueble, clima?: AjusteClima): Factores {
   return {
-    A: i.amenaza_tipo === 'ninguna' ? 0 : clamp01(i.amenaza_nivel),
+    A: amenazaEfectiva(i, clima).A,
     Vf: vulnerabilidadFisica(i).valor,
     Vs: vulnerabilidadSocial(i).valor,
   }
 }
 
-export function calcularRiesgo(i: Inmueble, pesos: Pesos = PESOS_DEFAULT): Riesgo {
+export function calcularRiesgo(i: Inmueble, pesos: Pesos = PESOS_DEFAULT, clima?: AjusteClima): Riesgo {
   const vf = vulnerabilidadFisica(i)
   const vs = vulnerabilidadSocial(i)
-  const f: Factores = { A: i.amenaza_tipo === 'ninguna' ? 0 : clamp01(i.amenaza_nivel), Vf: vf.valor, Vs: vs.valor }
+  const am = amenazaEfectiva(i, clima)
+  const f: Factores = { A: am.A, Vf: vf.valor, Vs: vs.valor }
   const score = scoreDe(f, pesos)
   const wf = clamp01(pesos.fisica)
   return {
     ...f,
+    Abase: am.Abase,
+    multClima: am.mult,
     score,
     nivel: nivelDe(score),
     dominante: wf * f.Vf >= (1 - wf) * f.Vs ? 'fisica' : 'social',
