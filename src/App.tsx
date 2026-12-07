@@ -8,7 +8,10 @@ import { COSTO_UNITARIO, REDUCCION_AMENAZA_MITIGAR, REDUCCION_REUBICAR, REDUCCIO
 import MapView from './components/Map'
 import KeyAnswers from './components/KeyAnswers'
 import ZonePanel from './components/ZonePanel'
-import ClimaPanel, { resolverClima, type ModoClima } from './components/ClimaPanel'
+import ClimaPanel, { peorAguacero, resolverClima, type ModoClima } from './components/ClimaPanel'
+import AlertasPanel from './components/AlertasPanel'
+import { calcularAlertas } from './model/alertas'
+import { barrioCercano, cargarReportes, guardarReportes, TIPO_REPORTE_LABEL, type Reporte, type TipoReporte } from './data/reportes'
 import { cargarClima, climatologia, derivar, type Derivados } from './model/clima'
 import { fmtCOP } from './components/format'
 
@@ -45,6 +48,13 @@ export default function App() {
   const [modoClima, setModoClima] = useState<ModoClima>({ tipo: 'base' })
   const [buscar, setBuscar] = useState('')
   const [localidad, setLocalidad] = useState('')
+  const [verAlertas, setVerAlertas] = useState(false)
+  const [modoReporte, setModoReporte] = useState(false)
+  const [pendiente, setPendiente] = useState<{ lon: number; lat: number; barrio: string } | null>(null)
+  const [tipoRep, setTipoRep] = useState<TipoReporte>('arroyo')
+  const [textoRep, setTextoRep] = useState('')
+  const [reportes, setReportes] = useState<Reporte[]>(() => cargarReportes())
+  useEffect(() => guardarReportes(reportes), [reportes])
 
   useEffect(() => {
     cargarDatos().then(({ data, fuente }) => {
@@ -98,6 +108,27 @@ export default function App() {
   const criticosAtendidos = r.zonas.filter((z) => z.enPlan).reduce((a, z) => a + z.niveles.critico, 0)
 
   const elegirZona = (b: string | null, id: string | null = null) => (setZonaSel(b), setInmSel(id))
+
+  const alertas = useMemo(() => calcularAlertas(r, clima, modoClima.tipo === 'base' ? '' : climaRes.titulo), [r, clima, modoClima.tipo, climaRes.titulo])
+  const enAlerta = useMemo(() => {
+    const m = new Map<string, 'naranja' | 'roja'>()
+    for (const a of alertas) for (const b of a.barrios) if (m.get(b.barrio) !== 'roja') m.set(b.barrio, a.nivel)
+    return [...m].map(([barrio, nivel]) => ({ barrio, nivel }))
+  }, [alertas])
+  const personasAlerta = alertas.reduce((a, x) => a + x.personas, 0)
+
+  const marcarReporte = (lon: number, lat: number) => {
+    setPendiente({ lon, lat, barrio: barrioCercano(lon, lat, data.map((i) => ({ lon: i.lon, lat: i.lat, barrio: i.barrio }))) })
+    setModoReporte(false)
+  }
+  const guardarReporte = () => {
+    if (!pendiente) return
+    const nuevo: Reporte = { id: `R-${Date.now().toString(36)}`, ...pendiente, tipo: tipoRep, texto: textoRep.trim().slice(0, 200), fecha: new Date().toISOString() }
+    setReportes((rs) => [nuevo, ...rs])
+    setPendiente(null)
+    setTextoRep('')
+  }
+  const reportesZona = zona ? reportes.filter((x) => x.barrio === zona.barrio) : []
 
   const subir = async (f: File | undefined) => {
     if (!f) return
@@ -289,10 +320,56 @@ export default function App() {
             zonaSel={zonaSel}
             inmuebleSel={inmSel}
             onSelect={(b, id) => elegirZona(b, id)}
+            alerta={enAlerta}
+            reportes={reportes}
+            modoReporte={modoReporte}
+            onReportar={marcarReporte}
           />
-          <button className={`run flotante ${despues ? 'on' : ''}`} onClick={() => setDespues((d) => !d)}>
-            {despues ? '↺ Ver situación actual' : '▶ Ejecutar plan'}
-          </button>
+          <div className="acciones-mapa">
+            <button className={`run ${despues ? 'on' : ''}`} onClick={() => setDespues((d) => !d)}>
+              {despues ? '↺ Ver situación actual' : '▶ Ejecutar plan'}
+            </button>
+            <button className={`btn-mapa ${alertas.length ? 'alarma' : ''} ${verAlertas ? 'activo' : ''}`} onClick={() => setVerAlertas((v) => !v)}>
+              🔔 Alertas{alertas.length ? ` · ${personasAlerta.toLocaleString('es-CO')} personas` : ''}
+            </button>
+            <button className={`btn-mapa ${modoReporte ? 'activo' : ''}`} onClick={() => (setModoReporte((m) => !m), setPendiente(null))}>
+              📍 {modoReporte ? 'Toca el mapa…' : `Reportar${reportes.length ? ` (${reportes.length})` : ''}`}
+            </button>
+          </div>
+          {verAlertas && (
+            <AlertasPanel
+              alertas={alertas}
+              climaActivo={!!clima}
+              titulo={climaRes.titulo}
+              detalle={climaRes.detalle}
+              onSimular={climaD ? () => setModoClima({ tipo: 'fecha', fecha: peorAguacero(climaD) }) : undefined}
+              onZona={(b) => elegirZona(b)}
+              onCerrar={() => setVerAlertas(false)}
+            />
+          )}
+          {pendiente && (
+            <div className="reporte-form card">
+              <div className="row between">
+                <b>Nuevo reporte ciudadano</b>
+                <button className="close" onClick={() => setPendiente(null)} aria-label="Cancelar">
+                  ×
+                </button>
+              </div>
+              <span className="small muted">Cerca de {pendiente.barrio || 'este punto'}</span>
+              <div className="tipos">
+                {(Object.keys(TIPO_REPORTE_LABEL) as TipoReporte[]).map((t) => (
+                  <button key={t} className={`pill ${tipoRep === t ? 'on' : ''}`} onClick={() => setTipoRep(t)}>
+                    {TIPO_REPORTE_LABEL[t]}
+                  </button>
+                ))}
+              </div>
+              <input className="buscar" placeholder="Qué está pasando (opcional)" maxLength={200} value={textoRep} onChange={(e) => setTextoRep(e.target.value)} />
+              <button className="run" onClick={guardarReporte}>
+                Enviar reporte
+              </button>
+              <span className="small muted">Demostración: se guarda solo en este navegador. No cambia el puntaje; marca la zona para inspección.</span>
+            </div>
+          )}
           <div className={`leyenda card ${zona ? 'con-panel' : ''}`}>
             <b>{despues ? 'Después del plan' : 'Situación actual'}</b>
             {(['critico', 'alto', 'medio', 'bajo'] as const).map((n) => (
@@ -303,6 +380,8 @@ export default function App() {
             <span className="lv sin">Sin amenaza</span>
             {barrios && <span className="lv nodata">Barrio sin datos</span>}
             {despues && <span className="lv bajo-ring">Crítico que baja de nivel</span>}
+            {enAlerta.length > 0 && <span className="lv alerta-ley">Barrio en alerta</span>}
+            {reportes.length > 0 && <span className="lv reporte-ley">Reporte ciudadano</span>}
             <span className="muted ley-nota">
               {barrios ? 'Relleno: riesgo promedio del barrio · ' : ''}punto: {fuente === 'real' ? 'manzana' : 'inmueble'} (tamaño = personas)
             </span>
@@ -313,7 +392,7 @@ export default function App() {
               <span>Carga un GeoJSON o CSV en «Ajustes avanzados», o ejecuta <code>npm run seed</code>.</span>
             </div>
           )}
-          {zona && <ZonePanel zona={zona} inmueble={inmueble} pesos={pesos} unidad={unidad} onClose={() => elegirZona(null)} />}
+          {zona && <ZonePanel zona={zona} inmueble={inmueble} pesos={pesos} unidad={unidad} reportes={reportesZona} onBorrarReporte={(id) => setReportes((rs) => rs.filter((x) => x.id !== id))} alerta={enAlerta.find((a) => a.barrio === zona.barrio)?.nivel} onClose={() => elegirZona(null)} />}
         </div>
       </div>
     </div>

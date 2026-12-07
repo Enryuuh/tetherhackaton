@@ -3,6 +3,7 @@ import type { Inmueble } from '../data/schema'
 import { calcularRiesgo, nivelDe, normalizadorRelativo } from './risk'
 import { aplicarMedida, COSTO_UNITARIO, decidirMedida } from './measures'
 import { evaluar } from './prioritize'
+import { calcularAlertas, nivelAlerta } from './alertas'
 import { desdeCSV, desdeGeoJSON, normalizarAmenaza, normalizarNivel } from '../data/adapter'
 import { derivar, escenarioEn, indiceDeFecha, MULT_MAX, MULT_MIN, percentil } from './clima'
 
@@ -269,5 +270,33 @@ describe('adapter (más casos)', () => {
     const [i] = desdeGeoJSON(fc)
     expect(i.lon).toBe(1)
     expect(i.lat).toBe(1)
+  })
+})
+
+describe('alertas tempranas', () => {
+  const data: Inmueble[] = [
+    ...Array.from({ length: 5 }, (_, k) => ({ ...base, id: `l${k}`, barrio: 'Ladera' })),
+    ...Array.from({ length: 5 }, (_, k) => ({ ...base, id: `i${k}`, barrio: 'Arroyo', amenaza_tipo: 'inundacion' as const, amenaza_nivel: 0.9 })),
+    { ...base, id: 'b1', barrio: 'Baja', amenaza_tipo: 'inundacion' as const, amenaza_nivel: 0.1, material: 0.1, informal: false, ipm: 0.1 },
+  ]
+  it('umbrales de nivel de alerta', () => {
+    expect(nivelAlerta(1)).toBeNull()
+    expect(nivelAlerta(1.2)).toBe('naranja')
+    expect(nivelAlerta(1.35)).toBe('roja')
+  })
+  it('sin escenario climático no hay alertas', () => {
+    const r = evaluar(data, { pesos: { fisica: 0.5 }, presupuesto: 0 })
+    expect(calcularAlertas(r, undefined)).toEqual([])
+  })
+  it('solo alerta la amenaza por encima de lo normal y solo barrios en alto o crítico', () => {
+    const mult = { inundacion: 1.35, deslizamiento: 1, incendio: 0.8 }
+    const r = evaluar(data, { pesos: { fisica: 0.5 }, presupuesto: 0, clima: mult })
+    const a = calcularAlertas(r, mult)
+    expect(a).toHaveLength(1)
+    expect(a[0].amenaza).toBe('inundacion')
+    expect(a[0].nivel).toBe('roja')
+    expect(a[0].barrios.map((b) => b.barrio)).toEqual(['Arroyo'])
+    expect(a[0].personas).toBe(5 * base.personas)
+    expect(a[0].mensaje).toContain('Arroyo')
   })
 })

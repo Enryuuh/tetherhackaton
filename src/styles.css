@@ -192,7 +192,8 @@ button:focus-visible, .ranking li:focus-visible, input:focus-visible, .btn:focus
 .supuestos[open] summary { margin-bottom: 4px; }
 
 /* Botón principal sobre el mapa */
-.run.flotante { position: absolute; top: 12px; left: 12px; z-index: 2; padding: 12px 20px; font-size: 16px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); }
+.acciones-mapa { position: absolute; top: 12px; left: 12px; z-index: 2; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; max-width: calc(100% - 80px); }
+.acciones-mapa .run { padding: 12px 20px; font-size: 16px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); }
 .leyenda { flex-wrap: wrap; max-width: calc(100% - 24px); row-gap: 4px; }
 .lv.nodata::before { background: transparent; border: 1px dashed #8ea3b8; border-radius: 2px; width: 8px; height: 8px; }
 .ley-nota { font-size: 11px; flex-basis: 100%; }
@@ -204,7 +205,7 @@ button:focus-visible, .ranking li:focus-visible, input:focus-visible, .btn:focus
 @media (max-height: 820px) and (min-width: 901px) { .leyenda.con-panel { max-width: calc(100% - 430px); } }
 @media (max-width: 900px) {
   .leyenda.con-panel { max-width: calc(100% - 24px); }
-  .run.flotante { font-size: 14px; padding: 10px 14px; }
+  .acciones-mapa .run { font-size: 14px; padding: 10px 14px; }
 }
 @media (max-width: 900px) {
   .main .map-wrap { order: -1; }
@@ -225,4 +226,38 @@ button:focus-visible, .ranking li:focus-visible, input:focus-visible, .btn:focus
   .top-title b { font-size: 16px; }
   .big .num { font-size: 54px; }
   .kpis b { font-size: 16px; }
+}
+
+/* Botones secundarios sobre el mapa */
+.btn-mapa { background: rgba(15, 31, 51, 0.92); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font-size: 13px; font-weight: 700; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4); }
+.btn-mapa:hover { border-color: var(--teal); }
+.btn-mapa.activo { border-color: var(--yellow); color: var(--yellow); }
+.btn-mapa.alarma { border-color: #ef4444; color: #fecaca; animation: latido 1.8s ease-in-out infinite; }
+@keyframes latido { 50% { box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.25); } }
+@media (prefers-reduced-motion: reduce) { .btn-mapa.alarma { animation: none; } }
+
+/* Panel de alertas (a la izquierda; el de zona va a la derecha) */
+.panel.alertas { left: 12px; right: auto; top: 64px; width: 340px; max-height: calc(100% - 76px); }
+.alerta { border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; background: var(--card2); border-left: 4px solid #fb923c; }
+.alerta.roja { border-left-color: #ef4444; }
+.alerta-kpi { display: flex; gap: 14px; font-size: 13px; color: var(--muted); }
+.alerta-kpi b { color: var(--text); font-size: 18px; }
+.alerta-barrios { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.alerta-barrios li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 6px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.alerta-barrios li:hover { background: var(--card); }
+.mensaje { width: 100%; resize: vertical; background: #0a1729; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 12px; }
+
+/* Reportes ciudadanos */
+.reporte-form { position: absolute; left: 50%; bottom: 70px; transform: translateX(-50%); z-index: 3; width: min(380px, calc(100% - 24px)); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.55); }
+.reporte-form .close { position: static; }
+.tipos { display: flex; flex-wrap: wrap; gap: 5px; }
+.alerta-zona { font-size: 13px; font-weight: 700; padding: 6px 10px; border-radius: 8px; background: rgba(251, 146, 60, 0.15); color: #fdba74; }
+.alerta-zona.roja { background: rgba(239, 68, 68, 0.15); color: #fca5a5; }
+.reportes-zona { display: flex; flex-direction: column; gap: 4px; background: rgba(167, 139, 250, 0.1); border-left: 3px solid #a78bfa; padding: 6px 10px; border-radius: 8px; }
+.reporte-item { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.close.mini-x { position: static; font-size: 16px; padding: 0 4px; }
+.lv.alerta-ley::before { background: transparent; border: 2px solid #ef4444; border-radius: 2px; width: 7px; height: 7px; }
+.lv.reporte-ley::before { background: #a78bfa; border: 1.5px solid #fff; width: 7px; height: 7px; }
+@media (max-width: 900px) {
+  .panel.alertas { position: static; width: auto; max-height: none; }
 }

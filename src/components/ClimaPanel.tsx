@@ -56,6 +56,13 @@ export function mesesExtremos(clim: MesClima[]) {
   return { lluvioso: lluvioso.mes, seco: seco.mes }
 }
 
+/** Fecha (AAAAMMDD) con la mayor lluvia de 3 días registrada. */
+export function peorAguacero(d: Derivados): string {
+  let k = 0
+  for (let i = 0; i < d.lluvia3.length; i++) if (d.lluvia3[i] > d.lluvia3[k]) k = i
+  return d.fechas[k]
+}
+
 interface Props {
   d: Derivados | null
   clim: MesClima[]
@@ -71,11 +78,7 @@ export default function ClimaPanel({ d, clim, modo, onModo, resultado }: Props) 
   const maxLluvia = Math.max(...clim.map((m) => m.lluvia), 1)
   const ultimo = d.fechas.at(-1)!
   const { lluvioso, seco } = mesesExtremos(clim)
-  const peorDia = () => {
-    let k = 0
-    for (let i = 0; i < d.lluvia3.length; i++) if (d.lluvia3[i] > d.lluvia3[k]) k = i
-    return d.fechas[k]
-  }
+  const peorDia = () => peorAguacero(d)
   const es = (m: ModoClima) => JSON.stringify(m) === JSON.stringify(modo)
   const atajos: { label: string; sub: string; modo: ModoClima }[] = [
     { label: 'Año normal', sub: 'sin ajuste', modo: { tipo: 'base' } },

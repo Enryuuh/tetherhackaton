@@ -3,6 +3,7 @@ import type { InmuebleEvaluado, Zona } from '../model/prioritize'
 import type { Pesos } from '../model/risk'
 import { BarraNiveles } from './KeyAnswers'
 import { fmt1, fmt2, fmtCOP } from './format'
+import { TIPO_REPORTE_LABEL, type Reporte } from '../data/reportes'
 
 interface Props {
   zona: Zona
@@ -10,6 +11,9 @@ interface Props {
   pesos: Pesos
   /** 'manzanas' con datos reales agregados, 'inmuebles' con datos por predio */
   unidad?: string
+  reportes?: Reporte[]
+  onBorrarReporte?: (id: string) => void
+  alerta?: 'naranja' | 'roja'
   onClose: () => void
 }
 
@@ -80,7 +84,7 @@ function Desglose({ e, pesos, unidad }: { e: InmuebleEvaluado; pesos: Pesos; uni
   )
 }
 
-export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmuebles', onClose }: Props) {
+export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmuebles', reportes = [], onBorrarReporte, alerta, onClose }: Props) {
   return (
     <aside className="panel card">
       <button className="close" onClick={onClose} aria-label="Cerrar">
@@ -97,7 +101,26 @@ export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmueble
         <span className="muted small">{AMENAZA_LABEL[z.amenazaDominante]} dominante</span>
         {z.enPlan ? <span className="tag ok">En el plan</span> : <span className="tag">Fuera de presupuesto</span>}
       </div>
+      {alerta && <div className={`alerta-zona ${alerta}`}>🔔 Alerta {alerta} con el clima seleccionado: avisar a la comunidad.</div>}
       <p className="razon">{z.razon}</p>
+      {reportes.length > 0 && (
+        <div className="reportes-zona">
+          <b className="small">Reportes ciudadanos ({reportes.length}): inspeccionar</b>
+          {reportes.map((x) => (
+            <div key={x.id} className="reporte-item small">
+              <span>
+                <b>{TIPO_REPORTE_LABEL[x.tipo]}</b> · {new Date(x.fecha).toLocaleDateString('es-CO')}
+                {x.texto && <span className="muted"> · {x.texto}</span>}
+              </span>
+              {onBorrarReporte && (
+                <button className="close mini-x" onClick={() => onBorrarReporte(x.id)} aria-label="Borrar reporte">
+                  ×
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
       <div className="grid3">
         <div>
           <b>{z.expuestos}</b>

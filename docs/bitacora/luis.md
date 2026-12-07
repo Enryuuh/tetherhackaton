@@ -19,6 +19,30 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-07 · Alertas tempranas «¿A quién avisar?» y reportes ciudadanos (prototipos)
+- **Qué:**
+  - **Alertas** (`src/model/alertas.ts`, `AlertasPanel.tsx`):
+    - Cuando el clima de NASA POWER supera lo normal para una amenaza, se activa una alerta: naranja con multiplicador ≥ 1,15 y roja con ≥ 1,3.
+    - Lista los barrios con manzanas en riesgo alto o crítico y las personas a avisar.
+    - Prepara un mensaje listo para copiar (WhatsApp, SMS, perifoneo) con recomendaciones y la línea 123. No envía nada.
+    - En el mapa, los barrios en alerta llevan contorno rojo o naranja.
+    - El botón «Simular el peor aguacero registrado» pone el 30 de abril de 2026 (316 mm en 3 días): alerta roja por inundación en 92 barrios, con 212.160 personas.
+  - **Reportes ciudadanos** (`src/data/reportes.ts`):
+    - Botón «📍 Reportar» → toca el mapa → tipo (arroyo creciendo, calle inundada, grieta, deslizamiento, humo, vivienda en peligro) y texto opcional.
+    - Aparece como punto violeta en el mapa y en el panel de la zona, con opción de borrar.
+    - Se guarda **solo en el navegador** (localStorage), sin servidor ni datos personales. No cambia el puntaje: marca la zona para inspección.
+- **Por qué:** se tomaron de la propuesta «Barranquilla Resiliente 360» las ideas que se pueden construir sin backend: responden «¿qué podría pasar, dónde y a quién avisar?». IoT, blockchain, centro de operaciones y gemelo digital quedan como visión futura en el pitch.
+- **Archivos:** `src/model/alertas.ts`, `src/model/model.test.ts`, `src/data/reportes.ts`, `src/components/AlertasPanel.tsx`, `src/components/ClimaPanel.tsx`, `src/components/Map.tsx`, `src/components/ZonePanel.tsx`, `src/App.tsx`, `src/styles.css`
+- **Cómo probarlo:**
+  1. `npm test` (35 tests).
+  2. `npm run dev` → «🔔 Alertas» → «Simular el peor aguacero registrado».
+  3. Clic en un barrio de la lista y luego «Copiar mensaje».
+  4. «📍 Reportar» → toca el mapa → «Enviar reporte».
+- **README actualizado:** Resumen (alertas y reportes), sección 2 (02c Alertas y reportes) y casillas de Luis.
+- **Pendiente / avisos:**
+  - **Steven:** en el pitch, presentar los dos como prototipos de demostración y usar la narrativa «Detectar → Analizar → Prevenir → Actuar».
+  - **Maxy:** nuevos estados en `App.tsx`: alertas, modo reporte y reportes.
+
 ## 2026-12-07 · Razones en lenguaje simple y tarjetas legibles en el proyector
 - **Qué:**
   - **Razones de cada zona sin números técnicos.** Ejemplo: «Amenaza alta de inundación por arroyos sobre viviendas frágiles: hay que bajar el peligro en la fuente con…». Los valores A, Vf y Vs siguen en el panel de zona.

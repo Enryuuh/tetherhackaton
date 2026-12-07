@@ -78,6 +78,10 @@ La amenaza de cada inmueble es **estructural** (dónde está). El **clima es el 
 
 Se elige la temporada con tres botones: **Año normal**, **Lluvias** (el mes más lluvioso, octubre típico, 233 mm) y **Sequía** (el mes más seco, marzo típico). En «Elegir otro mes o una fecha real» están las barras de lluvia mensual, una fecha exacta y los atajos «Peor aguacero» y «Más reciente». El plan y el ranking se recalculan solos.
 
+### Alertas y reportes ciudadanos (prototipos)
+- **¿A quién avisar?** Cuando el clima real supera lo normal, la app dice qué barrios y cuántas personas hay que alertar, y deja listo el mensaje para la comunidad. Con el peor aguacero registrado (30 de abril de 2026, 316 mm en 3 días): alerta roja por inundación en 92 barrios, con 212.160 personas en manzanas de riesgo alto o crítico.
+- **Reportes ciudadanos.** Cualquiera marca en el mapa un arroyo creciendo, una grieta o humo. El reporte aparece en la zona para que se inspeccione. Es una demostración: se guarda solo en el navegador.
+
 ### Lo que nos diferencia
 - **Sirve para decidir, no solo para mostrar.** Moviendo el presupuesto o el peso entre lo físico y lo social, el plan se recalcula al instante. El jurado o la Alcaldía pueden probar sus propios criterios.
 - **Transparente.** Pesos, efectos y costos son supuestos visibles en la app y documentados. Nada es una caja negra.
@@ -86,7 +90,7 @@ Se elige la temporada con tres botones: **Año normal**, **Lluvias** (el mes má
 - **Rápido y sin dependencias:** web estática, sin servidor, publicable en Vercel con un link.
 
 ### Estado actual
-- ✅ App completa y funcionando: modelo, mapa, plan, antes/después, escenario climático con NASA POWER, exportar en CSV. Tiene 32 tests que pasan.
+- ✅ App completa y funcionando: modelo, mapa, plan, antes/después, escenario climático con NASA POWER, exportar en CSV. Tiene 35 tests que pasan.
 - ✅ Repositorio con README completo y reglas para agentes. Cada integrante tiene su rama y su bitácora: Luis, Ronaldo, Maxy, Steven y Pimienta.
 - 🔄 Datos reales: `scripts/build_data.py` ya genera `public/data/real/inmuebles.geojson` (7.812 manzanas DANE) y `barrios.geojson` (212 barrios OSM). Falta que Ronaldo revise la calidad y los suba en su PR. Sin esos archivos la app usa la **semilla sintética** y lo indica en el encabezado.
 - ⏳ Pendiente: calibrar los costos con referencias reales, verificar las cifras del pitch, publicar en Vercel y ensayar la demo antes del congelamiento del 10 de diciembre a la 1:00 p. m.
@@ -161,6 +165,16 @@ multiplicador    = 0,6 + 0,8 × índice      (índice 0,5 = año típico = ×1)
 - Los datos vienen de la API pública de NASA POWER (`scripts/clima_nasa_power.mjs` → `public/data/clima/barranquilla.json`, 9.462 días). No requiere clave.
 - En el panel de zona, cada inmueble muestra «Amenaza 0,80 (estructural) × 1,25 (clima) = 1,00».
 - Los pesos de cada índice son supuestos explícitos en [`src/model/clima.ts`](src/model/clima.ts).
+
+### 02c · Alertas tempranas y reportes ciudadanos (prototipos)
+- **Regla de alerta** ([`src/model/alertas.ts`](src/model/alertas.ts)):
+  - Una amenaza entra en alerta cuando su multiplicador climático es ≥ 1,15 (**naranja**) o ≥ 1,3 (**roja**), es decir, cuando la lluvia o la sequía están muy por encima de lo normal.
+  - Se avisa a los barrios con inmuebles en riesgo **alto o crítico** para esa amenaza, ordenados por críticos y personas.
+  - Se genera un mensaje con recomendaciones y la línea 123. **No envía mensajes**: prepara a quién avisar y el texto.
+- **Reportes ciudadanos** ([`src/data/reportes.ts`](src/data/reportes.ts)):
+  - Tipos: arroyo creciendo, calle inundada, grieta, deslizamiento, humo o fuego, vivienda en peligro.
+  - Se guardan solo en el navegador (localStorage), sin servidor ni datos personales.
+  - No cambian el puntaje: marcan la zona para inspección.
 
 ### 03 · Plan por zona
 **Regla de medida.** Cada barrio recibe una medida según el factor que domina su riesgo:
