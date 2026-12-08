@@ -19,6 +19,25 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-07 · Mapa: vista 3D por personas en riesgo y «Colorear por»
+- **Qué:**
+  - **Vista 3D** (botón «Vista 3D» sobre el mapa):
+    - Cada barrio se levanta como una columna. La altura sale de sus personas-equivalentes en riesgo (Σ riesgo/100 × personas, el mismo criterio de prioridad) y el color, de su riesgo promedio.
+    - Al pulsar «Ejecutar plan», las columnas bajan y cambian de color en ~1 s.
+    - La cámara se inclina y encuadra el núcleo urbano, ignorando barrios sueltos lejanos. Los puntos se ocultan para que se lean las columnas, y la leyenda se pliega.
+  - **«Colorear por»** Riesgo / Amenaza / Medida: cambia el color de las manzanas para ver dónde está cada amenaza o qué medida le toca a cada una. El resplandor de críticos solo se muestra en «Riesgo», y la leyenda marca qué grupo da el color.
+  - Brújula con inclinación y escala métrica en el mapa. El tooltip de barrio ahora muestra sus personas-equivalentes en riesgo.
+  - Clic y tooltip también funcionan sobre las columnas 3D.
+- **Por qué:** pedido de Luis («sigue mejorándola»). La vista 3D hace visible de un vistazo dónde se concentra la gente en riesgo y cuánto baja con el plan: buen momento para la demo.
+- **Archivos:** `src/components/Map.tsx`, `src/components/iconos.tsx`, `src/App.tsx`, `src/styles.css`
+- **Cómo probarlo:**
+  1. `npm run dev`.
+  2. «Vista 3D», luego «Ejecutar plan» para ver bajar las columnas; «Vista plana» para volver.
+  3. Prueba «Colorear por» Amenaza y Medida.
+  4. Verificado en 1280×720 y en celular (375 px).
+- **README actualizado:** sección 01 (Mapa interactivo).
+- **PR:** pendiente.
+
 ## 2026-12-07 · Mapa: iconos de medida y amenaza, mapa base propio y leyenda nueva
 - **Qué:**
   - **Iconos propios** (`src/components/iconos.tsx`, sin librerías) para amenazas, medidas, tipos de reporte y alertas. Se pintan como imágenes de MapLibre y como SVG en la interfaz.

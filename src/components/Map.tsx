@@ -4,6 +4,7 @@ import {
   Map as MLMap,
   NavigationControl,
   Popup,
+  ScaleControl,
   setWorkerUrl,
   type GeoJSONSource,
   type MapGeoJSONFeature,
@@ -16,11 +17,11 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 // lo importamos como asset para que exista en dist/ (si no, el mapa no carga en Vercel).
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 setWorkerUrl(workerUrl)
-import { AMENAZA_LABEL, MEDIDA_LABEL, NIVEL_COLOR, NIVEL_LABEL, type Amenaza, type Medida, type Nivel } from '../data/schema'
+import { AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_COLOR, NIVEL_LABEL, type Amenaza, type Medida, type Nivel } from '../data/schema'
 import type { InmuebleEvaluado, Zona } from '../model/prioritize'
 import { nivelDe } from '../model/risk'
 import { TIPO_REPORTE_LABEL, type Reporte } from '../data/reportes'
-import { registrarIconos } from './iconos'
+import { COLOR_AMENAZA, registrarIconos } from './iconos'
 
 interface Props {
   inmuebles: InmuebleEvaluado[]
@@ -37,7 +38,16 @@ interface Props {
   /** Modo reporte: el clic en el mapa marca la ubicación del reporte */
   modoReporte?: boolean
   onReportar?: (lon: number, lat: number) => void
+  /** Qué colorea los puntos: el nivel de riesgo, el tipo de amenaza o la medida de su zona */
+  vista?: VistaMapa
+  /** Vista 3D: cada barrio se levanta según sus personas en riesgo */
+  tresD?: boolean
 }
+
+export type VistaMapa = 'riesgo' | 'amenaza' | 'medida'
+
+/** Altura máxima de las columnas 3D (m): la zona con más personas en riesgo llega a esta altura. */
+const ALTURA_MAX = 2600
 
 const ESTILO = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'
 const TRANSICION = { duration: 900, delay: 0 }
@@ -80,6 +90,34 @@ const radioNivel = (prop: 'antes' | 'despues'): ExpressionSpecification => {
   // MapLibre exige el zoom en el interpolate de primer nivel
   return ['interpolate', ['linear'], ['zoom'], 11, ['*', f, 1.6, ['get', 'r']], 14, ['*', f, 4.5, ['get', 'r']], 17, ['*', f, 10, ['get', 'r']]]
 }
+
+const colorAmenaza: ExpressionSpecification = [
+  'match',
+  ['get', 'amenaza'],
+  'inundacion',
+  COLOR_AMENAZA.inundacion,
+  'deslizamiento',
+  COLOR_AMENAZA.deslizamiento,
+  'incendio',
+  COLOR_AMENAZA.incendio,
+  COLOR_AMENAZA.ninguna,
+]
+const colorMedida: ExpressionSpecification = [
+  'match',
+  ['get', 'medida'],
+  'reubicar',
+  MEDIDA_COLOR.reubicar,
+  'mitigar',
+  MEDIDA_COLOR.mitigar,
+  'comunicar',
+  MEDIDA_COLOR.comunicar,
+  MEDIDA_COLOR.vigilar,
+]
+const colorPunto = (vista: VistaMapa, estado: 'antes' | 'despues'): ExpressionSpecification =>
+  vista === 'amenaza' ? colorAmenaza : vista === 'medida' ? colorMedida : colorPorNivel(estado)
+
+/** Altura de la columna 3D: mezcla antes (t=0) y después (t=1) para animar «Ejecutar plan». */
+const altura3D = (t: number): ExpressionSpecification => ['+', ['*', 1 - t, ['get', 'hA']], ['*', t, ['get', 'hD']]]
 
 const EXPUESTO: FilterSpecification = ['==', ['get', 'expuesto'], 1]
 const BAJARON: FilterSpecification = ['all', EXPUESTO, ['==', ['get', 'antes'], 'critico'], ['!=', ['get', 'despues'], 'critico']]
@@ -152,15 +190,19 @@ function etiquetas(zonas: Zona[], items: InmuebleEvaluado[]): FeatureCollection 
  */
 function barriosConRiesgo(barrios: FeatureCollection | null | undefined, zonas: Zona[], items: InmuebleEvaluado[]): FeatureCollection {
   if (!barrios) return VACIO
-  const acc = new Map<string, { a: number; d: number; n: number }>()
+  // a, d: suma del puntaje; pa, pd: personas-equivalentes en riesgo (Σ riesgo/100 × personas), antes y después
+  const acc = new Map<string, { a: number; d: number; n: number; pa: number; pd: number }>()
   for (const e of items) {
     if (e.inmueble.amenaza_tipo === 'ninguna') continue
-    const x = acc.get(e.inmueble.barrio) ?? { a: 0, d: 0, n: 0 }
+    const x = acc.get(e.inmueble.barrio) ?? { a: 0, d: 0, n: 0, pa: 0, pd: 0 }
     x.a += e.riesgo.score
     x.d += e.scoreDespues
+    x.pa += (e.riesgo.score / 100) * e.inmueble.personas
+    x.pd += (e.scoreDespues / 100) * e.inmueble.personas
     x.n++
     acc.set(e.inmueble.barrio, x)
   }
+  const maxPR = Math.max(1, ...[...acc.values()].map((x) => x.pa))
   const zonaDe = new Map(zonas.map((z) => [z.barrio, z]))
   return {
     type: 'FeatureCollection',
@@ -185,6 +227,10 @@ function barriosConRiesgo(barrios: FeatureCollection | null | undefined, zonas: 
           criticos: z?.niveles.critico ?? 0,
           criticosD: z?.nivelesDespues.critico ?? 0,
           puntos: z?.n ?? 0,
+          personasRiesgo: x ? Math.round(x.pa) : 0,
+          personasRiesgoD: x ? Math.round(x.pd) : 0,
+          hA: x ? (x.pa / maxPR) * ALTURA_MAX : 0,
+          hD: x ? (x.pd / maxPR) * ALTURA_MAX : 0,
         },
       }
     }),
@@ -202,6 +248,7 @@ function htmlBarrio(p: Record<string, unknown>, despues: boolean): string {
   return `<div class="tt">${head}
     <div class="tt-row"><span class="tt-chip" style="background:${NIVEL_COLOR[n]}">Riesgo promedio ${s} · ${NIVEL_LABEL[n]}</span></div>
     <div class="tt-sub">Prioridad #${p.orden} · ${MEDIDA_LABEL[p.medida as Medida]}${p.enPlan === 1 ? ' (en el plan)' : ''} · ${crit} crítico(s)</div>
+    <div class="tt-sub">${Number(despues ? p.personasRiesgoD : p.personasRiesgo).toLocaleString('es-CO')} personas-equivalentes en riesgo</div>
   </div>`
 }
 
@@ -260,6 +307,28 @@ function tematizarBase(map: MLMap) {
   }
 }
 
+/** Caja del núcleo urbano (percentiles 3–97 de longitud y latitud): ignora barrios sueltos lejanos. */
+function nucleo(items: InmuebleEvaluado[]): LngLatBounds {
+  const b = new LngLatBounds()
+  if (!items.length) return b
+  const lon = items.map((e) => e.inmueble.lon).sort((x, y) => x - y)
+  const lat = items.map((e) => e.inmueble.lat).sort((x, y) => x - y)
+  const q = (v: number[], p: number) => v[Math.min(v.length - 1, Math.floor(p * v.length))]
+  b.extend([q(lon, 0.03), q(lat, 0.03)])
+  b.extend([q(lon, 0.97), q(lat, 0.97)])
+  return b
+}
+
+/** Aplica la vista de color a los puntos (en riesgo, antes y después usan su propio nivel). */
+function pintarVista(map: MLMap, vista: VistaMapa, tresD = false) {
+  map.setPaintProperty('riesgo-antes', 'circle-color', colorPunto(vista, 'antes'))
+  map.setPaintProperty('riesgo-despues', 'circle-color', colorPunto(vista, 'despues'))
+  // Los resplandores rojos solo tienen sentido coloreando por riesgo
+  const glow = vista === 'riesgo' && !tresD ? 'visible' : 'none'
+  map.setLayoutProperty('glow-antes', 'visibility', glow)
+  map.setLayoutProperty('glow-despues', 'visibility', glow)
+}
+
 /** Feature más cercano al cursor dentro de una tolerancia en píxeles. */
 function masCercano(map: MLMap, ev: MapMouseEvent, capas: string[], tol = 7): MapGeoJSONFeature | null {
   const { x, y } = ev.point
@@ -277,7 +346,7 @@ function masCercano(map: MLMap, ev: MapMouseEvent, capas: string[], tol = 7): Ma
   return mejor
 }
 
-export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSel, onSelect, barrios, alerta = [], reportes = [], modoReporte = false, onReportar }: Props) {
+export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSel, onSelect, barrios, alerta = [], reportes = [], modoReporte = false, onReportar, vista = 'riesgo', tresD = false }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MLMap | null>(null)
   const listo = useRef(false)
@@ -291,6 +360,10 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
   onSelectRef.current = onSelect
   const datosRef = useRef({ inmuebles, zonas, despues, barrios, reportes })
   datosRef.current = { inmuebles, zonas, despues, barrios, reportes }
+  const vistaRef = useRef(vista)
+  vistaRef.current = vista
+  const tresDRef = useRef(tresD)
+  tresDRef.current = tresD
   const reporteRef = useRef({ modoReporte, onReportar })
   reporteRef.current = { modoReporte, onReportar }
 
@@ -303,7 +376,8 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       attributionControl: { compact: true },
     })
     mapRef.current = map
-    map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
+    map.addControl(new NavigationControl({ showCompass: true, visualizePitch: true }), 'top-right')
+    map.addControl(new ScaleControl({ maxWidth: 90, unit: 'metric' }), 'bottom-right')
     const tooltip = new Popup({ closeButton: false, closeOnClick: false, offset: 10, className: 'tt-popup', maxWidth: '260px' })
 
     map.on('error', () => setError((e) => e || !map.loaded()))
@@ -369,6 +443,21 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         paint: { 'line-color': '#fcc84a', 'line-width': 2.5 },
       })
 
+      // Vista 3D: columnas por barrio con altura = personas en riesgo (oculta hasta activarla)
+      map.addLayer({
+        id: 'barrios-3d',
+        type: 'fill-extrusion',
+        source: 'barrios',
+        filter: ['all', ['!=', ['get', 'nivelA'], 'nodata'], ['!=', ['get', 'nivelA'], 'sin']],
+        layout: { visibility: 'none' },
+        paint: {
+          'fill-extrusion-color': colorBarrio('nivelA'),
+          'fill-extrusion-height': altura3D(0),
+          'fill-extrusion-base': 0,
+          'fill-extrusion-opacity': 0.88,
+          'fill-extrusion-vertical-gradient': true,
+        },
+      })
       // Arroyos y caños de OSM (vienen en las teselas de CARTO) por encima de los barrios:
       // son el contexto de la amenaza de inundación, con su nombre al acercarse
       const agua = map.getLayer('waterway')
@@ -559,7 +648,7 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         }
         const etiqueta = map.queryRenderedFeatures(ev.point, { layers: ['zonas-label'] })[0]
         const f = masCercano(map, ev, capasClic)
-        const poli = map.queryRenderedFeatures(ev.point, { layers: ['barrios-fill'] })[0]
+        const poli = map.queryRenderedFeatures(ev.point, { layers: ['barrios-fill', 'barrios-3d'] })[0]
         if (f) onSelectRef.current(String(f.properties.barrio), String(f.properties.id))
         else if (etiqueta) onSelectRef.current(String(etiqueta.properties.barrio), null)
         else if (poli && poli.properties.nivelA !== 'nodata') onSelectRef.current(String(poli.properties.barrio), null)
@@ -582,8 +671,8 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         }
         const f = masCercano(map, ev, ['riesgo-antes'])
         const etiqueta = !f && map.queryRenderedFeatures(ev.point, { layers: ['zonas-label'] }).length > 0
-        const poli = !f ? map.queryRenderedFeatures(ev.point, { layers: ['barrios-fill'] })[0] : undefined
-        const bajo = poli ?? map.queryRenderedFeatures(ev.point, { layers: ['barrios-fill'] })[0]
+        const poli = !f ? map.queryRenderedFeatures(ev.point, { layers: ['barrios-fill', 'barrios-3d'] })[0] : undefined
+        const bajo = poli ?? map.queryRenderedFeatures(ev.point, { layers: ['barrios-fill', 'barrios-3d'] })[0]
         marcarHover(bajo && bajo.properties.nivelA !== 'nodata' ? String(bajo.properties.barrio) : null)
         map.getCanvas().style.cursor = f || etiqueta || (poli && poli.properties.nivelA !== 'nodata') ? 'pointer' : ''
         if (f) {
@@ -652,9 +741,64 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       map.setPaintProperty('glow-antes', 'circle-opacity', despues ? 0 : 0.45)
       map.setPaintProperty('glow-despues', 'circle-opacity', despues ? 0.45 : 0)
       map.setPaintProperty('barrios-fill', 'fill-color', colorBarrio(despues ? 'nivelD' : 'nivelA'))
+      map.setPaintProperty('barrios-3d', 'fill-extrusion-color', colorBarrio(despues ? 'nivelD' : 'nivelA'))
+      if (vistaRef.current !== 'riesgo') pintarVista(map, vistaRef.current, tresDRef.current)
     })
+    // Columnas 3D: bajan (o suben) en ~1 s; las expresiones por dato no tienen transición propia
+    if (!tresD) {
+      cuandoListo(() => map.setPaintProperty('barrios-3d', 'fill-extrusion-height', altura3D(despues ? 1 : 0)))
+      return
+    }
+    let raf = 0
+    let inicio = -1
+    const desde = despues ? 0 : 1
+    const animar = (t: number) => {
+      if (inicio < 0) inicio = t
+      const k = Math.min(1, (t - inicio) / 1100)
+      const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2
+      if (listo.current) map.setPaintProperty('barrios-3d', 'fill-extrusion-height', altura3D(desde + (1 - 2 * desde) * e))
+      if (k < 1) raf = requestAnimationFrame(animar)
+    }
+    raf = requestAnimationFrame(animar)
+    return () => cancelAnimationFrame(raf)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [despues])
+
+  // Colorear por riesgo, amenaza o medida
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map) return
+    cuandoListo(() => pintarVista(map, vista, tresDRef.current))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vista])
+
+  // Vista 3D: inclina la cámara y levanta las columnas; los puntos se ocultan para que se lean las columnas
+  const tresDInicial = useRef(true)
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map) return
+    const primera = tresDInicial.current
+    tresDInicial.current = false
+    if (primera && !tresD) return
+    cuandoListo(() => {
+      const vis = tresD ? 'none' : 'visible'
+      for (const id of ['sin-amenaza', 'zona-halo', 'glow-antes', 'glow-despues', 'riesgo-antes', 'riesgo-despues', 'bajaron', 'inmueble-sel', 'riesgo-glifo', 'barrios-fill'])
+        if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis)
+      map.setLayoutProperty('barrios-3d', 'visibility', tresD ? 'visible' : 'none')
+      map.setPaintProperty('barrios-3d', 'fill-extrusion-height', altura3D(datosRef.current.despues ? 1 : 0))
+      pintarVista(map, vistaRef.current, tresD)
+      // Encuadra la ciudad entera inclinada (o vuelve a la vista plana)
+      const b = nucleo(datosRef.current.inmuebles)
+      if (b.isEmpty()) map.easeTo({ pitch: tresD ? 55 : 0, bearing: tresD ? -20 : 0, duration: 1000 })
+      else if (tresD) {
+        // Con la cámara inclinada el encuadre plano queda lejos: se acerca medio nivel
+        const cam = map.cameraForBounds(b, { bearing: -20, padding: { top: 90, bottom: 10, left: 10, right: 10 } })
+        map.easeTo({ ...cam, zoom: (cam?.zoom ?? map.getZoom()) + 0.5, pitch: 55, bearing: -20, duration: 1300 })
+      }
+      else map.fitBounds(b, { pitch: 0, bearing: 0, padding: { top: 70, bottom: 70, left: 20, right: 20 }, duration: 900 })
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tresD])
 
   // Selección de zona e inmueble
   useEffect(() => {

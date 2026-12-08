@@ -33,6 +33,7 @@ export const GLIFOS = {
   campana: { trazos: ['M6 16.4V11a6 6 0 0 1 12 0v5.4l1.6 1.8H4.4Z', 'M10 21h4'] },
   pin: { trazos: ['M12 21c-4-4.6-6.5-8-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 13 16 16.4 12 21Z'], rellenos: ['M12 7.6a2.3 2.3 0 1 1-.01 0Z'] },
   check: { trazos: ['M5 12.5l4.4 4.4L19 7.4'] },
+  edificios: { trazos: ['M3 21h18', 'M5 21V10l5-3v14', 'M10 21V4l9 4v13', 'M13 10h3', 'M13 14h3', 'M13 18h3'] },
 } satisfies Record<string, Glifo>
 
 export type NombreGlifo = keyof typeof GLIFOS

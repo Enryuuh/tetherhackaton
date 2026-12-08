@@ -5,7 +5,7 @@ import { cargarArchivo, cargarDatos } from './data/adapter'
 import { evaluar, type ResultadoPlan, type Zona } from './model/prioritize'
 import { PESOS_DEFAULT } from './model/risk'
 import { COSTO_UNITARIO, REDUCCION_AMENAZA_MITIGAR, REDUCCION_REUBICAR, REDUCCION_VS_COMUNICAR } from './model/measures'
-import MapView from './components/Map'
+import MapView, { type VistaMapa } from './components/Map'
 import KeyAnswers from './components/KeyAnswers'
 import ZonePanel from './components/ZonePanel'
 import ClimaPanel, { peorAguacero, resolverClima, type ModoClima } from './components/ClimaPanel'
@@ -54,6 +54,9 @@ export default function App() {
   const [verAlertas, setVerAlertas] = useState(false)
   // En el celular la leyenda arranca plegada para dejar ver el mapa
   const [movil] = useState(() => window.matchMedia('(max-width: 900px)').matches)
+  // Cómo se ve el mapa: color de los puntos y vista 3D por barrio
+  const [vista, setVista] = useState<VistaMapa>('riesgo')
+  const [tresD, setTresD] = useState(false)
   const [modoReporte, setModoReporte] = useState(false)
   const [pendiente, setPendiente] = useState<{ lon: number; lat: number; barrio: string } | null>(null)
   const [tipoRep, setTipoRep] = useState<TipoReporte>('arroyo')
@@ -332,6 +335,8 @@ export default function App() {
             reportes={reportes}
             modoReporte={modoReporte}
             onReportar={marcarReporte}
+            vista={vista}
+            tresD={tresD}
           />
           <div className="acciones-mapa">
             <button className={`run ${despues ? 'on' : ''}`} onClick={() => setDespues((d) => !d)}>
@@ -344,6 +349,27 @@ export default function App() {
               <Icono n="pin" size={15} /> {modoReporte ? 'Toca el mapa…' : `Reportar${reportes.length ? ` (${reportes.length})` : ''}`}
             </button>
           </div>
+          {!verAlertas && (
+            <div className="vista-mapa" role="group" aria-label="Cómo ver el mapa">
+              <div className="seg-mapa">
+                <span className="muted">Colorear por</span>
+                {(
+                  [
+                    ['riesgo', 'Riesgo'],
+                    ['amenaza', 'Amenaza'],
+                    ['medida', 'Medida'],
+                  ] as const
+                ).map(([v, l]) => (
+                  <button key={v} className={vista === v ? 'on' : ''} onClick={() => setVista(v)} aria-pressed={vista === v} disabled={tresD}>
+                    {l}
+                  </button>
+                ))}
+              </div>
+              <button className={`btn-mapa btn-3d ${tresD ? 'activo' : ''}`} onClick={() => setTresD((t) => !t)} aria-pressed={tresD}>
+                <Icono n="edificios" size={15} /> {tresD ? 'Vista plana' : 'Vista 3D'}
+              </button>
+            </div>
+          )}
           {verAlertas && (
             <AlertasPanel
               alertas={alertas}
@@ -379,8 +405,8 @@ export default function App() {
               <span className="small muted">Demostración: se guarda solo en este navegador. No cambia el puntaje; marca la zona para inspección.</span>
             </div>
           )}
-          {/* Con el panel de zona o de alertas abierto, la leyenda se pliega para no taparlos */}
-          <details className={`leyenda card ${zona ? 'con-panel' : ''}`} open={!zona && !verAlertas && !movil}>
+          {/* Con el panel de zona o de alertas abierto, o en 3D, la leyenda se pliega para no tapar el mapa */}
+          <details className={`leyenda card ${zona ? 'con-panel' : ''}`} open={!zona && !verAlertas && !movil && !tresD}>
             <summary>
               <b>{despues ? 'Después del plan' : 'Situación actual'}</b>
               <span className="muted">Leyenda</span>
@@ -397,7 +423,7 @@ export default function App() {
                 {barrios && <span className="lv nodata">Sin datos</span>}
               </div>
               <div className="ley-grupo">
-                <span className="ley-t">Medida</span>
+                <span className="ley-t">{vista === 'medida' && !tresD ? 'Medida · color' : 'Medida'}</span>
                 {(Object.keys(MEDIDA_LABEL) as Medida[]).map((m) => (
                   <span key={m} className="ley-i">
                     <Insignia n={m} fondo={MEDIDA_COLOR[m]} size={18} />
@@ -406,7 +432,7 @@ export default function App() {
                 ))}
               </div>
               <div className="ley-grupo">
-                <span className="ley-t">Amenaza</span>
+                <span className="ley-t">{vista === 'amenaza' && !tresD ? 'Amenaza · color' : 'Amenaza'}</span>
                 {AMENAZAS.map((a) => (
                   <span key={a} className="ley-i">
                     <Icono n={a} size={15} color={COLOR_AMENAZA[a]} grosor={2.4} />
@@ -436,7 +462,9 @@ export default function App() {
                 </div>
               )}
               <span className="muted ley-nota">
-                {barrios ? 'Relleno: riesgo promedio del barrio · ' : ''}punto: {fuente === 'real' ? 'manzana' : 'inmueble'} (tamaño = personas) · resplandor rojo: crítico
+                {tresD
+                  ? 'Altura: personas-equivalentes en riesgo del barrio (Σ riesgo × personas) · color: riesgo promedio'
+                  : `${barrios ? 'Relleno: riesgo promedio del barrio · ' : ''}punto: ${fuente === 'real' ? 'manzana' : 'inmueble'} (tamaño = personas)${vista === 'riesgo' ? ' · resplandor rojo: crítico' : ` · color del punto: ${vista}`}`}
               </span>
             </div>
           </details>
