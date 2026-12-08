@@ -31,7 +31,7 @@ Registro de todo lo que Ronaldo agrega o cambia. Cada PR suma **una entrada arri
 - **Cómo probarlo:** `python scripts/build_data.py --validate` (OK: 7.812 inmuebles, 1.114.754 personas, 5,7 MB, 179 barrios); `node scripts/seed.mjs`; `npm test` y `npm run build`.
 - **README actualizado:** sección 3 (tabla de Datos y «Estado de los datos reales») y tareas de la sección 5.
 - **Pendiente / avisos:** la microzonificación sísmica de Barranquilla y el estudio geotécnico por lote **no** son datos abiertos (documentado en `FUENTES.md`). Riesgo/edificabilidad del POT (U-12/U-16) requieren cambios de esquema/UI de Luis.
-- **PR:** pendiente (al abrir el PR).
+- **PR:** rama subida a `origin/pulido/ronaldo` (commit `efe4897`). Abrir PR: https://github.com/Enryuuh/tetherhackaton/pull/new/pulido/ronaldo
 
 ## 2026-12-07 · Pipeline completo: manzanas DANE y barrios OSM (subido por Luis, por revisar)
 - **Qué:**
