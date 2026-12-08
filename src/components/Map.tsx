@@ -369,6 +369,38 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         paint: { 'line-color': '#fcc84a', 'line-width': 2.5 },
       })
 
+      // Arroyos y caños de OSM (vienen en las teselas de CARTO) por encima de los barrios:
+      // son el contexto de la amenaza de inundación, con su nombre al acercarse
+      const agua = map.getLayer('waterway')
+      if (agua && 'source' in agua) {
+        const fuenteAgua = { source: agua.source as string, 'source-layer': agua.sourceLayer ?? 'waterway' }
+        map.addLayer({
+          id: 'arroyos',
+          type: 'line',
+          ...fuenteAgua,
+          minzoom: 11,
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': '#38bdf8',
+            'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1, 14, 2.4, 17, 5],
+            'line-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0.5, 14, 0.85],
+          },
+        })
+        map.addLayer({
+          id: 'arroyos-nombre',
+          type: 'symbol',
+          ...fuenteAgua,
+          minzoom: 13.5,
+          layout: {
+            'symbol-placement': 'line',
+            'text-field': ['get', 'name'],
+            'text-font': ['Open Sans Bold', 'Noto Sans Bold'],
+            'text-size': 11,
+            'text-letter-spacing': 0.05,
+          },
+          paint: { 'text-color': '#7dd3fc', 'text-halo-color': '#08121f', 'text-halo-width': 1.6 },
+        })
+      }
       // Inmuebles sin amenaza: contexto tenue
       map.addLayer({
         id: 'sin-amenaza',
@@ -654,11 +686,20 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       map.setPaintProperty('barrios-alerta-fill', 'fill-color', ['case', esRoja, '#ef4444', '#fb923c'])
       map.setLayoutProperty('alerta-icono', 'icon-image', ['case', esRoja, 'alerta-roja', 'alerta-naranja'])
     })
-    // El contorno de los barrios en alerta late suavemente (salvo si el sistema pide menos movimiento)
+    // El contorno de los barrios en alerta late unos segundos para llamar la atención y luego queda fijo
+    // (no se anima si el sistema pide menos movimiento; así el mapa no se repinta todo el tiempo)
     if (!alerta.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const fijar = () => {
+      if (!listo.current) return
+      map.setPaintProperty('barrios-alerta', 'line-opacity', 0.9)
+      map.setPaintProperty('barrios-alerta-fill', 'fill-opacity', 0.1)
+    }
     let raf = 0
     let ultimo = 0
+    let inicio = -1
     const latir = (t: number) => {
+      if (inicio < 0) inicio = t
+      if (t - inicio > 8000) return fijar()
       raf = requestAnimationFrame(latir)
       if (t - ultimo < 50 || !listo.current) return
       ultimo = t
@@ -667,7 +708,7 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       map.setPaintProperty('barrios-alerta-fill', 'fill-opacity', 0.05 + 0.1 * k)
     }
     raf = requestAnimationFrame(latir)
-    return () => cancelAnimationFrame(raf)
+    return () => (cancelAnimationFrame(raf), fijar())
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [alerta])
   useEffect(() => {

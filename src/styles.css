@@ -293,4 +293,4 @@ button:focus-visible, .ranking li:focus-visible, input:focus-visible, .btn:focus
 .ley-i { display: inline-flex; align-items: center; gap: 5px; }
 .ley-arroyo { display: inline-block; width: 16px; height: 3px; border-radius: 2px; background: #38bdf8; opacity: 0.75; }
 .lv.critico::before { box-shadow: 0 0 6px 2px rgba(239, 68, 68, 0.6); }
-@media (max-width: 900px) { .ley-t { min-width: 0; } .ley-nota { display: none; } }
+@media (max-width: 900px) { .ley-t { min-width: 0; } .ley-nota { display: none; } .leyenda { bottom: 40px; } }

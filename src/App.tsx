@@ -415,7 +415,7 @@ export default function App() {
                 ))}
                 <span className="ley-i">
                   <i className="ley-arroyo" />
-                  Arroyos y caños
+                  Arroyos y caños (OSM)
                 </span>
               </div>
               {(despues || enAlerta.length > 0 || reportes.length > 0) && (

@@ -30,6 +30,9 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
   - **Leyenda** agrupada (riesgo, medida, amenaza) con los mismos iconos; se pliega con el panel de zona o de alertas y arranca plegada en el celular.
   - Iconos también en los botones del mapa, en el ranking, en el panel de zona y en el formulario de reporte (reemplazan los emoji).
   - Arreglo: al desmontar el mapa se vacía la cola de cambios pendientes, que antes podía aplicarse sobre un mapa ya eliminado.
+  - **Arroyos:** capa propia sobre los barrios con los arroyos y caños de OSM (Lipaya, La Esmeralda, Rosales, Manga-Olivos, Caño Soledad…) y su nombre desde zoom 13,5. Los arroyos chicos solo aparecen al acercarse.
+  - El latido de las alertas dura 8 s y luego queda fijo, para no repintar el mapa durante toda la demo.
+  - En el celular la leyenda sube para no quedar debajo de la atribución de OSM/CARTO.
 - **Por qué:** pedido de Luis: que el mapa se vea bonito y con iconos relevantes para la demo.
 - **Archivos:** `src/components/iconos.tsx`, `src/components/Map.tsx`, `src/components/ZonePanel.tsx`, `src/App.tsx`, `src/styles.css`
 - **Cómo probarlo:**
@@ -38,7 +41,7 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
   3. Pulsa «Ejecutar plan» y mira cómo se apaga el resplandor.
   4. En «Alertas», pulsa «Simular el peor aguacero» y revisa los triángulos.
   5. Pulsa «Reportar» y mira el pin.
-  6. Verificado en 1280×720 y en celular (375 px).
+  6. Verificado en 1280×720 y en celular (375 px): ranking → zona → clic en manzana → «Ejecutar plan», tooltips y resaltado de barrio.
 - **README actualizado:** sección 01 (Mapa interactivo), árbol de archivos y casillas de diseño del mapa.
 - **PR:** pendiente.
 
