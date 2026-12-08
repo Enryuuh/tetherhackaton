@@ -175,6 +175,10 @@ src/
   App.tsx               Estado, controles, ranking, exportación
 docs/
   bitacora/             Registro de cambios por rol (uno por integrante)
+  investigacion/        Costos, efectividad de las medidas, caso de uso y respaldo de la demo
+  arquitectura-demo.md  Propuesta de arquitectura y flujo para la presentación
+  motor-decisiones.md   Explicación técnica del modelo y sus límites
+bot/                    Diseño y contratos del servicio de alertas (sin código ejecutable)
 AGENTS.md               Reglas de trabajo para agentes de IA (CLAUDE.md lo importa)
 scripts/
   seed.mjs              Generador de datos semilla
@@ -322,6 +326,7 @@ git push origin pulido/<tu-nombre>
 - [ ] Ensayar la demo con el equipo y subir el proyecto a DoraHacks antes de las 3:00 p. m. del 10 de diciembre.
 
 #### Pimienta · Investigación de referencias y plan de respaldo
+- [x] Documentar la arquitectura propuesta para la demo, el motor de decisiones y el plano del bot en `docs/arquitectura-demo.md`, `docs/motor-decisiones.md` y `bot/`. El desarrollo del bot sigue sin asignar.
 - [ ] **Costos reales** para reemplazar los referenciales de `src/model/measures.ts`: canalización de arroyos (por km o por obra: calle 85, Hospital, calles 75–76), muros de contención en ladera, subsidio de reubicación/VIS, campañas de alerta temprana. Con fuente y fecha → `docs/investigacion/costos.md`. Entregar a Luis.
 - [ ] **Efectividad de las medidas**: evidencia de cuánto reduce el riesgo cada una (canalización vs. inundación, obras en ladera, sistemas de alerta temprana). Sirve para defender los % del modelo → `docs/investigacion/efectividad.md`.
 - [ ] **Capas de referencia oficiales**: lista de arroyos y puntos críticos de la Alcaldía, barrios priorizados del Plan de Laderas, límites de localidades. Si se consiguen como GeoJSON → `public/data/referencia/`. Entregar a Ronaldo.

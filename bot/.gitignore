@@ -1,0 +1,13 @@
+# Credenciales: nunca se versionan
+.env
+.env.local
+.env.*.local
+
+# Estado del bot
+historial.json
+suscripciones.json
+
+# Modelo compilado por tsconfig.bot.json
+dist/
+
+node_modules/
