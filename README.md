@@ -65,13 +65,13 @@ Con los datos de demostración y $20 mil millones, **32 de 49 inmuebles crítico
 - **Sirve para decidir, no solo para mostrar.** Moviendo el presupuesto o el peso entre lo físico y lo social, el plan se recalcula al instante. El jurado o la Alcaldía pueden probar sus propios criterios.
 - **Transparente.** Pesos, efectos y costos son supuestos visibles en la app y documentados. Nada es una caja negra.
 - **Funciona con cualquier dato.** Acepta GeoJSON o CSV con columnas distintas, así que se pueden cargar datos oficiales sin tocar código.
-- **Datos abiertos reales.** El script cruza el censo del DANE 2018 por manzana (ya descargado: 8.984 manzanas), edificios de OpenStreetMap, elevación del terreno, focos de calor de la NASA y cobertura vegetal.
+- **Datos abiertos reales.** El script cruza el censo del DANE 2018 por manzana (7.812 manzanas habitadas), edificios de OpenStreetMap, las **amenazas oficiales del POT** (inundación U-11 y remoción en masa U-10), elevación del terreno, focos de calor de la NASA y cobertura vegetal.
 - **Rápido y sin dependencias:** web estática, sin servidor, publicable en Vercel con un link.
 
 ### Estado actual
 - ✅ App completa y funcionando: modelo, mapa, plan, antes/después, exportar en CSV. Tiene 15 tests que pasan.
 - ✅ Repositorio con README completo y reglas para agentes. Cada integrante tiene su rama y su bitácora: Luis, Ronaldo, Maxy, Steven y Pimienta.
-- 🔄 Datos reales: el script de Ronaldo está en curso. Hoy la app usa **datos de demostración**, sintéticos pero ubicados según la geografía real, y la app lo indica.
+- ✅ Datos reales generados: 7.812 manzanas con **amenazas oficiales del POT** (U-10/U-11), barrios U-17 y censo DANE. La app carga `public/data/real/inmuebles.geojson`; la semilla queda de respaldo.
 - ⏳ Pendiente: calibrar los costos con referencias reales, verificar las cifras del pitch, publicar en Vercel y ensayar la demo antes del congelamiento del 10 de diciembre a la 1:00 p. m.
 
 > El detalle técnico de cada parte está en las secciones siguientes.
@@ -146,14 +146,27 @@ Se puede exportar el plan completo en CSV.
 
 | Capa | Fuente | Estado |
 |---|---|---|
-| Inmuebles | Manzanas censales DANE (MGN 2018 + CNPV 2018), con pisos y tipologías de los edificios OSM | ✅ Generado: 7.812 manzanas en `public/data/real/inmuebles.geojson` (por revisar) |
-| Hogares y vulnerabilidad social | DANE CNPV 2018 por manzana (MGN) + IPM por manzana | ✅ Generado (por revisar) |
-| Inundación | Drenajes de OSM + Copernicus DEM GLO-30 (distancia, altura sobre el drenaje, cota) | ✅ Indicativa; subestima arroyos urbanos no mapeados (por revisar) |
-| Deslizamiento | Pendiente del Copernicus DEM GLO-30 | ✅ Indicativa, solo pendiente (por revisar) |
-| Incendio | Focos de calor NASA FIRMS + cobertura vegetal (ESA WorldCover) | ✅ Generado (por revisar) |
-| **Semilla de demostración** | `scripts/seed.mjs`: 2.780 inmuebles sintéticos en 30 barrios, distribuidos según la geografía documentada | ✅ Listo |
+| Inmuebles | Manzanas censales DANE (MGN 2018 + CNPV 2018), con pisos y tipologías de los edificios OSM | ✅ Generado: 7.812 manzanas en `public/data/real/inmuebles.geojson` (5,7 MB) |
+| Hogares y vulnerabilidad social | DANE CNPV 2018 por manzana (MGN) + IPM por manzana | ✅ Generado |
+| Inundación | **Mapa oficial de amenaza del POT** (U-11, Decreto 0893/2024) vía `miciudad` | ✅ Oficial (localizada en corredores de arroyo) |
+| Deslizamiento | **Mapa oficial de remoción en masa del POT** (U-10); pendiente del DEM como respaldo | ✅ Oficial |
+| Incendio | Focos de calor NASA FIRMS + cobertura vegetal (ESA WorldCover), atenuado | ✅ Indicativa |
+| Barrios y localidades | **POT** (U-17, 179 barrios); localidad DANE `NMB_LC_CM` | ✅ Oficial |
+| **Semilla de demostración** | `scripts/seed.mjs`: 2.780 inmuebles sintéticos en 30 barrios (25 con coordenadas reales del POT) | ✅ Listo |
 
 La app carga `public/data/real/inmuebles.geojson` si existe y, si no, la semilla. El encabezado indica qué fuente se está usando.
+
+### Estado de los datos reales (actualizado)
+
+`scripts/build_data.py` corre de punta a punta y genera `public/data/real/inmuebles.geojson` (**7.812 manzanas habitadas, 1.114.754 personas, 5,7 MB**, bajo el límite de 15 MB) y `public/data/real/barrios.geojson` (**179 barrios oficiales del POT**). Se validó contra `src/data/schema.ts` con `python scripts/build_data.py --validate`; el detalle de fuentes, mapeos y licencias está en [`public/data/real/FUENTES.md`](public/data/real/FUENTES.md).
+
+- **Amenazas oficiales del Distrito (POT, Decreto 0893 de 2024).** Inundación (U-11) y remoción en masa (U-10) se toman del servicio `riesgos/amenazas` (`miciudad`), que es la autoridad: una manzana fuera de zona oficial queda con amenaza 0 y **no** se rellena con el proxy raster (que sobre-clasificaba). Inundación por intersección de polígonos (los corredores de arroyo son estrechos); deslizamiento por centroide.
+- **Incendio** sigue saliendo del raster FIRMS + WorldCover, **atenuado**: solo cuenta con señal ≥ 0,25.
+- **Barrios** desde el POT (capa 91, U-17); **localidad** desde el DANE (`NMB_LC_CM`). Respaldo: OSM.
+- **Semilla** (`scripts/seed.mjs`) usa el centroide real de **25 de 30 barrios**, leído de `barrios.geojson`.
+- **Distribución de amenaza (manzanas):** ninguna 82,5 % · incendio 9,3 % · deslizamiento 6,3 % · inundación 1,9 %.
+- **No disponibles como dato abierto:** microzonificación sísmica de Barranquilla y estudio geotécnico por lote. Se documentan como límite; no se ingieren.
+- Verificado con `npm test` (15/15) y `npm run build`.
 
 **Funciona con cualquier dataset.** [`src/data/adapter.ts`](src/data/adapter.ts) normaliza GeoJSON o CSV con nombres de columna distintos, por ejemplo `NOMBRE_BARRIO`, `NIVEL_AMENAZA = "Alta"` o `AMENAZA = "Remoción en masa"`. Desde la UI se puede cargar un archivo nuevo con «⬆ Cargar datos».
 
@@ -298,11 +311,11 @@ git push origin pulido/<tu-nombre>
 - [ ] Leyenda clara y, si da tiempo, una capa opcional por tipo de amenaza.
 
 #### Ronaldo · Datos reales
-- [ ] Revisar el pipeline `scripts/build_data.py` (lo arrancamos con IA): correrlo, entender cada paso y corregir lo que falle.
-- [ ] Verificar que `public/data/real/inmuebles.geojson` cumpla el esquema de `src/data/schema.ts` y pese menos de 15 MB.
-- [ ] Revisar la calidad: barrios bien asignados, amenazas donde corresponde (arroyos del sur, ladera suroccidental, ribera), sin valores vacíos raros.
-- [ ] Mejorar `scripts/seed.mjs` con coordenadas reales de barrios, por si los datos reales no alcanzan.
-- [ ] Documentar fuentes, licencias y supuestos en `public/data/real/FUENTES.md`.
+- [x] Revisar el pipeline `scripts/build_data.py` (lo arrancamos con IA): correrlo, entender cada paso y corregir lo que falle.
+- [x] Verificar que `public/data/real/inmuebles.geojson` cumpla el esquema de `src/data/schema.ts` y pese menos de 15 MB.
+- [x] Revisar la calidad: barrios bien asignados, amenazas donde corresponde (arroyos del sur, ladera suroccidental, ribera), sin valores vacíos raros.
+- [x] Mejorar `scripts/seed.mjs` con coordenadas reales de barrios, por si los datos reales no alcanzan.
+- [x] Documentar fuentes, licencias y supuestos en `public/data/real/FUENTES.md`.
 
 #### Maxy · Funcionalidad del frontend, rendimiento y deploy
 - [ ] **Deploy en Vercel** conectado a `main` (cada merge se publica solo) y link probado desde otro computador.
