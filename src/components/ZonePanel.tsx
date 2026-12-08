@@ -92,7 +92,7 @@ export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmueble
         ×
       </button>
       <div className="eyebrow">
-        Prioridad #{z.orden} · {z.localidad}
+        Prioridad {z.orden}, localidad {z.localidad}
       </div>
       <h2>{z.barrio}</h2>
       <div className="row gap">

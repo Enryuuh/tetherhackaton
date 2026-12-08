@@ -158,10 +158,10 @@ export default function App() {
     fuente === 'cargando'
       ? 'Cargando datos…'
       : fuente === 'real'
-        ? `Datos reales · ${data.length.toLocaleString('es-CO')} manzanas censales (DANE CNPV 2018) · ${r.zonas.length} barrios`
+        ? `Datos reales: ${data.length.toLocaleString('es-CO')} manzanas del censo DANE 2018 en ${r.zonas.length} barrios`
         : fuente === 'archivo'
-          ? `Archivo ${archivo} · ${data.length.toLocaleString('es-CO')} inmuebles`
-          : `Datos semilla sintéticos (demostración) · ${data.length.toLocaleString('es-CO')} inmuebles`
+          ? `Archivo ${archivo}: ${data.length.toLocaleString('es-CO')} inmuebles`
+          : `Datos semilla sintéticos de demostración: ${data.length.toLocaleString('es-CO')} inmuebles`
 
   return (
     <div className="app">
@@ -174,14 +174,9 @@ export default function App() {
             <path d="M24 6c2.6 3.4 4 5.6 4 7.4a4 4 0 0 1-8 0c0-1.8 1.4-4 4-7.4z" className="gota" />
           </svg>
           <div>
-            <div className="brand">
-              Tether <span>Caribe</span> Hack · Reto de riesgo urbano
-            </div>
-            <h1>
-              Barranquilla <span>Previene</span>
-            </h1>
+            <h1>Barranquilla Previene</h1>
+            <div className="brand">Plan de prevención por zona para el reto Tether Caribe Hack</div>
           </div>
-          <span className="lema">Plan de prevención por zona: inundación, deslizamiento e incendio</span>
         </div>
         <div className="fuente">
           <span className={`dot ${fuente === 'semilla' ? 'aviso' : ''}`} /> {textoFuente}
@@ -195,14 +190,14 @@ export default function App() {
         <aside className="side card">
           <section className="paso">
             <h3>
-              <span className="n">01</span> ¿Qué temporada?
+              <span className="n">1</span> ¿Qué temporada?
             </h3>
             <ClimaPanel d={climaD} clim={clim} modo={modoClima} onModo={setModoClima} resultado={climaRes} />
           </section>
 
           <section className="paso">
             <h3>
-              <span className="n">02</span> ¿Qué amenaza?
+              <span className="n">2</span> ¿Qué amenaza?
             </h3>
             <div className="seg cuatro" role="group" aria-label="Amenaza">
               {(['todas', ...AMENAZAS] as FiltroAmenaza[]).map((a) => (
@@ -219,7 +214,7 @@ export default function App() {
 
           <section className="paso">
             <h3>
-              <span className="n">03</span> ¿Cuánto presupuesto hay?
+              <span className="n">3</span> ¿Cuánto presupuesto hay?
             </h3>
             <div className="pres">
               <b>{fmtCOP(presupuesto)}</b>
@@ -247,9 +242,7 @@ export default function App() {
 
           <section className="paso grow">
             <div className="row between">
-              <h3>
-                <span className="n">04</span> Orden de intervención
-              </h3>
+              <h3>Orden de intervención</h3>
               <button className="btn" onClick={() => exportarCSV(r)} title="Descargar el plan completo">
                 ⬇ CSV
               </button>
@@ -434,7 +427,7 @@ export default function App() {
                 {barrios && <span className="lv nodata">Sin datos</span>}
               </div>
               <div className="ley-grupo">
-                <span className="ley-t">{vista === 'medida' && !tresD ? 'Medida · color' : 'Medida'}</span>
+                <span className="ley-t">{vista === 'medida' && !tresD ? 'Medida (da el color)' : 'Medida'}</span>
                 {(Object.keys(MEDIDA_LABEL) as Medida[]).map((m) => (
                   <span key={m} className="ley-i">
                     <Insignia n={m} fondo={MEDIDA_COLOR[m]} size={18} />
@@ -443,7 +436,7 @@ export default function App() {
                 ))}
               </div>
               <div className="ley-grupo">
-                <span className="ley-t">{vista === 'amenaza' && !tresD ? 'Amenaza · color' : 'Amenaza'}</span>
+                <span className="ley-t">{vista === 'amenaza' && !tresD ? 'Amenaza (da el color)' : 'Amenaza'}</span>
                 {AMENAZAS.map((a) => (
                   <span key={a} className="ley-i">
                     <Icono n={a} size={15} color={COLOR_AMENAZA[a]} grosor={2.4} />

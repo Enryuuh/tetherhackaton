@@ -60,7 +60,7 @@ export default function KeyAnswers({ r, despues, unidad = 'inmuebles', onZona }:
   return (
     <div className="answers">
       <section className="card q">
-        <div className="eyebrow"><span className="qn">P1</span> ¿Qué zonas atiendo primero, con qué medida y por qué?</div>
+        <div className="eyebrow"><span className="qn">1</span> ¿Qué zonas atiendo primero, con qué medida y por qué?</div>
         {top.length === 0 ? (
           <p className="muted">Aumenta el presupuesto para incluir zonas en el plan.</p>
         ) : (
@@ -84,8 +84,12 @@ export default function KeyAnswers({ r, despues, unidad = 'inmuebles', onZona }:
         )}
       </section>
       <section className="card q">
-        <div className="eyebrow"><span className="qn">P2</span> ¿Cuántos inmuebles críticos bajarían de nivel?</div>
+        <div className="eyebrow"><span className="qn">2</span> ¿Cuántos inmuebles críticos bajarían de nivel?</div>
         <div className="big-row">
+          {/* Regla de nivel (como las de los arroyos): el agua marca las críticas que quedan y baja con el plan */}
+          <div className="regla" role="img" aria-label={`Quedan ${Math.round(t.criticosAntes - bajan)} de ${t.criticosAntes} críticas`}>
+            <div className="regla-agua" style={{ height: `${t.criticosAntes ? ((t.criticosAntes - bajan) / t.criticosAntes) * 100 : 0}%` }} />
+          </div>
           <div className="big">
             <span className={`num ${!despues && Math.round(bajan) === 0 ? 'pendiente' : ''}`}>{!despues && Math.round(bajan) === 0 ? '¿?' : Math.round(bajan)}</span>
             <span className="de">

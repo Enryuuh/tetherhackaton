@@ -139,7 +139,7 @@ Una SPA con tres piezas:
 - Al pasar el mouse sobre un barrio o un punto se ve su resumen. Al hacer clic se abre su explicación.
 - El botón **«Ejecutar plan»** está sobre el mapa para que siempre quede a la vista. Antes de pulsarlo, la Pregunta 2 muestra «¿?» en lugar de un 0.
 
-**Identidad visual** (atlas de protección civil): titulares en Archivo condensada, cifras en IBM Plex Mono (Google Fonts, con respaldo del sistema si no hay internet), reglas finas en lugar de cajas, curvas de nivel tenues de fondo y marcas de registro cartográfico en las esquinas del mapa, sobre los colores del hackathon (navy, verde, amarillo). En el celular el mapa va primero, luego las dos preguntas y después el panel.
+**Identidad visual:** una sola familia tipográfica, Archivo (Google Fonts; sin internet se usa la del sistema). Va condensada y pesada en titulares y cifras, de ancho normal en el texto, siempre en minúscula de oración. Usa los colores del hackathon (navy, verde, amarillo) y curvas de nivel tenues de fondo. La pieza distintiva es una **regla de nivel** junto a la Pregunta 2, como las que miden los arroyos: el agua marca las manzanas críticas que quedan y baja al ejecutar el plan. En el celular el mapa va primero, luego las dos preguntas y después el panel.
 
 **Panel lateral en tres pasos**, con preguntas simples:
 1. **¿Qué temporada?** Año normal / Lluvias / Sequía, o un mes o una fecha real.
@@ -371,7 +371,7 @@ git push origin pulido/<tu-nombre>
 - [ ] Probar el deploy de Vercel en otro computador y en celular el 10 de diciembre en la mañana.
 
 **Diseño visual y UX** (`src/components/*`, `src/styles.css`)
-- [x] Sistema visual: paleta, tipografía, espaciados y jerarquía coherentes con la marca del hackathon (navy, verde, amarillo). *(Identidad «atlas de protección civil»: Archivo condensada + IBM Plex Mono, reglas finas, curvas de nivel.)*
+- [x] Sistema visual: paleta, tipografía, espaciados y jerarquía coherentes con la marca del hackathon (navy, verde, amarillo). *(Archivo como única familia, minúscula de oración, regla de nivel en la Pregunta 2.)*
 - [x] Tarjetas de las dos preguntas: que se lean en 3 segundos desde el fondo de la sala.
 - [ ] Ranking, panel de zona y controles (presupuesto, pesos, amenazas): claridad, estados hover y selección, microinteracciones.
 - [x] Flujo de la demo: que el recorrido «ver ranking → elegir zona → clic en inmueble → Ejecutar plan» sea obvio sin explicarlo.

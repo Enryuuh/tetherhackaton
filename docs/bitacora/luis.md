@@ -19,6 +19,25 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-08 · Segunda pasada de diseño con la skill frontend-design: regla de nivel y menos «cara de IA»
+- **Qué:**
+  - Se revisó el rediseño anterior con la skill oficial `frontend-design` de Anthropic y se quitó lo que ella marca como señal de diseño generado:
+    - Mayúsculas en titulares y etiquetas.
+    - El color de acento en una sola palabra del título.
+    - La fuente monoespaciada en etiquetas pequeñas.
+    - Los textos unidos con «·».
+    - La numeración «04» en algo que no es un paso.
+    - Las marcas de esquina del mapa.
+  - Queda una sola familia, Archivo: condensada para titulares y cifras, normal para el texto.
+  - Pieza distintiva: una **regla de nivel** junto a la Pregunta 2, como las reglas de los arroyos. El agua marca las manzanas críticas que quedan y baja al ejecutar el plan.
+  - Títulos de las preguntas más grandes en el proyector. Cabecera: «Barranquilla Previene», con el reto como subtítulo.
+- **Por qué:** pedido de Luis de que la interfaz tenga identidad propia y no parezca hecha con IA.
+- **Archivos:** `src/styles.css`, `src/components/KeyAnswers.tsx`, `src/components/ZonePanel.tsx`, `src/App.tsx` (solo textos de cabecera, fuente de datos, numeración y leyenda), `index.html`, `README.md`.
+- **Cómo probarlo:** `npm run dev` → «Ejecutar plan»: la regla de la Pregunta 2 baja de lleno a ~79 %. Probar en 1280×720 y 375 px. `npm test` (38/38) y `npm run build`.
+- **README actualizado:** «Identidad visual» en la sección 01 y nota en la tarea «Sistema visual».
+- **Pendiente / avisos:** Maxy, en `App.tsx` solo cambiaron textos visibles; no se tocó ninguna lógica.
+- **PR:** pendiente.
+
 ## 2026-12-07 · Rediseño de la interfaz («atlas de protección civil») y resultado del plan visible en el mapa
 - **Qué:**
   - **Mapa:**
