@@ -128,11 +128,11 @@ export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmueble
       )}
       <div className="grid3">
         <div>
-          <b>{z.expuestos}</b>
+          <b>{z.expuestos.toLocaleString('es-CO')}</b>
           <span>{unidad === 'manzanas' ? 'manzanas expuestas' : 'inmuebles expuestos'}</span>
         </div>
         <div>
-          <b>{z.personasExpuestas}</b>
+          <b>{z.personasExpuestas.toLocaleString('es-CO')}</b>
           <span>personas expuestas</span>
         </div>
         <div>
@@ -144,12 +144,12 @@ export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmueble
           <span>costo estimado</span>
         </div>
         <div>
-          <b>{z.reubicados}</b>
+          <b>{z.reubicados.toLocaleString('es-CO')}</b>
           <span>hogares a reubicar</span>
         </div>
         <div>
-          <b>{fmt1(z.eficiencia)}</b>
-          <span>pers.-riesgo menos / $1.000 M</span>
+          <b>{Math.round(z.eficiencia).toLocaleString('es-CO')}</b>
+          <span>personas menos en riesgo por cada $1.000 M</span>
         </div>
       </div>
       <div className="small muted">

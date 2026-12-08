@@ -131,11 +131,15 @@ Una SPA con tres piezas:
 - **Alertas y reportes:** los barrios en alerta llevan un triángulo rojo o naranja y un contorno que late unos segundos y luego queda fijo (sin animación si el sistema pide menos movimiento). Los reportes ciudadanos son pines violetas con el icono del tipo de reporte.
 - **Mapa base** en los colores del hackathon: fondo navy, agua azul y **arroyos y caños de OSM resaltados** sobre los barrios, con su nombre al acercarse (los arroyos chicos solo aparecen de cerca). Son el contexto de la amenaza de inundación.
 - **Leyenda** con los mismos iconos del mapa (riesgo, medida, amenaza, alertas, reportes). Se pliega sola cuando se abre el panel de zona o el de alertas, y en el celular arranca plegada.
-- **Vista 3D:** cada barrio se levanta según sus personas-equivalentes en riesgo (Σ riesgo/100 × personas, el criterio de prioridad), coloreado por su riesgo promedio. Al ejecutar el plan, las columnas bajan en ~1 s.
+- **Vista 3D:** cada barrio se levanta según sus personas-equivalentes en riesgo (Σ riesgo/100 × personas, el criterio de prioridad), coloreado por su riesgo promedio. Al ejecutar el plan, las columnas bajan en ~1 s y la cámara se acerca a las zonas atendidas.
+- **Resultado del plan en el mapa:** al ejecutarlo, las zonas del plan se encienden con un contorno verde y su rótulo suma «−X % en riesgo» (cuánto bajan sus personas-equivalentes en riesgo).
+- **Zona seleccionada:** el mapa encuadra el barrio completo en el espacio libre a la izquierda del panel de zona, para que el panel no lo tape.
 - **«Colorear por»:** las manzanas se colorean por riesgo (por defecto), por tipo de amenaza o por la medida que les toca. El mapa tiene escala métrica y brújula.
 - Los iconos son propios (`src/components/iconos.tsx`), sin librerías: la misma definición se usa en el mapa, la leyenda, el ranking y el panel de zona.
 - Al pasar el mouse sobre un barrio o un punto se ve su resumen. Al hacer clic se abre su explicación.
-- El botón **«Ejecutar plan»** está sobre el mapa para que siempre quede a la vista.
+- El botón **«Ejecutar plan»** está sobre el mapa para que siempre quede a la vista. Antes de pulsarlo, la Pregunta 2 muestra «¿?» en lugar de un 0.
+
+**Identidad visual** (atlas de protección civil): titulares en Archivo condensada, cifras en IBM Plex Mono (Google Fonts, con respaldo del sistema si no hay internet), reglas finas en lugar de cajas, curvas de nivel tenues de fondo y marcas de registro cartográfico en las esquinas del mapa, sobre los colores del hackathon (navy, verde, amarillo). En el celular el mapa va primero, luego las dos preguntas y después el panel.
 
 **Panel lateral en tres pasos**, con preguntas simples:
 1. **¿Qué temporada?** Año normal / Lluvias / Sequía, o un mes o una fecha real.
@@ -367,7 +371,7 @@ git push origin pulido/<tu-nombre>
 - [ ] Probar el deploy de Vercel en otro computador y en celular el 10 de diciembre en la mañana.
 
 **Diseño visual y UX** (`src/components/*`, `src/styles.css`)
-- [ ] Sistema visual: paleta, tipografía, espaciados y jerarquía coherentes con la marca del hackathon (navy, verde, amarillo).
+- [x] Sistema visual: paleta, tipografía, espaciados y jerarquía coherentes con la marca del hackathon (navy, verde, amarillo). *(Identidad «atlas de protección civil»: Archivo condensada + IBM Plex Mono, reglas finas, curvas de nivel.)*
 - [x] Tarjetas de las dos preguntas: que se lean en 3 segundos desde el fondo de la sala.
 - [ ] Ranking, panel de zona y controles (presupuesto, pesos, amenazas): claridad, estados hover y selección, microinteracciones.
 - [x] Flujo de la demo: que el recorrido «ver ranking → elegir zona → clic en inmueble → Ejecutar plan» sea obvio sin explicarlo.
@@ -382,6 +386,7 @@ git push origin pulido/<tu-nombre>
 - [x] Tooltip al pasar el mouse sobre un inmueble (nivel y puntaje).
 - [x] Leyenda clara y, si da tiempo, una capa opcional por tipo de amenaza. *(Leyenda con iconos de medida y amenaza; cada zona y cada manzana muestran el icono de su amenaza.)*
 - [x] Iconos relevantes en el mapa: medida y amenaza por zona, alertas, reportes por tipo, arroyos resaltados.
+- [x] Que el efecto de «Ejecutar plan» se note: contorno verde en las zonas del plan, «−X % en riesgo» en su rótulo y cámara hacia ellas en 3D.
 
 **Clima real** (`src/model/clima.ts`, `src/components/ClimaPanel.tsx`)
 - [x] Cruzar la amenaza con NASA POWER por fecha: lluvia, calor, humedad y días secos.

@@ -19,6 +19,34 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-07 · Rediseño de la interfaz («atlas de protección civil») y resultado del plan visible en el mapa
+- **Qué:**
+  - **Mapa:**
+    - Al ejecutar el plan, las zonas atendidas se encienden con un contorno verde y su rótulo suma «−X % en riesgo».
+    - En 3D, la cámara se acerca a las zonas del plan mientras bajan sus columnas, y vuelve al núcleo al deshacerlo. El encuadre 3D deja aire arriba y abajo para los botones y los rótulos.
+    - Al elegir una zona, el mapa encuadra el polígono completo del barrio en el espacio libre a la izquierda del panel (en celular, sin ese margen).
+  - **Cifras:**
+    - El panel de zona usa separador de miles («28.210»).
+    - «pers.-riesgo menos / $1.000 M» ahora dice «personas menos en riesgo por cada $1.000 M».
+    - Antes de ejecutar el plan, la Pregunta 2 muestra «¿?» y «—» en lugar de «0» y «−0 %».
+  - **Identidad visual:**
+    - Tipografía: Archivo condensada para titulares, IBM Plex Mono para cifras. Antes se pedía DM Sans, que nunca se cargaba, y caía en Segoe UI.
+    - Se cambiaron las cajas redondeadas por reglas finas. Las preguntas pasan a ser una franja editorial con «P1»/«P2», y los pasos llevan numeración «01–04».
+    - Fondo tenue de curvas de nivel, marcas de registro cartográfico en las esquinas del mapa, logo propio y esquinas más rectas.
+  - **Celular:** el orden pasa a ser mapa → preguntas → panel; antes las preguntas quedaban a ~1.400 px antes del mapa.
+- **Por qué:** en la revisión con capturas, el efecto del plan casi no se notaba, el panel tapaba la zona elegida y la interfaz se veía genérica, «hecha con IA». También cierra la tarea «Sistema visual».
+- **Archivos:** `src/components/Map.tsx`, `src/components/KeyAnswers.tsx`, `src/components/ZonePanel.tsx`, `src/App.tsx` (solo estructura visual: cabecera y numeración de pasos), `src/styles.css`, `index.html`, `README.md`.
+- **Cómo probarlo:**
+  - `npm run dev`, ver ranking → zona: el barrio queda a la izquierda del panel.
+  - Pulsar «Vista 3D» y luego «Ejecutar plan»: la cámara va a las zonas del plan, que se encienden en verde con «−X % en riesgo».
+  - Probar en 1280×720 y 375 px.
+  - `npm test` (38/38) y `npm run build`.
+- **README actualizado:** sección 01 (vista 3D, resultado del plan, zona seleccionada, identidad visual) y tareas de diseño de Luis.
+- **Pendiente / avisos:**
+  - Maxy: en `App.tsx` solo cambió el marcado de la cabecera y los números de los pasos; no se tocó ninguna lógica.
+  - Las fuentes vienen de Google Fonts. Sin internet se usa la fuente del sistema, y el mapa base igual necesita conexión.
+- **PR:** pendiente.
+
 ## 2026-12-07 · Mapa: vista 3D por personas en riesgo y «Colorear por»
 - **Qué:**
   - **Vista 3D** (botón «Vista 3D» sobre el mapa):

@@ -60,7 +60,7 @@ export default function KeyAnswers({ r, despues, unidad = 'inmuebles', onZona }:
   return (
     <div className="answers">
       <section className="card q">
-        <div className="eyebrow">Pregunta 1 · ¿Qué zonas atiendo primero, con qué medida y por qué?</div>
+        <div className="eyebrow"><span className="qn">P1</span> ¿Qué zonas atiendo primero, con qué medida y por qué?</div>
         {top.length === 0 ? (
           <p className="muted">Aumenta el presupuesto para incluir zonas en el plan.</p>
         ) : (
@@ -84,10 +84,10 @@ export default function KeyAnswers({ r, despues, unidad = 'inmuebles', onZona }:
         )}
       </section>
       <section className="card q">
-        <div className="eyebrow">Pregunta 2 · ¿Cuántos inmuebles críticos bajarían de nivel?</div>
+        <div className="eyebrow"><span className="qn">P2</span> ¿Cuántos inmuebles críticos bajarían de nivel?</div>
         <div className="big-row">
           <div className="big">
-            <span className="num">{Math.round(bajan)}</span>
+            <span className={`num ${!despues && Math.round(bajan) === 0 ? 'pendiente' : ''}`}>{!despues && Math.round(bajan) === 0 ? '¿?' : Math.round(bajan)}</span>
             <span className="de">
               de {t.criticosAntes} {unidad === 'manzanas' ? 'manzanas críticas' : 'inmuebles críticos'}
               {unidad === 'manzanas' && (
@@ -106,7 +106,7 @@ export default function KeyAnswers({ r, despues, unidad = 'inmuebles', onZona }:
               <b>{fmtCOP(t.costoPlan)}</b> inversión estimada
             </div>
             <div>
-              <b>−{Math.round(red)}%</b> personas en riesgo
+              <b>{despues ? `−${Math.round(red)}%` : '—'}</b> personas en riesgo
             </div>
           </div>
         </div>

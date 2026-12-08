@@ -11,7 +11,7 @@ import {
   type MapMouseEvent,
 } from 'maplibre-gl'
 import type { ExpressionSpecification, FilterSpecification } from '@maplibre/maplibre-gl-style-spec'
-import type { FeatureCollection } from 'geojson'
+import type { FeatureCollection, Geometry } from 'geojson'
 import 'maplibre-gl/dist/maplibre-gl.css'
 // El worker de MapLibre 6 se resuelve con una URL relativa que el build de Vite no copia:
 // lo importamos como asset para que exista en dist/ (si no, el mapa no carga en Vercel).
@@ -119,6 +119,15 @@ const colorPunto = (vista: VistaMapa, estado: 'antes' | 'despues'): ExpressionSp
 /** Altura de la columna 3D: mezcla antes (t=0) y después (t=1) para animar «Ejecutar plan». */
 const altura3D = (t: number): ExpressionSpecification => ['+', ['*', 1 - t, ['get', 'hA']], ['*', t, ['get', 'hD']]]
 
+/** Rótulo de zona tras ejecutar el plan: nombre y, en verde, «−X % en riesgo». */
+const TEXTO_ZONA_PLAN: ExpressionSpecification = [
+  'format',
+  ['get', 'label'],
+  {},
+  ['case', ['>', ['get', 'baja'], 0], ['concat', '\n−', ['to-string', ['get', 'baja']], ' % en riesgo'], ''],
+  { 'text-color': '#5eead4', 'font-scale': 0.85 },
+]
+
 const EXPUESTO: FilterSpecification = ['==', ['get', 'expuesto'], 1]
 const BAJARON: FilterSpecification = ['all', EXPUESTO, ['==', ['get', 'antes'], 'critico'], ['!=', ['get', 'despues'], 'critico']]
 
@@ -154,12 +163,15 @@ function aGeoJSON(items: InmuebleEvaluado[]): FeatureCollection {
 }
 
 function etiquetas(zonas: Zona[], items: InmuebleEvaluado[]): FeatureCollection {
-  const acc = new Map<string, { lon: number; lat: number; n: number }>()
+  // pa, pd: personas-equivalentes en riesgo antes y después (para el rótulo «−X %» del plan)
+  const acc = new Map<string, { lon: number; lat: number; n: number; pa: number; pd: number }>()
   for (const e of items) {
-    const a = acc.get(e.inmueble.barrio) ?? { lon: 0, lat: 0, n: 0 }
+    const a = acc.get(e.inmueble.barrio) ?? { lon: 0, lat: 0, n: 0, pa: 0, pd: 0 }
     a.lon += e.inmueble.lon
     a.lat += e.inmueble.lat
     a.n++
+    a.pa += (e.riesgo.score / 100) * e.inmueble.personas
+    a.pd += (e.scoreDespues / 100) * e.inmueble.personas
     acc.set(e.inmueble.barrio, a)
   }
   return {
@@ -177,6 +189,7 @@ function etiquetas(zonas: Zona[], items: InmuebleEvaluado[]): FeatureCollection 
             orden: z.orden,
             enPlan: z.enPlan ? 1 : 0,
             icono: `zona-${z.medida}-${z.amenazaDominante}`,
+            baja: z.enPlan && a.pa > 0 ? Math.round((1 - a.pd / a.pa) * 100) : 0,
           },
         }
       }),
@@ -319,6 +332,30 @@ function nucleo(items: InmuebleEvaluado[]): LngLatBounds {
   return b
 }
 
+/** Cámara inclinada sobre una caja: deja aire arriba (botones) y abajo (rótulos y leyenda). */
+function encuadre3D(map: MLMap, b: LngLatBounds, duracion: number, acercar = 0.35) {
+  const alto = map.getContainer().clientHeight
+  const cam = map.cameraForBounds(b, { bearing: -20, padding: { top: Math.min(110, alto * 0.2), bottom: Math.min(90, alto * 0.16), left: 30, right: 30 } })
+  map.easeTo({ ...cam, zoom: (cam?.zoom ?? map.getZoom()) + acercar, pitch: 55, bearing: -20, duration: duracion })
+}
+
+/** Caja de las manzanas de los barrios indicados. */
+function cajaDe(items: InmuebleEvaluado[], cumple: (e: InmuebleEvaluado) => boolean): LngLatBounds {
+  const b = new LngLatBounds()
+  for (const e of items) if (cumple(e)) b.extend([e.inmueble.lon, e.inmueble.lat])
+  return b
+}
+
+/** Extiende una caja con las coordenadas de un polígono o multipolígono. */
+function extenderGeom(b: LngLatBounds, g: Geometry | null | undefined) {
+  if (!g) return
+  const pasar = (c: unknown): void => {
+    if (Array.isArray(c) && typeof c[0] === 'number') b.extend([c[0] as number, c[1] as number])
+    else if (Array.isArray(c)) c.forEach(pasar)
+  }
+  if ('coordinates' in g) pasar(g.coordinates)
+}
+
 /** Aplica la vista de color a los puntos (en riesgo, antes y después usan su propio nivel). */
 function pintarVista(map: MLMap, vista: VistaMapa, tresD = false) {
   map.setPaintProperty('riesgo-antes', 'circle-color', colorPunto(vista, 'antes'))
@@ -457,6 +494,24 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
           'fill-extrusion-opacity': 0.88,
           'fill-extrusion-vertical-gradient': true,
         },
+      })
+      // Zonas del plan: contorno verde que se enciende al ejecutar el plan (en plano y en 3D)
+      const ENPLAN: FilterSpecification = ['==', ['get', 'enPlan'], 1]
+      map.addLayer({
+        id: 'plan-brillo',
+        type: 'line',
+        source: 'barrios',
+        filter: ENPLAN,
+        layout: { 'line-join': 'round' },
+        paint: { 'line-color': '#2dd4a7', 'line-width': 9, 'line-blur': 6, 'line-opacity': 0, 'line-opacity-transition': { duration: 900 } },
+      })
+      map.addLayer({
+        id: 'plan-borde',
+        type: 'line',
+        source: 'barrios',
+        filter: ENPLAN,
+        layout: { 'line-join': 'round' },
+        paint: { 'line-color': '#5eead4', 'line-width': 2.2, 'line-opacity': 0, 'line-opacity-transition': { duration: 900 } },
       })
       // Arroyos y caños de OSM (vienen en las teselas de CARTO) por encima de los barrios:
       // son el contexto de la amenaza de inundación, con su nombre al acercarse
@@ -740,6 +795,10 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       map.setPaintProperty('bajaron', 'circle-stroke-opacity', despues ? 0.95 : 0)
       map.setPaintProperty('glow-antes', 'circle-opacity', despues ? 0 : 0.45)
       map.setPaintProperty('glow-despues', 'circle-opacity', despues ? 0.45 : 0)
+      map.setPaintProperty('plan-borde', 'line-opacity', despues ? 0.95 : 0)
+      map.setPaintProperty('plan-brillo', 'line-opacity', despues ? 0.55 : 0)
+      // Con el plan ejecutado, cada zona atendida muestra bajo su nombre cuánto baja su gente en riesgo
+      map.setLayoutProperty('zonas-label', 'text-field', despues ? TEXTO_ZONA_PLAN : ['get', 'label'])
       map.setPaintProperty('barrios-fill', 'fill-color', colorBarrio(despues ? 'nivelD' : 'nivelA'))
       map.setPaintProperty('barrios-3d', 'fill-extrusion-color', colorBarrio(despues ? 'nivelD' : 'nivelA'))
       if (vistaRef.current !== 'riesgo') pintarVista(map, vistaRef.current, tresDRef.current)
@@ -749,6 +808,12 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       cuandoListo(() => map.setPaintProperty('barrios-3d', 'fill-extrusion-height', altura3D(despues ? 1 : 0)))
       return
     }
+    // La cámara acompaña: se acerca a las zonas del plan mientras bajan sus columnas, y vuelve al núcleo
+    cuandoListo(() => {
+      const plan = cajaDe(inmuebles, (e) => e.enPlan)
+      if (despues && !plan.isEmpty()) encuadre3D(map, plan, 1600, 0.2)
+      else if (!despues) encuadre3D(map, nucleo(inmuebles), 1300)
+    })
     let raf = 0
     let inicio = -1
     const desde = despues ? 0 : 1
@@ -791,9 +856,10 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       const b = nucleo(datosRef.current.inmuebles)
       if (b.isEmpty()) map.easeTo({ pitch: tresD ? 55 : 0, bearing: tresD ? -20 : 0, duration: 1000 })
       else if (tresD) {
-        // Con la cámara inclinada el encuadre plano queda lejos: se acerca medio nivel
-        const cam = map.cameraForBounds(b, { bearing: -20, padding: { top: 90, bottom: 10, left: 10, right: 10 } })
-        map.easeTo({ ...cam, zoom: (cam?.zoom ?? map.getZoom()) + 0.5, pitch: 55, bearing: -20, duration: 1300 })
+        // Con el plan ejecutado se encuadran las zonas atendidas; si no, el núcleo de la ciudad
+        const plan = cajaDe(datosRef.current.inmuebles, (e) => e.enPlan)
+        if (datosRef.current.despues && !plan.isEmpty()) encuadre3D(map, plan, 1300, 0.2)
+        else encuadre3D(map, b, 1300)
       }
       else map.fitBounds(b, { pitch: 0, bearing: 0, padding: { top: 70, bottom: 70, left: 20, right: 20 }, duration: 900 })
     })
@@ -870,11 +936,17 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
   useEffect(() => {
     const map = mapRef.current
     if (!map || !zonaSel) return
-    const pts = inmuebles.filter((e) => e.inmueble.barrio === zonaSel)
-    if (!pts.length) return
-    const b = new LngLatBounds()
-    pts.forEach((e) => b.extend([e.inmueble.lon, e.inmueble.lat]))
-    map.fitBounds(b, { padding: { top: 80, bottom: 80, left: 80, right: 440 }, maxZoom: 15.5, duration: 900 })
+    const b = cajaDe(inmuebles, (e) => e.inmueble.barrio === zonaSel)
+    // Incluye el polígono del barrio: es más grande que la nube de manzanas
+    const poli = barrios?.features.find((f) => String(f.properties?.barrio ?? '') === zonaSel)
+    if (poli) extenderGeom(b, poli.geometry)
+    if (b.isEmpty()) return
+    // En pantalla ancha el panel de zona tapa la derecha: se encuadra en el espacio libre de la izquierda
+    const { clientWidth: ancho, clientHeight: alto } = map.getContainer()
+    const panel = ancho >= 760 ? Math.min(470, ancho * 0.48) : 30
+    const padding = { top: Math.min(110, alto * 0.2), bottom: Math.min(70, alto * 0.12), left: 40, right: panel }
+    if (tresDRef.current) map.fitBounds(b, { padding, maxZoom: 15, pitch: 55, bearing: -20, duration: 900 })
+    else map.fitBounds(b, { padding, maxZoom: 15.5, duration: 900 })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zonaSel])
 

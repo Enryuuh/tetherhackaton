@@ -166,13 +166,22 @@ export default function App() {
   return (
     <div className="app">
       <header className="top-bar">
-        <div>
-          <div className="brand">
-            TETHER <span>CARIBE</span> HACK · Barranquilla Previene
+        <div className="marca">
+          <svg className="marca-logo" viewBox="0 0 40 40" aria-hidden="true">
+            <rect x="1" y="1" width="38" height="38" rx="5" />
+            <path d="M6 27c5-6 9-12 14-12s7 4 14 2" />
+            <path d="M6 33c6-4 10-8 15-8s8 3 13 2" />
+            <path d="M24 6c2.6 3.4 4 5.6 4 7.4a4 4 0 0 1-8 0c0-1.8 1.4-4 4-7.4z" className="gota" />
+          </svg>
+          <div>
+            <div className="brand">
+              Tether <span>Caribe</span> Hack · Reto de riesgo urbano
+            </div>
+            <h1>
+              Barranquilla <span>Previene</span>
+            </h1>
           </div>
-          <h1>
-            Plan de prevención <span>por zona</span>
-          </h1>
+          <span className="lema">Plan de prevención por zona: inundación, deslizamiento e incendio</span>
         </div>
         <div className="fuente">
           <span className={`dot ${fuente === 'semilla' ? 'aviso' : ''}`} /> {textoFuente}
@@ -186,14 +195,14 @@ export default function App() {
         <aside className="side card">
           <section className="paso">
             <h3>
-              <span className="n">1</span> ¿Qué temporada?
+              <span className="n">01</span> ¿Qué temporada?
             </h3>
             <ClimaPanel d={climaD} clim={clim} modo={modoClima} onModo={setModoClima} resultado={climaRes} />
           </section>
 
           <section className="paso">
             <h3>
-              <span className="n">2</span> ¿Qué amenaza?
+              <span className="n">02</span> ¿Qué amenaza?
             </h3>
             <div className="seg cuatro" role="group" aria-label="Amenaza">
               {(['todas', ...AMENAZAS] as FiltroAmenaza[]).map((a) => (
@@ -210,7 +219,7 @@ export default function App() {
 
           <section className="paso">
             <h3>
-              <span className="n">3</span> ¿Cuánto presupuesto hay?
+              <span className="n">03</span> ¿Cuánto presupuesto hay?
             </h3>
             <div className="pres">
               <b>{fmtCOP(presupuesto)}</b>
@@ -238,7 +247,9 @@ export default function App() {
 
           <section className="paso grow">
             <div className="row between">
-              <h3>Orden de intervención</h3>
+              <h3>
+                <span className="n">04</span> Orden de intervención
+              </h3>
               <button className="btn" onClick={() => exportarCSV(r)} title="Descargar el plan completo">
                 ⬇ CSV
               </button>
