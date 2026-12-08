@@ -274,3 +274,23 @@ button:focus-visible, .ranking li:focus-visible, input:focus-visible, .btn:focus
 .fin-tabla td:last-child { text-align: right; white-space: nowrap; padding-left: 8px; }
 .fin-tabla small { color: var(--muted); }
 .quien-paga .row b { white-space: nowrap; }
+
+/* ——— Mapa: iconos, leyenda y acabado ——— */
+.map-vineta { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(8, 18, 31, 0) 55%, rgba(8, 18, 31, 0.55) 100%); }
+.insignia { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; border: 1.5px solid #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); flex-shrink: 0; }
+.con-icono { display: inline-flex; align-items: center; gap: 4px; }
+.btn-mapa { display: inline-flex; align-items: center; gap: 6px; }
+.alerta-zona svg { vertical-align: -2px; }
+.leyenda { padding: 8px 12px; flex-direction: column; align-items: stretch; gap: 0; background: rgba(15, 31, 51, 0.92); backdrop-filter: blur(6px); }
+.leyenda summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; font-size: 12.5px; }
+.leyenda summary::-webkit-details-marker { display: none; }
+.leyenda summary .muted { font-size: 11px; margin-left: auto; }
+.leyenda summary .muted::after { content: ' ▾'; }
+.leyenda:not([open]) summary .muted::after { content: ' ▸'; }
+.ley-cuerpo { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+.ley-grupo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12px; }
+.ley-t { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; min-width: 56px; }
+.ley-i { display: inline-flex; align-items: center; gap: 5px; }
+.ley-arroyo { display: inline-block; width: 16px; height: 3px; border-radius: 2px; background: #38bdf8; opacity: 0.75; }
+.lv.critico::before { box-shadow: 0 0 6px 2px rgba(239, 68, 68, 0.6); }
+@media (max-width: 900px) { .ley-t { min-width: 0; } .ley-nota { display: none; } }

@@ -20,6 +20,7 @@ import { AMENAZA_LABEL, MEDIDA_LABEL, NIVEL_COLOR, NIVEL_LABEL, type Amenaza, ty
 import type { InmuebleEvaluado, Zona } from '../model/prioritize'
 import { nivelDe } from '../model/risk'
 import { TIPO_REPORTE_LABEL, type Reporte } from '../data/reportes'
+import { registrarIconos } from './iconos'
 
 interface Props {
   inmuebles: InmuebleEvaluado[]
@@ -69,8 +70,16 @@ const colorPorNivel = (prop: 'antes' | 'despues'): ExpressionSpecification => [
   NIVEL_COLOR.alto,
   'medio',
   NIVEL_COLOR.medio,
-  NIVEL_COLOR.bajo,
+  // Las manzanas de riesgo bajo quedan semitransparentes para que resalten los focos
+  'rgba(45, 212, 167, 0.5)',
 ]
+
+/** Radio según nivel: los críticos y altos un poco más grandes que los bajos. */
+const radioNivel = (prop: 'antes' | 'despues'): ExpressionSpecification => {
+  const f: ExpressionSpecification = ['match', ['get', prop], 'critico', 1.15, 'alto', 1.05, 'medio', 0.95, 0.8]
+  // MapLibre exige el zoom en el interpolate de primer nivel
+  return ['interpolate', ['linear'], ['zoom'], 11, ['*', f, 1.6, ['get', 'r']], 14, ['*', f, 4.5, ['get', 'r']], 17, ['*', f, 10, ['get', 'r']]]
+}
 
 const EXPUESTO: FilterSpecification = ['==', ['get', 'expuesto'], 1]
 const BAJARON: FilterSpecification = ['all', EXPUESTO, ['==', ['get', 'antes'], 'critico'], ['!=', ['get', 'despues'], 'critico']]
@@ -124,7 +133,13 @@ function etiquetas(zonas: Zona[], items: InmuebleEvaluado[]): FeatureCollection 
         return {
           type: 'Feature',
           geometry: { type: 'Point', coordinates: [a.lon / a.n, a.lat / a.n] },
-          properties: { barrio: z.barrio, label: `${z.orden}. ${z.barrio}`, orden: z.orden, enPlan: z.enPlan ? 1 : 0 },
+          properties: {
+            barrio: z.barrio,
+            label: `${z.orden}. ${z.barrio}`,
+            orden: z.orden,
+            enPlan: z.enPlan ? 1 : 0,
+            icono: `zona-${z.medida}-${z.amenazaDominante}`,
+          },
         }
       }),
   }
@@ -196,7 +211,7 @@ function aReportes(rs: Reporte[] = []): FeatureCollection {
     features: rs.map((r) => ({
       type: 'Feature',
       geometry: { type: 'Point', coordinates: [r.lon, r.lat] },
-      properties: { id: r.id, barrio: r.barrio, tipo: TIPO_REPORTE_LABEL[r.tipo], texto: r.texto, fecha: r.fecha.slice(0, 10) },
+      properties: { id: r.id, barrio: r.barrio, clave: r.tipo, tipo: TIPO_REPORTE_LABEL[r.tipo], texto: r.texto, fecha: r.fecha.slice(0, 10) },
     })),
   }
 }
@@ -213,6 +228,36 @@ function htmlTooltip(p: Record<string, unknown>, despues: boolean): string {
     <div class="tt-row">${chip(antes, p.score)}${cambio ? ` → ${chip(desp, p.scoreD)}` : ''}</div>
     <div class="tt-sub">${AMENAZA_LABEL[p.amenaza as Amenaza]} · ${p.personas} personas · ${MEDIDA_LABEL[p.medida as Medida]}</div>
   </div>`
+}
+
+/**
+ * Ajusta el mapa base de CARTO a la identidad del hackathon: fondo navy, agua azul,
+ * arroyos y caños resaltados (contexto de la amenaza de inundación) y menos ruido de etiquetas.
+ * Cada cambio va protegido: si CARTO renombra una capa, simplemente no se aplica.
+ */
+function tematizarBase(map: MLMap) {
+  const pintar = (id: string, prop: string, valor: unknown) => {
+    if (map.getLayer(id)) map.setPaintProperty(id, prop as never, valor as never)
+  }
+  pintar('background', 'background-color', '#0a1524')
+  for (const id of ['landcover', 'landuse', 'landuse_residential', 'park_national_park', 'park_nature_reserve']) pintar(id, 'fill-opacity', 0.35)
+  pintar('water', 'fill-color', '#0d2742')
+  pintar('water_shadow', 'fill-color', '#0b2139')
+  pintar('waterway', 'line-color', '#38bdf8')
+  pintar('waterway', 'line-opacity', 0.55)
+  pintar('waterway', 'line-width', ['interpolate', ['linear'], ['zoom'], 10, 0.6, 14, 1.8, 17, 3.5])
+  pintar('building', 'fill-color', '#122135')
+  pintar('building-top', 'fill-color', '#16273d')
+  for (const l of map.getStyle().layers ?? []) {
+    const id = l.id
+    if (l.type === 'line' && /^(road|bridge|tunnel)_.*_fill/.test(id)) pintar(id, 'line-color', '#1f324b')
+    if (l.type === 'line' && /^(road|bridge|tunnel)_.*_case/.test(id)) pintar(id, 'line-color', '#0d1a2b')
+    if (l.type === 'symbol' && /^(housenumber|poi_|roadname_minor|watername_lake_pois)/.test(id)) map.setLayoutProperty(id, 'visibility', 'none')
+    if (l.type === 'symbol' && /^(place_|watername_|waterway_label|roadname_)/.test(id)) {
+      pintar(id, 'text-color', /^water/.test(id) ? '#5aa9d6' : '#8aa0b8')
+      pintar(id, 'text-halo-color', '#08121f')
+    }
+  }
 }
 
 /** Feature más cercano al cursor dentro de una tolerancia en píxeles. */
@@ -264,9 +309,11 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
     map.on('error', () => setError((e) => e || !map.loaded()))
     map.on('load', () => {
       const d = datosRef.current
+      tematizarBase(map)
+      registrarIconos(map)
       map.addSource('inmuebles', { type: 'geojson', data: aGeoJSON(d.inmuebles) })
       map.addSource('zonas', { type: 'geojson', data: etiquetas(d.zonas, d.inmuebles) })
-      map.addSource('barrios', { type: 'geojson', data: barriosConRiesgo(d.barrios, d.zonas, d.inmuebles) })
+      map.addSource('barrios', { type: 'geojson', data: barriosConRiesgo(d.barrios, d.zonas, d.inmuebles), promoteId: 'barrio' })
 
       // Barrios: relleno por riesgo promedio (toda la ciudad queda pintada, incluso sin datos)
       map.addLayer({
@@ -276,7 +323,8 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         paint: {
           'fill-color': colorBarrio('nivelA'),
           'fill-color-transition': TRANSICION,
-          'fill-opacity': ['match', ['get', 'nivelA'], 'nodata', 0.04, 'sin', 0.1, 0.2],
+          // Más color de lejos (lectura por barrio) y menos de cerca (lectura por manzana)
+          'fill-opacity': ['interpolate', ['linear'], ['zoom'], 11, ['match', ['get', 'nivelA'], 'nodata', 0.04, 'sin', 0.1, 0.26], 15, ['match', ['get', 'nivelA'], 'nodata', 0.03, 'sin', 0.06, 0.12]],
         },
       })
       map.addLayer({
@@ -292,6 +340,19 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         source: 'barrios',
         filter: ['==', ['get', 'nivelA'], 'nodata'],
         paint: { 'line-color': '#8ea3b8', 'line-width': 0.8, 'line-opacity': 0.6, 'line-dasharray': [2, 2] },
+      })
+      map.addLayer({
+        id: 'barrios-alerta-fill',
+        type: 'fill',
+        source: 'barrios',
+        filter: ['in', ['get', 'barrio'], ['literal', []]],
+        paint: { 'fill-color': '#ef4444', 'fill-opacity': 0.1 },
+      })
+      map.addLayer({
+        id: 'barrios-hover',
+        type: 'line',
+        source: 'barrios',
+        paint: { 'line-color': '#e2e8f0', 'line-width': 1.6, 'line-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 0.85, 0] },
       })
       map.addLayer({
         id: 'barrios-alerta',
@@ -324,6 +385,22 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         filter: ['==', ['get', 'barrio'], ''],
         paint: { 'circle-radius': RADIO_HALO, 'circle-color': '#ffffff', 'circle-opacity': 0.08, 'circle-blur': 0.6 },
       })
+      // Resplandor de los críticos: los focos rojos se ven desde lejos y se apagan al ejecutar el plan
+      for (const estado of ['antes', 'despues'] as const) {
+        map.addLayer({
+          id: `glow-${estado}`,
+          type: 'circle',
+          source: 'inmuebles',
+          filter: ['all', ['==', ['get', 'expuesto'], 1], ['==', ['get', estado], 'critico']] as FilterSpecification,
+          paint: {
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, ['*', 5, ['get', 'r']], 14, ['*', 12, ['get', 'r']], 17, ['*', 22, ['get', 'r']]],
+            'circle-color': NIVEL_COLOR.critico,
+            'circle-blur': 1,
+            'circle-opacity': estado === 'antes' ? 0.45 : 0,
+            'circle-opacity-transition': TRANSICION,
+          },
+        })
+      }
       // Antes y después: dos capas con fundido cruzado al ejecutar el plan
       for (const estado of ['antes', 'despues'] as const) {
         map.addLayer({
@@ -332,7 +409,7 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
           source: 'inmuebles',
           filter: EXPUESTO,
           paint: {
-            'circle-radius': RADIO,
+            'circle-radius': radioNivel(estado),
             'circle-color': colorPorNivel(estado),
             'circle-opacity': estado === 'antes' ? 0.9 : 0,
             'circle-opacity-transition': TRANSICION,
@@ -372,12 +449,22 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         },
       })
       map.addSource('reportes', { type: 'geojson', data: aReportes(d.reportes) })
+      // Glifo de la amenaza sobre cada manzana al acercarse
       map.addLayer({
-        id: 'reportes',
-        type: 'circle',
-        source: 'reportes',
-        paint: { 'circle-radius': 7, 'circle-color': '#a78bfa', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2 },
+        id: 'riesgo-glifo',
+        type: 'symbol',
+        source: 'inmuebles',
+        minzoom: 15,
+        filter: EXPUESTO,
+        layout: {
+          'icon-image': ['concat', 'glifo-', ['get', 'amenaza']],
+          'icon-size': ['interpolate', ['linear'], ['zoom'], 15, 0.55, 17, 1.1],
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
+        },
+        paint: { 'icon-opacity': ['interpolate', ['linear'], ['zoom'], 15, 0, 15.6, 0.9] },
       })
+      // Zonas: insignia con el icono de la medida (color) y la amenaza dominante, más «orden. barrio»
       map.addLayer({
         id: 'zonas-label',
         type: 'symbol',
@@ -385,16 +472,49 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         // Con muchos barrios, a zoom bajo solo se rotulan las zonas del plan y las 12 primeras
         filter: ['any', ['>=', ['zoom'], 14], ['==', ['get', 'enPlan'], 1], ['<=', ['get', 'orden'], 12]],
         layout: {
+          'icon-image': ['get', 'icono'],
+          // Las zonas del plan, más grandes que las que quedan fuera del presupuesto
+          'icon-size': ['interpolate', ['linear'], ['zoom'], 11, ['case', ['==', ['get', 'enPlan'], 1], 0.78, 0.6], 15, ['case', ['==', ['get', 'enPlan'], 1], 1.05, 0.8]],
+          'icon-offset': [3, 3],
           'text-field': ['get', 'label'],
-          'text-size': ['interpolate', ['linear'], ['zoom'], 11, 10.5, 15, 15],
+          'text-size': ['interpolate', ['linear'], ['zoom'], 11, 10.5, 15, 14],
           'text-font': ['Open Sans Bold', 'Noto Sans Bold'],
-          'text-offset': [0, -1.6],
+          'text-anchor': 'left',
+          'text-offset': ['interpolate', ['linear'], ['zoom'], 11, ['literal', [1.2, 0]], 15, ['literal', [1.5, 0]]],
+          'text-optional': true,
           'symbol-sort-key': ['get', 'orden'],
         },
         paint: {
+          'icon-opacity': ['case', ['==', ['get', 'enPlan'], 1], 1, 0.75],
           'text-color': ['case', ['==', ['get', 'enPlan'], 1], '#f1f5f9', '#94a3b8'],
           'text-halo-color': '#08121f',
           'text-halo-width': 1.8,
+        },
+      })
+      // Alerta temprana: triángulo sobre los barrios avisados
+      map.addLayer({
+        id: 'alerta-icono',
+        type: 'symbol',
+        source: 'zonas',
+        filter: ['in', ['get', 'barrio'], ['literal', []]],
+        layout: {
+          'icon-image': 'alerta-roja',
+          'icon-size': ['interpolate', ['linear'], ['zoom'], 11, 0.7, 15, 1],
+          'icon-offset': [-14, -16],
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
+        },
+      })
+      // Reportes ciudadanos: pin con el icono del tipo de reporte
+      map.addLayer({
+        id: 'reportes',
+        type: 'symbol',
+        source: 'reportes',
+        layout: {
+          'icon-image': ['concat', 'rep-', ['get', 'clave']],
+          'icon-anchor': 'bottom',
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
         },
       })
 
@@ -431,6 +551,8 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         const f = masCercano(map, ev, ['riesgo-antes'])
         const etiqueta = !f && map.queryRenderedFeatures(ev.point, { layers: ['zonas-label'] }).length > 0
         const poli = !f ? map.queryRenderedFeatures(ev.point, { layers: ['barrios-fill'] })[0] : undefined
+        const bajo = poli ?? map.queryRenderedFeatures(ev.point, { layers: ['barrios-fill'] })[0]
+        marcarHover(bajo && bajo.properties.nivelA !== 'nodata' ? String(bajo.properties.barrio) : null)
         map.getCanvas().style.cursor = f || etiqueta || (poli && poli.properties.nivelA !== 'nodata') ? 'pointer' : ''
         if (f) {
           tooltip
@@ -441,7 +563,14 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
           tooltip.setLngLat(ev.lngLat).setHTML(htmlBarrio(poli.properties, datosRef.current.despues)).addTo(map)
         } else tooltip.remove()
       })
-      map.on('mouseout', () => tooltip.remove())
+      let hover: string | null = null
+      function marcarHover(b: string | null) {
+        if (b === hover) return
+        if (hover) map.setFeatureState({ source: 'barrios', id: hover }, { hover: false })
+        if (b) map.setFeatureState({ source: 'barrios', id: b }, { hover: true })
+        hover = b
+      }
+      map.on('mouseout', () => (tooltip.remove(), marcarHover(null)))
 
       listo.current = true
       pendientes.current.splice(0).forEach((fn) => fn())
@@ -449,6 +578,7 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
     })
     return () => {
       listo.current = false
+      pendientes.current = []
       tooltip.remove()
       map.remove()
       mapRef.current = null
@@ -469,7 +599,9 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         encuadrado.current = n
         const b = new LngLatBounds()
         inmuebles.forEach((e) => b.extend([e.inmueble.lon, e.inmueble.lat]))
-        map.fitBounds(b, { padding: 30, duration: 0 })
+        // Margen para los botones de arriba y la leyenda de abajo
+        const alto = map.getContainer().clientHeight
+        map.fitBounds(b, { padding: { top: Math.min(70, alto * 0.12), bottom: Math.min(120, alto * 0.1), left: 20, right: 20 }, duration: 0 })
       }
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -485,6 +617,8 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       map.setPaintProperty('riesgo-despues', 'circle-opacity', despues ? 0.9 : 0)
       map.setPaintProperty('riesgo-despues', 'circle-stroke-opacity', despues ? 1 : 0)
       map.setPaintProperty('bajaron', 'circle-stroke-opacity', despues ? 0.95 : 0)
+      map.setPaintProperty('glow-antes', 'circle-opacity', despues ? 0 : 0.45)
+      map.setPaintProperty('glow-despues', 'circle-opacity', despues ? 0.45 : 0)
       map.setPaintProperty('barrios-fill', 'fill-color', colorBarrio(despues ? 'nivelD' : 'nivelA'))
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -510,10 +644,30 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
     const map = mapRef.current
     if (!map) return
     cuandoListo(() => {
-      map.setFilter('barrios-alerta', ['in', ['get', 'barrio'], ['literal', alerta.map((a) => a.barrio)]])
+      const lista: FilterSpecification = ['in', ['get', 'barrio'], ['literal', alerta.map((a) => a.barrio)]]
       const rojas = alerta.filter((a) => a.nivel === 'roja').map((a) => a.barrio)
-      map.setPaintProperty('barrios-alerta', 'line-color', ['case', ['in', ['get', 'barrio'], ['literal', rojas]], '#ef4444', '#fb923c'])
+      const esRoja: ExpressionSpecification = ['in', ['get', 'barrio'], ['literal', rojas]]
+      map.setFilter('barrios-alerta', lista)
+      map.setFilter('barrios-alerta-fill', lista)
+      map.setFilter('alerta-icono', lista)
+      map.setPaintProperty('barrios-alerta', 'line-color', ['case', esRoja, '#ef4444', '#fb923c'])
+      map.setPaintProperty('barrios-alerta-fill', 'fill-color', ['case', esRoja, '#ef4444', '#fb923c'])
+      map.setLayoutProperty('alerta-icono', 'icon-image', ['case', esRoja, 'alerta-roja', 'alerta-naranja'])
     })
+    // El contorno de los barrios en alerta late suavemente (salvo si el sistema pide menos movimiento)
+    if (!alerta.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let raf = 0
+    let ultimo = 0
+    const latir = (t: number) => {
+      raf = requestAnimationFrame(latir)
+      if (t - ultimo < 50 || !listo.current) return
+      ultimo = t
+      const k = (Math.sin(t / 380) + 1) / 2
+      map.setPaintProperty('barrios-alerta', 'line-opacity', 0.45 + 0.5 * k)
+      map.setPaintProperty('barrios-alerta-fill', 'fill-opacity', 0.05 + 0.1 * k)
+    }
+    raf = requestAnimationFrame(latir)
+    return () => cancelAnimationFrame(raf)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [alerta])
   useEffect(() => {
@@ -542,6 +696,7 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
   return (
     <>
       <div ref={ref} className="map" />
+      <div className="map-vineta" aria-hidden="true" />
       {(cargando || error) && (
         <div className="map-estado">
           {error ? (

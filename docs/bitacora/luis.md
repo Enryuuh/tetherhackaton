@@ -19,6 +19,29 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-07 · Mapa: iconos de medida y amenaza, mapa base propio y leyenda nueva
+- **Qué:**
+  - **Iconos propios** (`src/components/iconos.tsx`, sin librerías) para amenazas, medidas, tipos de reporte y alertas. Se pintan como imágenes de MapLibre y como SVG en la interfaz.
+  - **Zonas:** insignia con el icono y el color de la medida y una mini-insignia de la amenaza dominante. Las del plan son más grandes.
+  - **Manzanas:** las de riesgo bajo son semitransparentes y un poco más chicas; los críticos tienen resplandor rojo, que se apaga al ejecutar el plan. Desde zoom 15 se ve el icono de la amenaza sobre cada punto.
+  - **Alertas:** triángulo rojo o naranja, relleno suave y contorno que late (respeta `prefers-reduced-motion`).
+  - **Reportes:** pin violeta con el icono del tipo de reporte.
+  - **Mapa base:** fondo navy, agua azul, arroyos y caños resaltados, menos etiquetas. Resaltado al pasar el mouse por un barrio y viñeta suave en los bordes.
+  - **Leyenda** agrupada (riesgo, medida, amenaza) con los mismos iconos; se pliega con el panel de zona o de alertas y arranca plegada en el celular.
+  - Iconos también en los botones del mapa, en el ranking, en el panel de zona y en el formulario de reporte (reemplazan los emoji).
+  - Arreglo: al desmontar el mapa se vacía la cola de cambios pendientes, que antes podía aplicarse sobre un mapa ya eliminado.
+- **Por qué:** pedido de Luis: que el mapa se vea bonito y con iconos relevantes para la demo.
+- **Archivos:** `src/components/iconos.tsx`, `src/components/Map.tsx`, `src/components/ZonePanel.tsx`, `src/App.tsx`, `src/styles.css`
+- **Cómo probarlo:**
+  1. `npm run dev`. Revisa las insignias de zona y la leyenda.
+  2. Acércate a una zona hasta ver los iconos de amenaza en las manzanas.
+  3. Pulsa «Ejecutar plan» y mira cómo se apaga el resplandor.
+  4. En «Alertas», pulsa «Simular el peor aguacero» y revisa los triángulos.
+  5. Pulsa «Reportar» y mira el pin.
+  6. Verificado en 1280×720 y en celular (375 px).
+- **README actualizado:** sección 01 (Mapa interactivo), árbol de archivos y casillas de diseño del mapa.
+- **PR:** pendiente.
+
 ## 2026-12-07 · Justificación económica y bloque «¿Quién paga?»
 - **Qué:**
   - **`docs/financiamiento.md`:** justificación económica con fuentes.

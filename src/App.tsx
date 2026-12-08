@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import type { FeatureCollection } from 'geojson'
-import { AMENAZAS, AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_LABEL, type Amenaza, type Inmueble } from './data/schema'
+import { AMENAZAS, AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_LABEL, type Amenaza, type Inmueble, type Medida } from './data/schema'
 import { cargarArchivo, cargarDatos } from './data/adapter'
 import { evaluar, type ResultadoPlan, type Zona } from './model/prioritize'
 import { PESOS_DEFAULT } from './model/risk'
@@ -16,6 +16,7 @@ import { calcularAlertas } from './model/alertas'
 import { barrioCercano, cargarReportes, guardarReportes, TIPO_REPORTE_LABEL, type Reporte, type TipoReporte } from './data/reportes'
 import { cargarClima, climatologia, derivar, type Derivados } from './model/clima'
 import { fmtCOP } from './components/format'
+import { COLOR_AMENAZA, COLOR_REPORTE, GLIFO_REPORTE, Icono, Insignia } from './components/iconos'
 
 type FiltroAmenaza = 'todas' | Exclude<Amenaza, 'ninguna'>
 const CORTO: Record<Exclude<Amenaza, 'ninguna'>, string> = { inundacion: 'Inundación', deslizamiento: 'Deslizamiento', incendio: 'Incendio' }
@@ -51,6 +52,8 @@ export default function App() {
   const [buscar, setBuscar] = useState('')
   const [localidad, setLocalidad] = useState('')
   const [verAlertas, setVerAlertas] = useState(false)
+  // En el celular la leyenda arranca plegada para dejar ver el mapa
+  const [movil] = useState(() => window.matchMedia('(max-width: 900px)').matches)
   const [modoReporte, setModoReporte] = useState(false)
   const [pendiente, setPendiente] = useState<{ lon: number; lat: number; barrio: string } | null>(null)
   const [tipoRep, setTipoRep] = useState<TipoReporte>('arroyo')
@@ -267,7 +270,8 @@ export default function App() {
                       {z.barrio}
                       <small>{z.localidad}</small>
                     </span>
-                    <span className="chip" style={{ background: MEDIDA_COLOR[z.medida] }}>
+                    <span className="chip con-icono" style={{ background: MEDIDA_COLOR[z.medida] }}>
+                      <Icono n={z.medida} size={12} grosor={2.6} />
                       {MEDIDA_LABEL[z.medida]}
                     </span>
                     <span className="crit" title={fem ? 'Manzanas críticas' : 'Inmuebles críticos'}>
@@ -334,10 +338,10 @@ export default function App() {
               {despues ? '↺ Ver situación actual' : '▶ Ejecutar plan'}
             </button>
             <button className={`btn-mapa ${alertas.length ? 'alarma' : ''} ${verAlertas ? 'activo' : ''}`} onClick={() => setVerAlertas((v) => !v)}>
-              🔔 Alertas{alertas.length ? ` · ${personasAlerta.toLocaleString('es-CO')} personas` : ''}
+              <Icono n="campana" size={15} /> Alertas{alertas.length ? ` · ${personasAlerta.toLocaleString('es-CO')} personas` : ''}
             </button>
             <button className={`btn-mapa ${modoReporte ? 'activo' : ''}`} onClick={() => (setModoReporte((m) => !m), setPendiente(null))}>
-              📍 {modoReporte ? 'Toca el mapa…' : `Reportar${reportes.length ? ` (${reportes.length})` : ''}`}
+              <Icono n="pin" size={15} /> {modoReporte ? 'Toca el mapa…' : `Reportar${reportes.length ? ` (${reportes.length})` : ''}`}
             </button>
           </div>
           {verAlertas && (
@@ -362,7 +366,8 @@ export default function App() {
               <span className="small muted">Cerca de {pendiente.barrio || 'este punto'}</span>
               <div className="tipos">
                 {(Object.keys(TIPO_REPORTE_LABEL) as TipoReporte[]).map((t) => (
-                  <button key={t} className={`pill ${tipoRep === t ? 'on' : ''}`} onClick={() => setTipoRep(t)}>
+                  <button key={t} className={`pill con-icono ${tipoRep === t ? 'on' : ''}`} onClick={() => setTipoRep(t)}>
+                    <Icono n={GLIFO_REPORTE[t]} size={14} />
                     {TIPO_REPORTE_LABEL[t]}
                   </button>
                 ))}
@@ -374,22 +379,67 @@ export default function App() {
               <span className="small muted">Demostración: se guarda solo en este navegador. No cambia el puntaje; marca la zona para inspección.</span>
             </div>
           )}
-          <div className={`leyenda card ${zona ? 'con-panel' : ''}`}>
-            <b>{despues ? 'Después del plan' : 'Situación actual'}</b>
-            {(['critico', 'alto', 'medio', 'bajo'] as const).map((n) => (
-              <span key={n} className={`lv ${n}`}>
-                {NIVEL_LABEL[n]}
+          {/* Con el panel de zona o de alertas abierto, la leyenda se pliega para no taparlos */}
+          <details className={`leyenda card ${zona ? 'con-panel' : ''}`} open={!zona && !verAlertas && !movil}>
+            <summary>
+              <b>{despues ? 'Después del plan' : 'Situación actual'}</b>
+              <span className="muted">Leyenda</span>
+            </summary>
+            <div className="ley-cuerpo">
+              <div className="ley-grupo">
+                <span className="ley-t">Riesgo</span>
+                {(['critico', 'alto', 'medio', 'bajo'] as const).map((n) => (
+                  <span key={n} className={`lv ${n}`}>
+                    {NIVEL_LABEL[n]}
+                  </span>
+                ))}
+                <span className="lv sin">Sin amenaza</span>
+                {barrios && <span className="lv nodata">Sin datos</span>}
+              </div>
+              <div className="ley-grupo">
+                <span className="ley-t">Medida</span>
+                {(Object.keys(MEDIDA_LABEL) as Medida[]).map((m) => (
+                  <span key={m} className="ley-i">
+                    <Insignia n={m} fondo={MEDIDA_COLOR[m]} size={18} />
+                    {MEDIDA_LABEL[m]}
+                  </span>
+                ))}
+              </div>
+              <div className="ley-grupo">
+                <span className="ley-t">Amenaza</span>
+                {AMENAZAS.map((a) => (
+                  <span key={a} className="ley-i">
+                    <Icono n={a} size={15} color={COLOR_AMENAZA[a]} grosor={2.4} />
+                    {AMENAZA_LABEL[a]}
+                  </span>
+                ))}
+                <span className="ley-i">
+                  <i className="ley-arroyo" />
+                  Arroyos y caños
+                </span>
+              </div>
+              {(despues || enAlerta.length > 0 || reportes.length > 0) && (
+                <div className="ley-grupo">
+                  {despues && <span className="lv bajo-ring">Crítico que baja de nivel</span>}
+                  {enAlerta.length > 0 && (
+                    <span className="ley-i">
+                      <Icono n="alerta" size={15} color="#ef4444" grosor={2.4} />
+                      Barrio en alerta
+                    </span>
+                  )}
+                  {reportes.length > 0 && (
+                    <span className="ley-i">
+                      <Icono n="pin" size={15} color={COLOR_REPORTE} grosor={2.4} />
+                      Reporte ciudadano
+                    </span>
+                  )}
+                </div>
+              )}
+              <span className="muted ley-nota">
+                {barrios ? 'Relleno: riesgo promedio del barrio · ' : ''}punto: {fuente === 'real' ? 'manzana' : 'inmueble'} (tamaño = personas) · resplandor rojo: crítico
               </span>
-            ))}
-            <span className="lv sin">Sin amenaza</span>
-            {barrios && <span className="lv nodata">Barrio sin datos</span>}
-            {despues && <span className="lv bajo-ring">Crítico que baja de nivel</span>}
-            {enAlerta.length > 0 && <span className="lv alerta-ley">Barrio en alerta</span>}
-            {reportes.length > 0 && <span className="lv reporte-ley">Reporte ciudadano</span>}
-            <span className="muted ley-nota">
-              {barrios ? 'Relleno: riesgo promedio del barrio · ' : ''}punto: {fuente === 'real' ? 'manzana' : 'inmueble'} (tamaño = personas)
-            </span>
-          </div>
+            </div>
+          </details>
           {data.length === 0 && fuente !== 'cargando' && (
             <div className="map-estado">
               <b>No hay datos para mostrar</b>

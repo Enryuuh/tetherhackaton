@@ -126,8 +126,12 @@ Una SPA con tres piezas:
 
 ### 01 · Mapa interactivo
 - **Barrios:** cada polígono se pinta con el nivel de su riesgo promedio (manzanas expuestas), antes o después del plan. Gris = sin amenaza registrada; borde punteado = sin datos del censo. Así ninguna parte de la ciudad queda en blanco.
-- **Puntos:** cada manzana (o inmueble) expuesta se colorea por nivel: bajo, medio, alto o crítico. El tamaño depende de las personas.
-- A zoom bajo se rotulan solo las zonas del plan y las 12 primeras; al acercarse aparecen todas.
+- **Puntos:** cada manzana (o inmueble) expuesta se colorea por nivel: bajo, medio, alto o crítico. El tamaño depende de las personas. Las de riesgo bajo quedan semitransparentes y los críticos tienen un resplandor rojo, que se apaga al ejecutar el plan. Al acercarse, cada punto muestra el icono de su amenaza.
+- **Iconos de zona:** cada zona lleva una insignia con el icono y el color de su medida (reubicar, mitigar, comunicar, vigilar) y una mini-insignia de su amenaza dominante (inundación, deslizamiento, incendio), más «orden. barrio». Las zonas del plan se ven más grandes. A zoom bajo solo aparecen las zonas del plan y las 12 primeras; al acercarse, todas.
+- **Alertas y reportes:** los barrios en alerta llevan un triángulo rojo o naranja y un contorno que late (sin animación si el sistema pide menos movimiento). Los reportes ciudadanos son pines violetas con el icono del tipo de reporte.
+- **Mapa base** en los colores del hackathon: fondo navy, agua azul y **arroyos y caños resaltados**, que son el contexto de la amenaza de inundación.
+- **Leyenda** con los mismos iconos del mapa (riesgo, medida, amenaza, alertas, reportes). Se pliega sola cuando se abre el panel de zona o el de alertas, y en el celular arranca plegada.
+- Los iconos son propios (`src/components/iconos.tsx`), sin librerías: la misma definición se usa en el mapa, la leyenda, el ranking y el panel de zona.
 - Al pasar el mouse sobre un barrio o un punto se ve su resumen. Al hacer clic se abre su explicación.
 - El botón **«Ejecutar plan»** está sobre el mapa para que siempre quede a la vista.
 
@@ -247,7 +251,8 @@ src/
   model/clima.ts        Cruce con NASA POWER: acumulados, percentiles y multiplicadores por fecha
   components/ClimaPanel.tsx  Selector de escenario climático (mes típico, fecha, atajos)
   model/model.test.ts   Tests unitarios (27)
-  components/Map.tsx         Mapa MapLibre (puntos por nivel, rótulos de zona)
+  components/Map.tsx         Mapa MapLibre (barrios, puntos por nivel, insignias de zona, alertas, reportes)
+  components/iconos.tsx      Iconos propios (amenaza, medida, reportes) para el mapa y la interfaz
   components/KeyAnswers.tsx  Tarjetas de las dos preguntas del reto
   components/ZonePanel.tsx   Detalle de zona y desglose por inmueble
   App.tsx               Estado, controles, ranking, exportación
@@ -373,7 +378,8 @@ git push origin pulido/<tu-nombre>
 - [x] Animación de «Ejecutar plan»: transición de colores en el mapa, no solo en las tarjetas.
 - [x] Dibujar polígonos de barrios (cuando Ronaldo los tenga) y resaltar la zona seleccionada.
 - [x] Tooltip al pasar el mouse sobre un inmueble (nivel y puntaje).
-- [ ] Leyenda clara y, si da tiempo, una capa opcional por tipo de amenaza. *(Leyenda lista, con «sin amenaza» y «crítico que baja de nivel».)*
+- [x] Leyenda clara y, si da tiempo, una capa opcional por tipo de amenaza. *(Leyenda con iconos de medida y amenaza; cada zona y cada manzana muestran el icono de su amenaza.)*
+- [x] Iconos relevantes en el mapa: medida y amenaza por zona, alertas, reportes por tipo, arroyos resaltados.
 
 **Clima real** (`src/model/clima.ts`, `src/components/ClimaPanel.tsx`)
 - [x] Cruzar la amenaza con NASA POWER por fecha: lluvia, calor, humedad y días secos.

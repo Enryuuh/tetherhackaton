@@ -1,4 +1,5 @@
 import { AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_COLOR, NIVEL_LABEL } from '../data/schema'
+import { COLOR_AMENAZA, Icono } from './iconos'
 import type { InmuebleEvaluado, Zona } from '../model/prioritize'
 import type { Pesos } from '../model/risk'
 import { BarraNiveles } from './KeyAnswers'
@@ -95,13 +96,17 @@ export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmueble
       </div>
       <h2>{z.barrio}</h2>
       <div className="row gap">
-        <span className="chip lg" style={{ background: MEDIDA_COLOR[z.medida] }}>
+        <span className="chip lg con-icono" style={{ background: MEDIDA_COLOR[z.medida] }}>
+          <Icono n={z.medida} size={15} grosor={2.6} />
           {MEDIDA_LABEL[z.medida]}
         </span>
-        <span className="muted small">{AMENAZA_LABEL[z.amenazaDominante]} dominante</span>
+        <span className="muted small con-icono">
+          <Icono n={z.amenazaDominante} size={14} color={COLOR_AMENAZA[z.amenazaDominante]} grosor={2.4} />
+          {AMENAZA_LABEL[z.amenazaDominante]} dominante
+        </span>
         {z.enPlan ? <span className="tag ok">En el plan</span> : <span className="tag">Fuera de presupuesto</span>}
       </div>
-      {alerta && <div className={`alerta-zona ${alerta}`}>🔔 Alerta {alerta} con el clima seleccionado: avisar a la comunidad.</div>}
+      {alerta && <div className={`alerta-zona ${alerta}`}><Icono n="alerta" size={15} /> Alerta {alerta} con el clima seleccionado: avisar a la comunidad.</div>}
       <p className="razon">{z.razon}</p>
       {reportes.length > 0 && (
         <div className="reportes-zona">
