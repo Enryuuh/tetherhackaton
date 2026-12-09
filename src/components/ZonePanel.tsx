@@ -160,23 +160,6 @@ export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmueble
       </div>
       {alerta && <div className={`alerta-zona ${alerta}`}><Icono n="alerta" size={15} /> Alerta {alerta} con el clima seleccionado: avisar a la comunidad.</div>}
       <p className="razon">{z.razon}</p>
-      {unidad === 'manzanas' && z.fueraDeBarrio > 0 && z.fueraDeBarrio >= 0.1 * z.n && (
-        <p className="small muted nota-fuente">
-          {plural(z.fueraDeBarrio, 'manzana')} de {z.n} ({z.personasFueraDeBarrio.toLocaleString('es-CO')} personas) quedan fuera del polígono oficial del barrio (POT, U-17) y
-          se asignaron al barrio más cercano. Puede ser una urbanización reciente que el mapa de barrios no incluye.
-        </p>
-      )}
-      {(z.amenazaDominante === 'inundacion' || z.amenazaDominante === 'deslizamiento') && unidad === 'manzanas' && (
-        <p className="small muted nota-fuente">
-          Amenaza tomada del mapa oficial del POT de Barranquilla ({z.amenazaDominante === 'inundacion' ? 'U-11, inundación' : 'U-10, remoción en masa'}; Decreto 0893 de 2024).
-        </p>
-      )}
-      {z.amenazaDominante === 'incendio' && unidad === 'manzanas' && (
-        <p className="small muted nota-fuente">
-          Barranquilla no publica un mapa oficial de amenaza por incendio. Este nivel es un indicador hecho con focos de calor satelitales
-          (NASA FIRMS, 2001–2025) y la vegetación de ESA WorldCover. Un foco se ubica con ~375 m de precisión y puede ser una quema de lote o de basura.
-        </p>
-      )}
       {reportes.length > 0 && (
         <div className="reportes-zona">
           <b className="small">Reportes ciudadanos ({reportes.length}): inspeccionar</b>
@@ -228,6 +211,28 @@ export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmueble
       <BarraNiveles niveles={z.niveles} total={z.n} />
       <div className="small muted">Riesgo si se ejecuta · {fmt1(z.enPlan ? z.scoreMedioDespues : z.scoreMedio)}</div>
       <BarraNiveles niveles={z.enPlan ? z.nivelesDespues : z.niveles} total={z.n} />
+      {unidad === 'manzanas' && (
+        <div className="notas-fuente">
+          <div className="small eyebrow">De dónde sale</div>
+          {z.fueraDeBarrio > 0 && z.fueraDeBarrio >= 0.1 * z.n && (
+            <p className="small muted nota-fuente">
+              {plural(z.fueraDeBarrio, 'manzana')} de {z.n} ({z.personasFueraDeBarrio.toLocaleString('es-CO')} personas) quedan fuera del polígono oficial del barrio (POT, U-17) y
+              se asignaron al barrio más cercano. Puede ser una urbanización reciente que el mapa de barrios no incluye.
+            </p>
+          )}
+          {(z.amenazaDominante === 'inundacion' || z.amenazaDominante === 'deslizamiento') && (
+            <p className="small muted nota-fuente">
+              Amenaza tomada del mapa oficial del POT de Barranquilla ({z.amenazaDominante === 'inundacion' ? 'U-11, inundación' : 'U-10, remoción en masa'}; Decreto 0893 de 2024).
+            </p>
+          )}
+          {z.amenazaDominante === 'incendio' && (
+            <p className="small muted nota-fuente">
+              Barranquilla no publica un mapa oficial de amenaza por incendio. Este nivel es un indicador hecho con focos de calor satelitales
+              (NASA FIRMS, 2001–2025) y la vegetación de ESA WorldCover. Un foco se ubica con ~375 m de precisión y puede ser una quema de lote o de basura.
+            </p>
+          )}
+        </div>
+      )}
       {inmueble ? <Desglose e={inmueble} pesos={pesos} unidad={unidad} /> : <p className="small hint">Haz clic en un punto del mapa para ver por qué tiene ese riesgo.</p>}
     </aside>
   )

@@ -19,6 +19,13 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 09:20 · Panel de zona: en el proyector las cifras se ven sin desplazar
+- **Problema:** a 1280×720 el panel de zona mide unos 300 px. Las notas de fuente (barrio por cercanía, POT o FIRMS) iban justo después de la razón y empujaban las cifras clave (manzanas, personas, críticas, costo) fuera de la vista.
+- **Qué:** las notas pasan al final del panel, después de las barras de riesgo antes/después, bajo un título «De dónde sale» con una línea separadora. El texto no cambia.
+- **Probado:** a 1280×720 en Villas de San Pablo, las cifras se ven sin desplazar y las notas aparecen al bajar. Build OK, 72/72.
+- **Archivos:** `src/components/ZonePanel.tsx`, `src/styles.css`, esta bitácora.
+- **PR:** pendiente.
+
 ## 2026-12-09 09:05 · Simulación: cómo cambiaría el plan con la asignación de barrio POT → OSM
 - **Qué:** simulación sobre una copia temporal fuera del repo; no se tocaron los datos. Las 81 manzanas asignadas por cercanía que caen en un polígono de barrio OSM (`admin_level=9`) se reasignaron a ese barrio, y se corrió el plan con los parámetros por defecto.
 - **Resultado:**

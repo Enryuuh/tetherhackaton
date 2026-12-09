@@ -383,4 +383,6 @@ body {
 
 .contraste-pot { border-left: 2px solid var(--line); padding-left: 8px; }
 .eyebrow-nota { white-space: nowrap; font-weight: 400; color: var(--muted); font-size: 0.85em; }
-.nota-fuente { margin: -4px 0 8px; line-height: 1.35; }
+.notas-fuente { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.notas-fuente .eyebrow { margin-bottom: 4px; }
+.nota-fuente { margin: 0 0 6px; line-height: 1.35; }
