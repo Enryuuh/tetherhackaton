@@ -1,20 +1,27 @@
-# Bitácora · Maxy
+# Bitácora - Maxy
 
-**Rol:** Funcionalidad del frontend, rendimiento y deploy · **Rama:** `pulido/maxy`
+**Rol:** Funcionalidad del frontend, diseño visual y UX (salvo el mapa), rendimiento y deploy · **Rama:** `pulido/maxy`
 
-Registro de todo lo que Maxy agrega o cambia. Cada PR suma **una entrada arriba de todo** (la más reciente primero), con este formato:
-
-```markdown
-## AAAA-MM-DD HH:MM · Título corto del cambio
-- **Qué:** lo que se agregó o cambió, en 1–3 líneas.
-- **Por qué:** qué tarea del README resuelve o qué problema arregla.
-- **Archivos:** `ruta/archivo1`, `ruta/archivo2`
-- **Cómo probarlo:** pasos o comando para verificarlo.
-- **README actualizado:** sección(es) que se modificaron, o «no aplica» y por qué.
-- **Pendiente / avisos:** lo que falta o lo que otro rol debe saber (opcional).
-- **PR:** link al Pull Request.
-```
+Registro de lo que Maxy agrega o cambia. Cada PR suma una entrada arriba de todo.
 
 ---
 
-<!-- Nuevas entradas aquí, arriba de las anteriores -->
+## 2026-12-09 - Distribución: tarjetas a la izquierda y mapa a la derecha
+- **Qué:** Reorganicé el layout para que el panel de respuestas/controles quede en la columna izquierda y el mapa en la derecha (columna principal), con tarjetas más livianas.
+- **Por qué:** Mejorar lectura y distribución visual sin que se vea pesado.
+- **Archivos:** `src/App.tsx`, `src/styles.css`
+- **Cómo probarlo:** `npm run dev` y verificar en desktop (izquierda controles/tarjetas, derecha mapa) y en móvil (mapa primero).
+- **README actualizado:** no aplica (cambio de distribución visual, sin cambio funcional documentado en README).
+- **Pendiente / avisos:** Ajuste visual fuera del mapa; coordinar con Luis si quiere afinar detalles.
+- **PR:** (pendiente de crear por el integrante)
+
+---
+
+## 2026-12-08 - Funcionalidad frontend: PDF, carga, rendimiento, bundle y URL
+- **Qué:** Exportación del plan a PDF (ventana de impresión con resumen y tabla de zonas). Carga de archivos con validación de formato y mensaje claro de filas leídas/descartadas o error. Rendimiento: debounce (180 ms) en sliders de presupuesto/peso para evitar recálculos por pixel; evaluación memoizada. Bundle separado: MapLibre se carga con `lazy()`/chunk propio y `manualChunks` en Vite (el mapa ya no entra en el bundle inicial). Estado compartido por URL (`p`, `f`, `z`) para presupuesto, peso físico y zona seleccionada. Se agregó `vercel.json` (SPA rewrite) para deploy estático en Vercel.
+- **Por qué:** Resuelve tareas de Maxy en README (PDF, carga de archivos, rendimiento, separar bundle, URL compartible, base de deploy Vercel).
+- **Archivos:** `src/App.tsx`, `src/components/format.ts`, `vite.config.ts`, `vercel.json`, `README.md`, `docs/bitacora/maxy.md`
+- **Cómo probarlo:** `npm test` y `npm run build`. Luego `npm run dev`: mover sliders (respuesta fluida), cargar un `.csv/.geojson` inválido (muestra error) y uno válido (muestra filas leídas/descartadas), pulsar "Exportar plan (PDF)", copiar la URL y abrirla en otra pestaña (restaura presupuesto/peso/zona). En build, verificar chunks separados (`maplibre-*.js` aparte).
+- **README actualizado:** sección 4 (exporta CSV y PDF) y casillas de Maxy en sección 5.
+- **Pendiente / avisos:** Conectar el repo en Vercel (dashboard) apuntando a `main` y probar el link público; queda pendiente la casilla de deploy. `App.tsx` se tocó solo en lógica/estado (sin cambios de layout/colores); coordinar con Luis antes de mezclar cambios visuales.
+- **PR:** (pendiente de crear por el integrante)

@@ -44,12 +44,13 @@ h1 { margin: 0; font-size: 34px; font-weight: 800; font-stretch: 66%; letter-spa
 .tag.ok { border-color: var(--teal); color: var(--teal); }
 
 /* Respuestas clave */
-.answers { display: grid; grid-template-columns: 1.25fr 1fr; gap: 0; border-bottom: 1px solid var(--regla); }
-.q { padding: 2px 20px 10px 0; background: none; border: 0; border-radius: 0; }
-.q + .q { padding: 2px 0 10px 20px; border-left: 1px solid var(--regla); }
-.top { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.top li { display: flex; gap: 10px; cursor: pointer; padding: 4px; border-radius: 8px; }
-.top li:hover { background: var(--card2); }
+.answers { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; padding: 2px 0 4px; }
+.q { padding: 10px 14px; background: rgba(18, 36, 58, 0.28); border: 1px solid rgba(169, 189, 209, 0.08); border-radius: 10px; }
+.q + .q { padding: 10px 14px; border-left: 1px solid rgba(169, 189, 209, 0.08); }
+.top { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.top li { display: flex; gap: 10px; cursor: pointer; padding: 6px 4px; border-radius: 8px; border-bottom: 1px solid var(--regla); }
+.top li:last-child { border-bottom: 0; }
+.top li:hover { background: rgba(24, 49, 79, 0.55); }
 .top-title { display: flex; gap: 8px; align-items: center; }
 .orden { font-weight: 800; font-stretch: 75%; color: var(--teal); min-width: 22px; font-size: 18px; line-height: 1.15; }
 .big-row { display: flex; gap: 18px; align-items: center; margin: 6px 0; }
@@ -66,8 +67,11 @@ h1 { margin: 0; font-size: 34px; font-weight: 800; font-stretch: 66%; letter-spa
 .barra > div { transition: width 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
 
 /* Layout principal */
-.main { flex: 1; min-height: 0; display: grid; grid-template-columns: 330px 1fr; gap: 12px; }
-.side { padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; background: rgba(12, 26, 43, 0.72); }
+.main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(340px, 520px) minmax(0, 1fr); gap: 14px; align-items: stretch; }
+.left-col { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 2px; }
+.side { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; background: rgba(12, 26, 43, 0.5); border: 1px solid rgba(169, 189, 209, 0.08); }
+.left-col .answers { grid-template-columns: 1fr; gap: 10px; }
+.left-col .q + .q { border-left: 1px solid rgba(169, 189, 209, 0.08); }
 .run { background: var(--teal); color: #052a20; border: 0; border-radius: var(--r); padding: 12px; font-weight: 800; font-stretch: 85%; font-size: 17px; }
 .run:hover { filter: brightness(1.08); }
 .run.on { background: var(--yellow); color: #2a1d00; }
@@ -156,6 +160,7 @@ button:focus-visible, .ranking li:focus-visible, .top li:focus-visible, input:fo
 @media (max-width: 900px) {
   .app { height: auto; }
   .answers, .main { grid-template-columns: 1fr; }
+  .left-col { overflow: visible; padding-right: 0; }
   .map-wrap { height: 70vh; }
   .panel { position: static; width: auto; }
 }
@@ -179,9 +184,10 @@ button:focus-visible, .ranking li:focus-visible, .top li:focus-visible, input:fo
 
 /* Pasos del panel lateral */
 .paso { display: flex; flex-direction: column; gap: 7px; }
-.paso + .paso { border-top: 1px solid var(--line); padding-top: 12px; }
-.paso h3 { margin: 0; font-size: 18px; font-weight: 750; font-stretch: 80%; display: flex; align-items: baseline; gap: 8px; }
-.paso h3 .n { font-size: 22px; font-weight: 800; font-stretch: 66%; color: var(--yellow); flex-shrink: 0; min-width: 12px; }
+.paso { padding: 2px 0; }
+.paso + .paso { border-top: 1px solid rgba(169, 189, 209, 0.08); padding-top: 10px; }
+.paso h3 { margin: 0; font-size: 16px; font-weight: 700; font-stretch: 85%; display: flex; align-items: baseline; gap: 8px; color: #dbe8f5; }
+.paso h3 .n { font-size: 18px; font-weight: 800; font-stretch: 70%; color: var(--yellow); flex-shrink: 0; min-width: 12px; opacity: 0.9; }
 .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; background: var(--card2); padding: 2px; border-radius: var(--r); }
 .seg.cuatro { grid-template-columns: repeat(4, 1fr); }
 .seg button { border: 0; background: transparent; border-radius: 4px; padding: 6px 4px; font-size: 12px; font-weight: 700; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.15; }
@@ -335,7 +341,7 @@ body {
 .top-title b { font-weight: 800; font-stretch: 85%; }
 .top li { border-radius: 4px; }
 .kpis b { font-size: 17px; font-weight: 800; }
-.paso + .paso { border-top-color: var(--regla); }
+.paso + .paso { border-top-color: rgba(169, 189, 209, 0.08); }
 .tt-popup .maplibregl-popup-content { border-radius: var(--r); }
 .tt-head b { font-stretch: 85%; font-size: 14px; }
 .alerta, .quien-paga, .clima-card, .reportes-zona, .alerta-zona { border-radius: 4px; }
@@ -344,16 +350,18 @@ body {
   .top-bar { padding-bottom: 6px; }
   .marca-logo { width: 32px; height: 32px; }
   .eyebrow { font-size: 15.5px; }
-  .q { padding: 0 16px 6px 0; }
-  .q + .q { padding: 0 0 6px 16px; }
+  .q { padding: 8px 12px; }
+  .q + .q { padding: 8px 12px; }
 }
 /* Celular: el mapa primero, las dos respuestas debajo */
 @media (max-width: 900px) {
   .main { display: contents; }
   .main .map-wrap { order: 1; }
-  .answers { order: 2; border-bottom: 0; }
+  .left-col { order: 2; display: contents; }
+  .answers { order: 2; }
   .side { order: 3; }
-  .q, .q + .q { padding: 10px 0; border-left: 0; border-top: 1px solid var(--regla); }
+  .q, .q + .q { padding: 10px 12px; border-left: 1px solid rgba(169, 189, 209, 0.08); border-top: 0; }
+  .answers { gap: 10px; }
   h1 { font-size: 26px; }
   .fuente { font-size: 10.5px; }
 }
@@ -401,7 +409,7 @@ body {
 /* ——— Sample del reto: selectores, indicadores, lista de inmuebles, limpieza y alerta por lluvia ——— */
 .selectores { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
 .selectores .seg-mapa { box-shadow: none; }
-.seg.pestanas { grid-template-columns: 1fr 1fr; margin-bottom: 4px; }
+.seg.pestanas { grid-template-columns: repeat(3, 1fr); margin-bottom: 4px; }
 .pestanas button { flex: 1; }
 .tabla-ind { width: 100%; border-collapse: collapse; font-size: 12px; }
 .tabla-ind th { text-align: left; color: var(--muted); font-weight: 600; padding: 3px 4px; border-bottom: 1px solid var(--line); }
@@ -461,3 +469,20 @@ body {
 .campo-form { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px solid var(--regla); }
 .campo-form label { display: flex; flex-direction: column; gap: 3px; color: var(--muted); }
 .mt-sm { margin-top: 2px; }
+
+/* Tabla comparativa antes / despues (debajo del mapa) */
+.comparativa { margin-top: 10px; padding: 12px 14px; }
+.comparativa-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+.comparativa-table th {
+  text-align: left; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+  border-bottom: 1px solid var(--line); padding: 6px 8px;
+}
+.comparativa-table td {
+  border-bottom: 1px solid rgba(169, 189, 209, 0.08); padding: 6px 8px; color: var(--text);
+}
+.comparativa-table td:first-child { color: var(--muted); font-weight: 600; width: 40%; }
+.comparativa-table td:nth-child(2), .comparativa-table td:nth-child(3) { font-variant-numeric: tabular-nums; text-align: right; }
+.comparativa-table tr:last-child td { border-bottom: 0; }
+.delta { font-weight: 800; color: var(--teal); text-align: right; }
+.delta.mejora { color: #10b981; }
+.nota-comparativa { margin-top: 6px; font-size: 11px; color: var(--muted); line-height: 1.4; }

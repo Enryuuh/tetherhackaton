@@ -247,6 +247,8 @@ export default function App() {
     [datos, pesos, presupuesto, amenazas, clima, costeo, esReto],
   )
   const pos = useMemo(() => posiciones(r.inmuebles), [r.inmuebles])
+  const t = r.totales
+  const criticaBaja = t.criticosDespues < t.criticosAntes
   const zona = r.zonas.find((z) => z.barrio === zonaSel) ?? null
   const inmueble = r.inmuebles.find((e) => e.inmueble.id === inmSel) ?? null
 
@@ -378,10 +380,10 @@ export default function App() {
         </div>
       </header>
 
-      <KeyAnswers r={r} despues={despues} unidad={unidad} onZona={(b) => elegirZona(b)} />
-
       <div className="main">
-        <aside className="side card">
+        <div className="left-col">
+          <KeyAnswers r={r} despues={despues} unidad={unidad} onZona={(b) => elegirZona(b)} />
+          <aside className="side card">
           {esReto ? (
             <section className="paso">
               <h3>
@@ -597,7 +599,8 @@ export default function App() {
               (Decreto 1467 de 2019), unos {fmtCOP(150 * 1.750905)} con el mínimo de 2026 ($1.750.905, Decreto 1469 de 2025).
             </p>}
           </details>
-        </aside>
+          </aside>
+        </div>
 
         <div className="map-wrap">
           <MapView
@@ -796,6 +799,49 @@ export default function App() {
           {zona && <ZonePanel onVisita={sesion && funcionario ? guardarVisita : undefined} zona={zona} inmueble={funcionario ? inmueble : null} publico={!funcionario} posicion={inmueble ? pos.get(inmueble.inmueble.id) : undefined} pesos={pesos} unidad={unidad} reportes={reportesZona} onBorrarReporte={(id) => setReportes((rs) => rs.filter((x) => x.id !== id))} alerta={enAlerta.find((a) => a.barrio === zona.barrio)?.nivel} onClose={() => elegirZona(null)} />}
         </div>
       </div>
+
+      <section className="comparativa card">
+        <div className="eyebrow"><span className="qn">3</span> Comparativa antes y despu&eacute;s del plan</div>
+        <table className="comparativa-table">
+          <thead>
+            <tr>
+              <th>Indicador</th>
+              <th>Antes del plan</th>
+              <th>Despu&eacute;s del plan</th>
+              <th>Cambio</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Zonas en el plan</td>
+              <td>0</td>
+              <td>{t.zonasEnPlan}</td>
+              <td className="delta">{t.zonasEnPlan} m&aacute;s</td>
+            </tr>
+            <tr>
+              <td>Manzanas/Inmuebles cr&iacute;ticos</td>
+              <td>{t.criticosAntes}</td>
+              <td>{t.criticosDespues}</td>
+              <td className={criticaBaja ? 'delta mejora' : 'delta igual'}>{t.criticosQueBajan} menos</td>
+            </tr>
+            <tr>
+              <td>Personas en riesgo</td>
+              <td>{Math.round(t.personasRiesgoAntes).toLocaleString('es-CO')}</td>
+              <td>{Math.round(t.personasRiesgoDespues).toLocaleString('es-CO')}</td>
+              <td className="delta">{Math.round(t.personasRiesgoAntes - t.personasRiesgoDespues).toLocaleString('es-CO')} menos</td>
+            </tr>
+            <tr>
+              <td>Inversi&oacute;n estimada</td>
+              <td>—</td>
+              <td>{fmtCOP(t.costoPlan)}</td>
+              <td className="delta">presupuesto asignado</td>
+            </tr>
+          </tbody>
+        </table>
+        <p className="nota-comparativa">Los c&aacute;lculos usan riesgo = 100 × A × (w·Vf + (1−w)·Vs). Niveles: bajo &lt;25, medio 25–50, alto 50–75, cr&iacute;tico ≥75.</p>
+      </section>
+
+
     </div>
   )
 }
