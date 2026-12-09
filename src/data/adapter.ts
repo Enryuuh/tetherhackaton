@@ -4,7 +4,7 @@ import type { Amenaza, Inmueble } from './schema'
  * Adapter: lleva cualquier GeoJSON/CSV al esquema interno.
  * Para un dataset nuevo basta con agregar alias de columnas o un mapeo explícito.
  */
-export type Campo = Exclude<keyof Inmueble, 'lon' | 'lat'>
+export type Campo = Exclude<keyof Inmueble, 'lon' | 'lat' | 'fuentes'>
 
 export const ALIAS: Record<Campo | 'lon' | 'lat', string[]> = {
   id: ['id', 'ID', 'cod_predio', 'codigo', 'objectid', 'OBJECTID', 'fid'],
@@ -61,9 +61,18 @@ export function normalizarAmenaza(v: unknown): Amenaza {
 
 const bool = (v: unknown) => v === true || v === 1 || ['1', 'si', 'sí', 'true', 's'].includes(String(v ?? '').toLowerCase())
 
+/** Campos fuente_* del dataset → { variable: código }, o undefined si no trae ninguno. */
+function fuentesDe(row: Fila): Record<string, string> | undefined {
+  const out: Record<string, string> = {}
+  for (const [k, v] of Object.entries(row)) if (k.startsWith('fuente_') && v != null && v !== '') out[k.slice(7)] = String(v)
+  return Object.keys(out).length ? out : undefined
+}
+
 export function filaAInmueble(row: Fila, lon: number, lat: number, idx: number, mapeo: Mapeo = {}): Inmueble {
   const hogares = Math.max(1, Math.round(num(pick(row, 'hogares', mapeo), 1)))
+  const fuentes = fuentesDe(row)
   return {
+    ...(fuentes ? { fuentes } : {}),
     id: String(pick(row, 'id', mapeo) ?? `i${idx}`),
     lon,
     lat,

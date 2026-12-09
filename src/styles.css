@@ -355,3 +355,23 @@ body {
   .fuente { font-size: 10.5px; }
 }
 .panel .eyebrow { font-size: 14px; color: var(--muted); font-weight: 600; }
+
+/* Trazabilidad de la manzana */
+.traza { border-top: 1px solid var(--regla); padding-top: 6px; font-size: 12px; }
+.traza summary { cursor: pointer; font-weight: 700; list-style-position: outside; }
+.traza dl { margin: 6px 0 4px; display: grid; gap: 0; }
+.traza dl > div { display: grid; grid-template-columns: 92px 1fr; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--regla); }
+.traza dt { color: var(--muted); }
+.traza dd { margin: 0; line-height: 1.35; }
+.tipo-fuente { display: inline-block; font-size: 10px; font-weight: 700; padding: 0 5px; border-radius: 3px; margin-right: 2px; border: 1px solid currentColor; }
+.tipo-fuente.oficial { color: var(--teal); }
+.tipo-fuente.abierto { color: #8fb4d9; }
+.tipo-fuente.estimado { color: var(--yellow); }
+.traza code { font-size: 11px; }
+.traza a { color: var(--teal); }
+
+/* Con el panel de zona abierto y el mapa angosto, el panel baja para no tapar los botones del mapa */
+.map-wrap { container-type: inline-size; }
+@container (max-width: 980px) {
+  .panel:not(.alertas) { top: 110px; max-height: calc(100% - 122px); }
+}

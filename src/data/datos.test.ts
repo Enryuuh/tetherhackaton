@@ -8,6 +8,7 @@ import climaTxt from '../../public/data/clima/barranquilla.json?raw'
 import { desdeGeoJSON } from './adapter'
 import { AMENAZAS } from './schema'
 import { evaluar } from '../model/prioritize'
+import { fuenteLegible, VARIABLES_FUENTE } from './fuentes'
 
 type Props = Record<string, unknown>
 type FC = { type: string; features: { geometry: { type: string; coordinates: number[] }; properties: Props }[] }
@@ -117,6 +118,21 @@ describe('datos reales: unidad, peso y barrios', () => {
       expect(String(p.barrio).trim()).not.toBe('')
       expect(LOCALIDADES.has(String(p.localidad)), String(p.localidad)).toBe(true)
     }
+  })
+})
+
+describe('trazabilidad', () => {
+  it('el adapter conserva las fuentes de cada manzana', () => {
+    const leidos = desdeGeoJSON(real as never)
+    for (const i of leidos) {
+      expect(i.fuentes, i.id).toBeDefined()
+      for (const [k] of VARIABLES_FUENTE) expect(i.fuentes?.[k], `${i.id} fuente_${k}`).toBeTruthy()
+    }
+  })
+
+  it('cada código de fuente tiene texto legible (no se muestra el código crudo)', () => {
+    const codigos = new Set(real.features.flatMap((f) => Object.entries(f.properties).filter(([k]) => k.startsWith('fuente_')).map(([, v]) => String(v))))
+    for (const c of codigos) expect(fuenteLegible(c).texto, c).not.toBe(c)
   })
 })
 

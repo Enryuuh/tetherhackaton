@@ -5,6 +5,7 @@ import type { Pesos } from '../model/risk'
 import { BarraNiveles } from './KeyAnswers'
 import { fmt1, fmt2, fmtCOP } from './format'
 import { TIPO_REPORTE_LABEL, type Reporte } from '../data/reportes'
+import { codigoDane, fuenteLegible, TIPO_FUENTE_LABEL, VARIABLES_FUENTE } from '../data/fuentes'
 
 interface Props {
   zona: Zona
@@ -26,6 +27,43 @@ const ETIQ: Record<string, string> = {
   dependientes: 'Niños y adultos mayores',
   hacinamiento: 'Hacinamiento',
   estrato: 'Estrato bajo',
+}
+
+/** De dónde sale cada dato de la manzana: oficial, dato abierto o estimado. */
+function Trazabilidad({ fuentes, id }: { fuentes: Record<string, string>; id: string }) {
+  const filas = VARIABLES_FUENTE.filter(([k]) => fuentes[k]).map(([k, etiqueta]) => ({ k, etiqueta, ...fuenteLegible(fuentes[k]) }))
+  const estimados = filas.filter((f) => f.tipo === 'estimado').length
+  const dane = codigoDane(id)
+  return (
+    <details className="traza">
+      <summary>
+        De dónde sale cada dato
+        <span className="muted"> · {filas.length - estimados} medidos, {estimados} estimados</span>
+      </summary>
+      <dl>
+        {filas.map((f) => (
+          <div key={f.k}>
+            <dt>{f.etiqueta}</dt>
+            <dd>
+              <span className={`tipo-fuente ${f.tipo}`}>{TIPO_FUENTE_LABEL[f.tipo]}</span> {f.texto}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="small muted">
+        {dane && (
+          <>
+            Código DANE de la manzana: <code>{dane}</code>.{' '}
+          </>
+        )}
+        Métodos, licencias y fechas en{' '}
+        <a href="/data/real/FUENTES.md" target="_blank" rel="noreferrer">
+          FUENTES.md
+        </a>
+        .
+      </p>
+    </details>
+  )
 }
 
 function Desglose({ e, pesos, unidad }: { e: InmuebleEvaluado; pesos: Pesos; unidad: string }) {
@@ -81,6 +119,7 @@ function Desglose({ e, pesos, unidad }: { e: InmuebleEvaluado; pesos: Pesos; uni
           ' (zona fuera del presupuesto actual)'
         )}
       </div>
+      {i.fuentes && <Trazabilidad fuentes={i.fuentes} id={i.id} />}
     </div>
   )
 }

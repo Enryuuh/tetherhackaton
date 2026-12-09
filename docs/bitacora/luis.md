@@ -19,6 +19,20 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-08 23:05 · Trazabilidad por manzana y panel que no tapa los botones del mapa
+- **Qué:**
+  - El adapter ya no descarta los campos `fuente_*`: los guarda en `Inmueble.fuentes`, un campo opcional, así que el esquema sigue igual para otros datasets.
+  - El desglose de cada manzana trae «De dónde sale cada dato». Muestra las 10 variables con su origen en lenguaje simple, etiquetado como Oficial, Dato abierto o Estimado, junto con el código DANE de la manzana y un enlace a `FUENTES.md`.
+  - Con el mapa angosto (menos de 980 px, por container query), el panel de zona baja y deja visibles los botones del mapa, que antes lo tapaban.
+- **Por qué:** el reto pide un riesgo explicable y trazable. Antes la app no mostraba de dónde salía cada dato ni cuáles eran estimados.
+- **Archivos:** `src/data/fuentes.ts` (nuevo), `src/data/adapter.ts`, `src/data/schema.ts`, `src/components/ZonePanel.tsx`, `src/styles.css`, `src/data/datos.test.ts`, `README.md`.
+- **Cómo probarlo:** abre una zona, haz clic en una manzana y despliega «De dónde sale cada dato». `npm test` (59/59), `npm run build`.
+- **README actualizado:** fila «02 · Riesgo explicable» de la tabla de requisitos.
+- **Pendiente / avisos:**
+  - Ronaldo: si agregas un código `fuente_*` nuevo, tradúcelo en `src/data/fuentes.ts`. La prueba falla si queda sin texto.
+  - La Luz, Rebolo y La Chinita salen con «deslizamiento» dominante aunque son zonas planas de ribera. Hay que revisar el cruce con el POT U-10.
+- **PR:** pendiente.
+
 ## 2026-12-08 22:45 · Integración en main y prueba de contrato de datos
 - **Qué:**
   - Se unieron en `main` las ramas `pulido/luis` (PR #1), `pulido/ronaldo` (datos reales), `pulido/steven` (PR #3) y `pulido/pimienta` (PR #2). Único conflicto: el README (datos), resuelto con la versión POT de Ronaldo, conservando la fila de clima NASA POWER y el texto de la UI de Luis.

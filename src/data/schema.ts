@@ -31,6 +31,8 @@ export interface Inmueble {
   ipm: number
   /** Fracción de personas dependientes (niños + adultos mayores) 0-1 */
   dependientes: number
+  /** Trazabilidad: origen de cada variable (campos fuente_* del dataset, sin el prefijo) */
+  fuentes?: Record<string, string>
 }
 
 export type Nivel = 'bajo' | 'medio' | 'alto' | 'critico'
