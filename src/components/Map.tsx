@@ -352,7 +352,9 @@ function margenesOcupados(map: MLMap) {
       if (e.top - r.top < H / 2) top = Math.max(top, e.bottom - r.top + 12)
       else bottom = Math.max(bottom, r.bottom - e.top + 12)
     }
-  return { top: Math.min(top, H * 0.3), bottom: Math.min(bottom, H * 0.35), left: 20, right: 20 }
+  // A los lados, aire para los rótulos de zona (en el celular «3. Villanueva» quedaba cortado en el borde)
+  const lado = Math.min(90, r.width * 0.26)
+  return { top: Math.min(top, H * 0.3), bottom: Math.min(bottom, H * 0.35), left: lado, right: lado }
 }
 
 /** Cámara inclinada sobre una caja: deja aire arriba (botones) y abajo (rótulos y leyenda). */

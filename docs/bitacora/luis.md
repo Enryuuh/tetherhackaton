@@ -19,6 +19,17 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 01:20 · Mapa: margen lateral para que los rótulos de zona no se corten en el celular
+- **Qué:** el encuadre deja a cada lado el 26 % del ancho del mapa, con un máximo de 90 px, para los rótulos de zona.
+- **Por qué:** en el celular (375 px), «3. Villanueva», en la ribera este, quedaba cortado en el borde.
+- **Revisado sin cambios:**
+  - La poca amenaza de Centro, Modelo, Zona Franca y Barrio Abajo viene de manzanas junto al caño o al río (U-11 bajo, vegetación de orilla). Es coherente con las fuentes.
+  - El panel de El Bosque se ve correcto a 1280×720.
+- **Archivos:** `src/components/Map.tsx` (`margenesOcupados`).
+- **Cómo probarlo:** en vista de celular, al abrir se lee completo «3. Villanueva».
+- **README actualizado:** no aplica.
+- **PR:** pendiente.
+
 ## 2026-12-09 01:05 · Pregunta 1: el «por qué» abre con la cifra que fija el orden
 - **Qué:** cada zona de la Pregunta 1 empieza su razón con las personas expuestas y las manzanas críticas, en negrita. Por ejemplo: «20.428 personas expuestas, 3 manzanas críticas. Amenaza alta de incendio…».
 - **Por qué:** la razón era solo texto de plantilla y no decía por qué esa zona va antes que otra. El orden sale de las personas en riesgo, y ahora la cifra se ve.
