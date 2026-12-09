@@ -52,6 +52,7 @@ export default function App() {
   const [modoClima, setModoClima] = useState<ModoClima>({ tipo: 'base' })
   const [buscar, setBuscar] = useState('')
   const [localidad, setLocalidad] = useState('')
+  const [listaAbierta, setListaAbierta] = useState(false)
   const [verAlertas, setVerAlertas] = useState(false)
   // En el celular y en el proyector (720 px de alto) la leyenda arranca plegada para dejar ver la ciudad entera
   const [movil] = useState(() => window.matchMedia('(max-width: 900px), (max-height: 760px)').matches)
@@ -107,7 +108,6 @@ export default function App() {
     [data, pesos, presupuesto, amenazas, clima],
   )
   const t = r.totales
-  const criticaBaja = t.criticosDespues < t.criticosAntes
   const zona = r.zonas.find((z) => z.barrio === zonaSel) ?? null
   const inmueble = r.inmuebles.find((e) => e.inmueble.id === inmSel) ?? null
 
@@ -177,8 +177,10 @@ export default function App() {
           ? `Archivo ${archivo}: ${data.length.toLocaleString('es-CO')} inmuebles`
           : `Datos semilla sintéticos de demostración: ${data.length.toLocaleString('es-CO')} inmuebles`
 
+  const soloMapa = new URLSearchParams(window.location.search).get('solo') === 'mapa'
+
   return (
-    <div className="app">
+    <div className={soloMapa ? 'app solo-mapa' : 'app'}>
       <header className="top-bar">
         <div className="marca">
           <svg className="marca-logo" viewBox="0 0 40 40" aria-hidden="true">
@@ -367,6 +369,65 @@ export default function App() {
             vista={vista}
             tresD={tresD}
           />
+          {soloMapa && (
+            <div className={`barrios-lista${listaAbierta ? '' : ' plegada'}`}>
+              <button
+                type="button"
+                className="barrios-toggle"
+                aria-expanded={listaAbierta}
+                onClick={() => setListaAbierta((v) => !v)}
+              >
+                Barrios{zonaSel ? ` · ${zonaSel}` : ''} <span aria-hidden="true">{listaAbierta ? '▾' : '▸'}</span>
+              </button>
+              {listaAbierta && (
+                <>
+              <input
+                className="buscar"
+                type="search"
+                placeholder="Buscar barrio…"
+                value={buscar}
+                onChange={(e) => setBuscar(e.target.value)}
+                aria-label="Buscar barrio"
+              />
+              {localidades.length > 1 && (
+                <select className="buscar" value={localidad} onChange={(e) => setLocalidad(e.target.value)} aria-label="Localidad">
+                  <option value="">Todas las localidades</option>
+                  {localidades.map((l) => (
+                    <option key={l} value={l}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <ol className="ranking">
+                {visibles.map((z) => (
+                  <li
+                    key={z.barrio}
+                    className={`${z.barrio === zonaSel ? 'sel' : ''} ${z.enPlan || !cuesta(z) ? '' : 'fuera'}`}
+                    onClick={() => elegirZona(z.barrio)}
+                    tabIndex={0}
+                    onKeyDown={(e) => e.key === 'Enter' && elegirZona(z.barrio)}
+                  >
+                    <span className="orden">{z.orden}</span>
+                    <span className="nombre">
+                      {z.barrio}
+                      <small>{z.localidad}</small>
+                    </span>
+                    <span className="chip con-icono" style={{ background: MEDIDA_COLOR[z.medida] }}>
+                      <Icono n={z.medida} size={12} grosor={2.6} />
+                      {MEDIDA_LABEL[z.medida]}
+                    </span>
+                    <span className="crit" title={fem ? 'Manzanas críticas' : 'Inmuebles críticos'}>
+                      {z.niveles.critico || ''}
+                    </span>
+                  </li>
+                ))}
+                {!visibles.length && <li className="muted small">Ningún barrio coincide.</li>}
+              </ol>
+                </>
+              )}
+            </div>
+          )}
           <div className="acciones-mapa">
             <button className={`run ${despues ? 'on' : ''}`} onClick={() => setDespues((d) => !d)}>
               {despues ? '↺ Ver situación actual' : '▶ Ejecutar plan'}
@@ -514,48 +575,6 @@ export default function App() {
           {zona && <ZonePanel zona={zona} inmueble={inmueble} pesos={pesos} unidad={unidad} reportes={reportesZona} onBorrarReporte={(id) => setReportes((rs) => rs.filter((x) => x.id !== id))} alerta={enAlerta.find((a) => a.barrio === zona.barrio)?.nivel} onClose={() => elegirZona(null)} />}
         </div>
       </div>
-
-      <section className="comparativa card">
-        <div className="eyebrow"><span className="qn">3</span> Comparativa antes y despu&eacute;s del plan</div>
-        <table className="comparativa-table">
-          <thead>
-            <tr>
-              <th>Indicador</th>
-              <th>Antes del plan</th>
-              <th>Despu&eacute;s del plan</th>
-              <th>Cambio</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Zonas en el plan</td>
-              <td>0</td>
-              <td>{t.zonasEnPlan}</td>
-              <td className="delta">{t.zonasEnPlan} m&aacute;s</td>
-            </tr>
-            <tr>
-              <td>Manzanas/Inmuebles cr&iacute;ticos</td>
-              <td>{t.criticosAntes}</td>
-              <td>{t.criticosDespues}</td>
-              <td className={criticaBaja ? 'delta mejora' : 'delta igual'}>{t.criticosQueBajan} menos</td>
-            </tr>
-            <tr>
-              <td>Personas en riesgo</td>
-              <td>{Math.round(t.personasRiesgoAntes).toLocaleString('es-CO')}</td>
-              <td>{Math.round(t.personasRiesgoDespues).toLocaleString('es-CO')}</td>
-              <td className="delta">{Math.round(t.personasRiesgoAntes - t.personasRiesgoDespues).toLocaleString('es-CO')} menos</td>
-            </tr>
-            <tr>
-              <td>Inversi&oacute;n estimada</td>
-              <td>—</td>
-              <td>{fmtCOP(t.costoPlan)}</td>
-              <td className="delta">presupuesto asignado</td>
-            </tr>
-          </tbody>
-        </table>
-        <p className="nota-comparativa">Los c&aacute;lculos usan riesgo = 100 × A × (w·Vf + (1−w)·Vs). Niveles: bajo &lt;25, medio 25–50, alto 50–75, cr&iacute;tico ≥75.</p>
-      </section>
-
 
     </div>
   )

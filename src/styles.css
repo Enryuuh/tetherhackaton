@@ -95,6 +95,15 @@ h1 { margin: 0; font-size: 34px; font-weight: 800; font-stretch: 66%; letter-spa
 
 /* Mapa */
 .map-wrap { position: relative; border-radius: var(--r); overflow: hidden; border: 1px solid var(--line); }
+.app.solo-mapa { padding: 0; gap: 0; }
+.app.solo-mapa .top-bar, .app.solo-mapa .left-col, .app.solo-mapa .leyenda { display: none; }
+.app.solo-mapa .main { grid-template-columns: 1fr; }
+.app.solo-mapa .map-wrap { border-radius: 0; border: none; }
+.barrios-lista { position: absolute; top: 50%; transform: translateY(-50%); left: 12px; z-index: 5; width: min(260px, 78vw); max-height: 70vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: rgba(12, 26, 43, 0.94); border: 1px solid var(--line); border-radius: var(--r); }
+.barrios-lista.plegada { width: auto; max-height: none; overflow: visible; padding: 0; background: transparent; border: none; }
+.barrios-toggle { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 999px; background: rgba(12, 26, 43, 0.94); color: var(--text); font-weight: 700; cursor: pointer; text-align: left; }
+.barrios-lista:not(.plegada) .barrios-toggle { border: none; border-radius: 0; background: transparent; padding: 2px 0 8px; }
+.barrios-lista .ranking { overflow: visible; }
 .map { position: absolute; inset: 0; }
 .leyenda { position: absolute; left: 12px; bottom: 12px; padding: 8px 12px; display: flex; gap: 10px; font-size: 12px; align-items: center; }
 .lv::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; }
@@ -406,19 +415,4 @@ body {
 /* Antes de «Ejecutar plan», la barra de después no debe leerse como «el plan no cambia nada» */
 .barra-sin-ejecutar { opacity: 0.25; filter: grayscale(1); }
 
-/* Tabla comparativa antes / despues (debajo del mapa) */
-.comparativa { margin-top: 10px; }
-.comparativa-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
-.comparativa-table th {
-  text-align: left; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
-  border-bottom: 1px solid var(--line); padding: 6px 8px;
-}
-.comparativa-table td {
-  border-bottom: 1px solid rgba(169, 189, 209, 0.08); padding: 6px 8px; color: var(--text);
-}
-.comparativa-table td:first-child { color: var(--muted); font-weight: 600; width: 40%; }
-.comparativa-table td:nth-child(2), .comparativa-table td:nth-child(3) { font-variant-numeric: tabular-nums; text-align: right; }
-.comparativa-table tr:last-child td { border-bottom: 0; }
-.delta { font-weight: 800; color: var(--teal); text-align: right; }
-.delta.mejora { color: #10b981; }
-.nota-comparativa { margin-top: 6px; font-size: 11px; color: var(--muted); line-height: 1.4; }
+
