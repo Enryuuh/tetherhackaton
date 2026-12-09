@@ -603,6 +603,15 @@ export default function App() {
             <button className={`btn-mapa ${verAlertas ? 'activo' : ''}`} onClick={() => setVerAlertas((v) => !v)}>
               <Icono n="campana" size={14} /> Alertas{personasAlerta > 0 && verAlertas ? ` · ${personasAlerta.toLocaleString('es-CO')}` : ''}
             </button>
+            {!funcionario && (
+              <button
+                className="btn-mapa aviso-pub"
+                onClick={() => (supabaseConfigurado && !sesion ? setVerLogin(true) : setRol('funcionario'))}
+                title="En Consulta Pública se ocultan los inmuebles individuales por Ley 1581"
+              >
+                🔒 Modo público · Ver {data.length.toLocaleString('es-CO')} inmuebles
+              </button>
+            )}
             {!esReto && (
               <button className={`btn-mapa ${modoReporte ? 'activo' : ''}`} onClick={() => (setModoReporte((m) => !m), setPendiente(null))}>
                 <Icono n="pin" size={14} /> {modoReporte ? 'Toca el mapa…' : 'Reportar'}

@@ -549,18 +549,8 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         layout: { 'line-join': 'round' },
         paint: { 'line-color': '#5eead4', 'line-width': 2.2, 'line-opacity': 0, 'line-opacity-transition': { duration: 900 } },
       })
-      // Sample del reto: franja de amenaza media y alta (rellenos exactos), borde de cada zona y cauces
+      // Sample del reto: franja de amenaza alta (relleno suave), borde de cada zona y cauces
       map.addSource('reto-amenaza', { type: 'geojson', data: VACIO })
-      map.addLayer({
-        id: 'reto-media',
-        type: 'fill',
-        source: 'reto-amenaza',
-        filter: ['all', ['==', ['get', 'elemento'], 'zona'], ['==', ['get', 'nivel_amenaza'], 'media']],
-        paint: {
-          'fill-color': ['match', ['get', 'tipo_amenaza'], 'inundacion', COLOR_AMENAZA.inundacion, 'deslizamiento', COLOR_AMENAZA.deslizamiento, COLOR_AMENAZA.incendio],
-          'fill-opacity': 0.08,
-        },
-      })
       map.addLayer({
         id: 'reto-alta',
         type: 'fill',
@@ -568,7 +558,7 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         filter: ['all', ['==', ['get', 'elemento'], 'zona'], ['==', ['get', 'nivel_amenaza'], 'alta']],
         paint: {
           'fill-color': ['match', ['get', 'tipo_amenaza'], 'inundacion', COLOR_AMENAZA.inundacion, 'deslizamiento', COLOR_AMENAZA.deslizamiento, COLOR_AMENAZA.incendio],
-          'fill-opacity': 0.24,
+          'fill-opacity': 0.16,
         },
       })
       map.addLayer({
@@ -578,9 +568,9 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         filter: ['==', ['get', 'elemento'], 'zona'],
         paint: {
           'line-color': ['match', ['get', 'tipo_amenaza'], 'inundacion', COLOR_AMENAZA.inundacion, 'deslizamiento', COLOR_AMENAZA.deslizamiento, COLOR_AMENAZA.incendio],
-          'line-width': ['match', ['get', 'nivel_amenaza'], 'alta', 1.8, 1],
+          'line-width': ['match', ['get', 'nivel_amenaza'], 'alta', 1.4, 0.9],
           'line-dasharray': [2, 1.5],
-          'line-opacity': 0.85,
+          'line-opacity': 0.65,
         },
       })
       map.addLayer({
@@ -589,7 +579,7 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         source: 'reto-amenaza',
         filter: ['==', ['get', 'elemento'], 'cauce'],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#38bdf8', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 2.2, 15, 4.5], 'line-opacity': 0.95 },
+        paint: { 'line-color': '#38bdf8', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.8, 15, 4], 'line-opacity': 0.9 },
       })
       // Zonas oficiales de inundación del Distrito (POT U-11): en Barranquilla el arroyo corre por la
       // calle, así que estas franjas son las calles que se vuelven río. OSM casi no las tiene.
