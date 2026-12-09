@@ -160,6 +160,12 @@ export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmueble
       </div>
       {alerta && <div className={`alerta-zona ${alerta}`}><Icono n="alerta" size={15} /> Alerta {alerta} con el clima seleccionado: avisar a la comunidad.</div>}
       <p className="razon">{z.razon}</p>
+      {z.amenazaDominante === 'incendio' && unidad === 'manzanas' && (
+        <p className="small muted nota-fuente">
+          Barranquilla no publica un mapa oficial de amenaza por incendio. Este nivel es un indicador hecho con focos de calor satelitales
+          (NASA FIRMS, 2001–2025) y la vegetación de ESA WorldCover. Un foco se ubica con ~375 m de precisión y puede ser una quema de lote o de basura.
+        </p>
+      )}
       {reportes.length > 0 && (
         <div className="reportes-zona">
           <b className="small">Reportes ciudadanos ({reportes.length}): inspeccionar</b>

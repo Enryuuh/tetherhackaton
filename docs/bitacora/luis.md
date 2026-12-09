@@ -19,6 +19,14 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 05:05 · Panel de zona: el incendio se presenta como indicador satelital, no como mapa oficial
+- **Qué:** en las zonas con incendio como amenaza dominante (datos reales), el panel agrega una nota bajo la razón: Barranquilla no publica un mapa oficial de amenaza por incendio. El nivel es un indicador hecho con focos de calor satelitales (NASA FIRMS, 2001–2025) y vegetación de ESA WorldCover; cada foco tiene ~375 m de precisión y puede ser una quema de lote o de basura.
+- **Por qué:** dos de las tres primeras zonas son de incendio (Villas de San Pablo y Villanueva). El jurado debe ver en la app, no solo en `FUENTES.md`, qué tan firme es esa amenaza frente a las de inundación y deslizamiento, que sí son oficiales (POT).
+- **También:** la aclaración «contados por manzana del censo» del título de la Pregunta 2 ahora fluye con el texto del título; en pantallas medianas se partía en pedazos al lado.
+- **Pruebas:** 67/67 y build. Verificado en el navegador con el panel de Villanueva, y el título a 1133 px y a 1280×720.
+- **Archivos:** `src/components/ZonePanel.tsx`, `src/components/KeyAnswers.tsx`, `src/styles.css`.
+- **PR:** pendiente.
+
 ## 2026-12-09 04:45 · Datos: revisión de las críticas por incendio que el mapa oficial no cubre
 - **Qué:** se revisaron una por una las 31 manzanas críticas (fuente de la amenaza, nivel oficial y vulnerabilidad).
   - Las 22 que caen en áreas en riesgo oficiales son de deslizamiento (POT U-10) o incendio.
