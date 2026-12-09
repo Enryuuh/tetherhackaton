@@ -19,6 +19,213 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-08 · Segunda pasada de diseño con la skill frontend-design: regla de nivel y menos «cara de IA»
+- **Qué:**
+  - Se revisó el rediseño anterior con la skill oficial `frontend-design` de Anthropic y se quitó lo que ella marca como señal de diseño generado:
+    - Mayúsculas en titulares y etiquetas.
+    - El color de acento en una sola palabra del título.
+    - La fuente monoespaciada en etiquetas pequeñas.
+    - Los textos unidos con «·».
+    - La numeración «04» en algo que no es un paso.
+    - Las marcas de esquina del mapa.
+  - Queda una sola familia, Archivo: condensada para titulares y cifras, normal para el texto.
+  - Pieza distintiva: una **regla de nivel** junto a la Pregunta 2, como las reglas de los arroyos. El agua marca las manzanas críticas que quedan y baja al ejecutar el plan.
+  - Títulos de las preguntas más grandes en el proyector. Cabecera: «Barranquilla Previene», con el reto como subtítulo.
+- **Por qué:** pedido de Luis de que la interfaz tenga identidad propia y no parezca hecha con IA.
+- **Archivos:** `src/styles.css`, `src/components/KeyAnswers.tsx`, `src/components/ZonePanel.tsx`, `src/App.tsx` (solo textos de cabecera, fuente de datos, numeración y leyenda), `index.html`, `README.md`.
+- **Cómo probarlo:** `npm run dev` → «Ejecutar plan»: la regla de la Pregunta 2 baja de lleno a ~79 %. Probar en 1280×720 y 375 px. `npm test` (38/38) y `npm run build`.
+- **README actualizado:** «Identidad visual» en la sección 01 y nota en la tarea «Sistema visual».
+- **Pendiente / avisos:** Maxy, en `App.tsx` solo cambiaron textos visibles; no se tocó ninguna lógica.
+- **PR:** pendiente.
+
+## 2026-12-07 · Rediseño de la interfaz («atlas de protección civil») y resultado del plan visible en el mapa
+- **Qué:**
+  - **Mapa:**
+    - Al ejecutar el plan, las zonas atendidas se encienden con un contorno verde y su rótulo suma «−X % en riesgo».
+    - En 3D, la cámara se acerca a las zonas del plan mientras bajan sus columnas, y vuelve al núcleo al deshacerlo. El encuadre 3D deja aire arriba y abajo para los botones y los rótulos.
+    - Al elegir una zona, el mapa encuadra el polígono completo del barrio en el espacio libre a la izquierda del panel (en celular, sin ese margen).
+  - **Cifras:**
+    - El panel de zona usa separador de miles («28.210»).
+    - «pers.-riesgo menos / $1.000 M» ahora dice «personas menos en riesgo por cada $1.000 M».
+    - Antes de ejecutar el plan, la Pregunta 2 muestra «¿?» y «—» en lugar de «0» y «−0 %».
+  - **Identidad visual:**
+    - Tipografía: Archivo condensada para titulares, IBM Plex Mono para cifras. Antes se pedía DM Sans, que nunca se cargaba, y caía en Segoe UI.
+    - Se cambiaron las cajas redondeadas por reglas finas. Las preguntas pasan a ser una franja editorial con «P1»/«P2», y los pasos llevan numeración «01–04».
+    - Fondo tenue de curvas de nivel, marcas de registro cartográfico en las esquinas del mapa, logo propio y esquinas más rectas.
+  - **Celular:** el orden pasa a ser mapa → preguntas → panel; antes las preguntas quedaban a ~1.400 px antes del mapa.
+- **Por qué:** en la revisión con capturas, el efecto del plan casi no se notaba, el panel tapaba la zona elegida y la interfaz se veía genérica, «hecha con IA». También cierra la tarea «Sistema visual».
+- **Archivos:** `src/components/Map.tsx`, `src/components/KeyAnswers.tsx`, `src/components/ZonePanel.tsx`, `src/App.tsx` (solo estructura visual: cabecera y numeración de pasos), `src/styles.css`, `index.html`, `README.md`.
+- **Cómo probarlo:**
+  - `npm run dev`, ver ranking → zona: el barrio queda a la izquierda del panel.
+  - Pulsar «Vista 3D» y luego «Ejecutar plan»: la cámara va a las zonas del plan, que se encienden en verde con «−X % en riesgo».
+  - Probar en 1280×720 y 375 px.
+  - `npm test` (38/38) y `npm run build`.
+- **README actualizado:** sección 01 (vista 3D, resultado del plan, zona seleccionada, identidad visual) y tareas de diseño de Luis.
+- **Pendiente / avisos:**
+  - Maxy: en `App.tsx` solo cambió el marcado de la cabecera y los números de los pasos; no se tocó ninguna lógica.
+  - Las fuentes vienen de Google Fonts. Sin internet se usa la fuente del sistema, y el mapa base igual necesita conexión.
+- **PR:** pendiente.
+
+## 2026-12-07 · Mapa: vista 3D por personas en riesgo y «Colorear por»
+- **Qué:**
+  - **Vista 3D** (botón «Vista 3D» sobre el mapa):
+    - Cada barrio se levanta como una columna. La altura sale de sus personas-equivalentes en riesgo (Σ riesgo/100 × personas, el mismo criterio de prioridad) y el color, de su riesgo promedio.
+    - Al pulsar «Ejecutar plan», las columnas bajan y cambian de color en ~1 s.
+    - La cámara se inclina y encuadra el núcleo urbano, ignorando barrios sueltos lejanos. Los puntos se ocultan para que se lean las columnas, y la leyenda se pliega.
+  - **«Colorear por»** Riesgo / Amenaza / Medida: cambia el color de las manzanas para ver dónde está cada amenaza o qué medida le toca a cada una. El resplandor de críticos solo se muestra en «Riesgo», y la leyenda marca qué grupo da el color.
+  - Brújula con inclinación y escala métrica en el mapa. El tooltip de barrio ahora muestra sus personas-equivalentes en riesgo.
+  - Clic y tooltip también funcionan sobre las columnas 3D.
+- **Por qué:** pedido de Luis («sigue mejorándola»). La vista 3D hace visible de un vistazo dónde se concentra la gente en riesgo y cuánto baja con el plan: buen momento para la demo.
+- **Archivos:** `src/components/Map.tsx`, `src/components/iconos.tsx`, `src/App.tsx`, `src/styles.css`
+- **Cómo probarlo:**
+  1. `npm run dev`.
+  2. «Vista 3D», luego «Ejecutar plan» para ver bajar las columnas; «Vista plana» para volver.
+  3. Prueba «Colorear por» Amenaza y Medida.
+  4. Verificado en 1280×720 y en celular (375 px).
+- **README actualizado:** sección 01 (Mapa interactivo).
+- **PR:** pendiente.
+
+## 2026-12-07 · Mapa: iconos de medida y amenaza, mapa base propio y leyenda nueva
+- **Qué:**
+  - **Iconos propios** (`src/components/iconos.tsx`, sin librerías) para amenazas, medidas, tipos de reporte y alertas. Se pintan como imágenes de MapLibre y como SVG en la interfaz.
+  - **Zonas:** insignia con el icono y el color de la medida y una mini-insignia de la amenaza dominante. Las del plan son más grandes.
+  - **Manzanas:** las de riesgo bajo son semitransparentes y un poco más chicas; los críticos tienen resplandor rojo, que se apaga al ejecutar el plan. Desde zoom 15 se ve el icono de la amenaza sobre cada punto.
+  - **Alertas:** triángulo rojo o naranja, relleno suave y contorno que late (respeta `prefers-reduced-motion`).
+  - **Reportes:** pin violeta con el icono del tipo de reporte.
+  - **Mapa base:** fondo navy, agua azul, arroyos y caños resaltados, menos etiquetas. Resaltado al pasar el mouse por un barrio y viñeta suave en los bordes.
+  - **Leyenda** agrupada (riesgo, medida, amenaza) con los mismos iconos; se pliega con el panel de zona o de alertas y arranca plegada en el celular.
+  - Iconos también en los botones del mapa, en el ranking, en el panel de zona y en el formulario de reporte (reemplazan los emoji).
+  - Arreglo: al desmontar el mapa se vacía la cola de cambios pendientes, que antes podía aplicarse sobre un mapa ya eliminado.
+  - **Arroyos:** capa propia sobre los barrios con los arroyos y caños de OSM (Lipaya, La Esmeralda, Rosales, Manga-Olivos, Caño Soledad…) y su nombre desde zoom 13,5. Los arroyos chicos solo aparecen al acercarse.
+  - El latido de las alertas dura 8 s y luego queda fijo, para no repintar el mapa durante toda la demo.
+  - En el celular la leyenda sube para no quedar debajo de la atribución de OSM/CARTO.
+- **Por qué:** pedido de Luis: que el mapa se vea bonito y con iconos relevantes para la demo.
+- **Archivos:** `src/components/iconos.tsx`, `src/components/Map.tsx`, `src/components/ZonePanel.tsx`, `src/App.tsx`, `src/styles.css`
+- **Cómo probarlo:**
+  1. `npm run dev`. Revisa las insignias de zona y la leyenda.
+  2. Acércate a una zona hasta ver los iconos de amenaza en las manzanas.
+  3. Pulsa «Ejecutar plan» y mira cómo se apaga el resplandor.
+  4. En «Alertas», pulsa «Simular el peor aguacero» y revisa los triángulos.
+  5. Pulsa «Reportar» y mira el pin.
+  6. Verificado en 1280×720 y en celular (375 px): ranking → zona → clic en manzana → «Ejecutar plan», tooltips y resaltado de barrio.
+- **README actualizado:** sección 01 (Mapa interactivo), árbol de archivos y casillas de diseño del mapa.
+- **PR:** pendiente.
+
+## 2026-12-07 · Justificación económica y bloque «¿Quién paga?»
+- **Qué:**
+  - **`docs/financiamiento.md`:** justificación económica con fuentes.
+    - Prevenir ahorra entre $4 y $6 por cada $1 (NIBS 2019; Banco Mundial, *Lifelines* 2019), y las alertas tempranas tienen una relación de 1:9.
+    - Precedentes en Barranquilla: valorización, créditos FDN y BID, y $1,2 billones invertidos en arroyos.
+    - Mezcla público-privada por medida.
+    - Pago por resultados y seguro paramétrico, que la app hace posibles.
+    - Qué no se usa (obras por impuestos) y por qué, y una lista de lo que falta verificar.
+  - **App** (`src/model/financiamiento.ts`, `QuienPaga.tsx`), en el paso 3:
+    - El costo del plan elegido se reparte entre público, banca de desarrollo y cooperación, beneficiarios y privado.
+    - Muestra las pérdidas evitadas estimadas (4:1) y una tabla de fuentes.
+    - La mezcla cambia al mover el presupuesto: al 25% es 20% público; con el plan completo, ≈ 28%.
+- **Por qué:** pedido de Luis. Decir «lo paga la Alcaldía» no suma en el jurado; hace falta mostrar una mezcla de financiamiento público y privado.
+- **Archivos:** `docs/financiamiento.md`, `src/model/financiamiento.ts`, `src/model/model.test.ts`, `src/components/QuienPaga.tsx`, `src/App.tsx`, `src/styles.css`
+- **Cómo probarlo:**
+  1. `npm test` (38 tests).
+  2. `npm run dev` → paso 3 → «¿Quién paga?».
+  3. Mueve el presupuesto y abre «Ver fuentes y supuestos».
+- **README actualizado:** Resumen (justificación económica), sección 03 (financiamiento mixto) y casillas de Luis.
+- **Pendiente / avisos:**
+  - **Steven:** pasar las cifras y fuentes de `docs/financiamiento.md` al pitch.
+  - **Pimienta:** verificar subsidio VIS 2026, si Barranquilla es ZOMAC, el estudio de Fenalco y el informe de la Comisión Global de Adaptación.
+  - Los porcentajes son una propuesta del equipo y deben presentarse así.
+
+## 2026-12-07 · Alertas tempranas «¿A quién avisar?» y reportes ciudadanos (prototipos)
+- **Qué:**
+  - **Alertas** (`src/model/alertas.ts`, `AlertasPanel.tsx`):
+    - Cuando el clima de NASA POWER supera lo normal para una amenaza, se activa una alerta: naranja con multiplicador ≥ 1,15 y roja con ≥ 1,3.
+    - Lista los barrios con manzanas en riesgo alto o crítico y las personas a avisar.
+    - Prepara un mensaje listo para copiar (WhatsApp, SMS, perifoneo) con recomendaciones y la línea 123. No envía nada.
+    - En el mapa, los barrios en alerta llevan contorno rojo o naranja.
+    - El botón «Simular el peor aguacero registrado» pone el 30 de abril de 2026 (316 mm en 3 días): alerta roja por inundación en 92 barrios, con 212.160 personas.
+  - **Reportes ciudadanos** (`src/data/reportes.ts`):
+    - Botón «📍 Reportar» → toca el mapa → tipo (arroyo creciendo, calle inundada, grieta, deslizamiento, humo, vivienda en peligro) y texto opcional.
+    - Aparece como punto violeta en el mapa y en el panel de la zona, con opción de borrar.
+    - Se guarda **solo en el navegador** (localStorage), sin servidor ni datos personales. No cambia el puntaje: marca la zona para inspección.
+- **Por qué:** se tomaron de la propuesta «Barranquilla Resiliente 360» las ideas que se pueden construir sin backend: responden «¿qué podría pasar, dónde y a quién avisar?». IoT, blockchain, centro de operaciones y gemelo digital quedan como visión futura en el pitch.
+- **Archivos:** `src/model/alertas.ts`, `src/model/model.test.ts`, `src/data/reportes.ts`, `src/components/AlertasPanel.tsx`, `src/components/ClimaPanel.tsx`, `src/components/Map.tsx`, `src/components/ZonePanel.tsx`, `src/App.tsx`, `src/styles.css`
+- **Cómo probarlo:**
+  1. `npm test` (35 tests).
+  2. `npm run dev` → «🔔 Alertas» → «Simular el peor aguacero registrado».
+  3. Clic en un barrio de la lista y luego «Copiar mensaje».
+  4. «📍 Reportar» → toca el mapa → «Enviar reporte».
+- **README actualizado:** Resumen (alertas y reportes), sección 2 (02c Alertas y reportes) y casillas de Luis.
+- **Pendiente / avisos:**
+  - **Steven:** en el pitch, presentar los dos como prototipos de demostración y usar la narrativa «Detectar → Analizar → Prevenir → Actuar».
+  - **Maxy:** nuevos estados en `App.tsx`: alertas, modo reporte y reportes.
+
+## 2026-12-07 · Razones en lenguaje simple y tarjetas legibles en el proyector
+- **Qué:**
+  - **Razones de cada zona sin números técnicos.** Ejemplo: «Amenaza alta de inundación por arroyos sobre viviendas frágiles: hay que bajar el peligro en la fuente con…». Los valores A, Vf y Vs siguen en el panel de zona.
+  - **Casos borde explicados en la razón:**
+    - zona a reubicar donde ningún caso cumple el criterio: se protege con obras;
+    - críticos con mitigación puntual en zonas de vigilar o comunicar.
+  - **Unidad correcta:** el panel y las tarjetas dicen «manzana» con datos reales e «inmueble» con la semilla, con la concordancia de género correcta.
+  - **Tarjetas de las dos preguntas:** letra más grande para leerlas desde el fondo de la sala.
+- **Por qué:** tareas de Luis «textos de por qué claros para el jurado» y «tarjetas legibles en 3 segundos».
+- **Archivos:** `src/model/measures.ts`, `src/model/prioritize.ts`, `src/components/ZonePanel.tsx`, `src/components/KeyAnswers.tsx`, `src/App.tsx`, `src/styles.css`
+- **Cómo probarlo:**
+  1. `npm test` (32 tests).
+  2. `npm run dev` a 1280×720.
+  3. Abre «Ciudadela 20 de Julio»: es vigilar y dice que sus 2 casos críticos reciben mitigación puntual.
+- **README actualizado:** ejemplo de razón en el Resumen y casillas de Luis.
+
+## 2026-12-07 · Todos los barrios en el mapa, filtros más simples y calibración con datos reales
+- **Qué:**
+  - **Mapa:** se dibujan los 212 barrios (polígonos OSM), pintados por riesgo promedio, antes y después del plan. Los barrios sin datos tienen borde punteado: ya no quedan zonas de Barranquilla «sin marcar».
+    - Los puntos crecen con las personas.
+    - A zoom bajo solo se rotulan las zonas del plan y las 12 primeras.
+    - El tooltip funciona sobre barrios y sobre puntos.
+    - El mapa arranca encuadrando toda la ciudad.
+    - «Ejecutar plan» quedó flotando sobre el mapa.
+  - **Filtros:** panel en 3 pasos con preguntas: temporada (Año normal / Lluvias / Sequía), amenaza (una opción, con conteos) y presupuesto en % del costo total («alcanza para N zonas», costo de la siguiente).
+    - El ranking tiene buscador, filtro por localidad y la línea «Hasta aquí alcanza el presupuesto».
+    - Pesos, carga de archivos y supuestos pasaron a «Ajustes avanzados», con etiquetas simples.
+  - **Modelo:** con los datos reales (agregados por manzana) solo había 1 crítico.
+    - Vf y Vs pasan a percentil frente a la ciudad (`normalizadorRelativo`).
+    - Los costos se cuentan **por hogar**.
+    - Los críticos de zonas en vigilar o comunicar reciben mitigación puntual.
+    - Los totales incluyen personas críticas y personas que bajan de nivel.
+  - **Celular:** el mapa va antes del panel y el ranking tiene scroll propio.
+- **Por qué:** pedido de Luis («zonas de Barranquilla que no marcaba nada, filtros más sencillos de entender, mejorar mucho el UX») y tarea de calibrar con datos reales.
+- **Archivos:** `src/model/risk.ts`, `src/model/measures.ts`, `src/model/prioritize.ts`, `src/model/model.test.ts`, `src/components/Map.tsx`, `src/components/ClimaPanel.tsx`, `src/components/KeyAnswers.tsx`, `src/App.tsx`, `src/styles.css`
+- **Cómo probarlo:**
+  1. `npm test` (32 tests).
+  2. `npm run dev`. Con `public/data/real/*.geojson` presentes, el mapa muestra toda la ciudad.
+  3. Pulsa «Ejecutar plan»: con 25% de presupuesto, 56 de 270 manzanas críticas bajan de nivel (6.339 personas) en 8 zonas.
+  4. Prueba la búsqueda y la localidad en el ranking.
+- **README actualizado:**
+  - Resumen: mapa, tabla de cifras reales por presupuesto, temporadas y estado.
+  - Secciones 01 (mapa y panel en 3 pasos), 02 (vulnerabilidad relativa) y 03 (costos por hogar y mitigación puntual).
+  - Sección 3, Datos (carga de archivos).
+  - Casillas de Luis.
+- **Pendiente / avisos:**
+  - **Ronaldo:** `public/data/real/inmuebles.geojson`, `barrios.geojson`, `FUENTES.md` y `scripts/build_data.py` los generó el pipeline, pero **no van en este PR** (son de tu rol). Revísalos y súbelos en el tuyo: la app los usa apenas estén en `main`.
+  - **Steven:** cambiaron las cifras del pitch. Ahora son reales: 270 manzanas críticas con 29.107 personas; con 25% del presupuesto, 56 bajan de nivel. Ver la tabla del Resumen.
+  - **Maxy:** toqué `App.tsx` en estructura y estado: presupuesto en %, filtro de amenaza único, carga de barrios y buscador.
+  - **Pimienta:** los costos por hogar (reubicar $180 M, mitigar $6 M, comunicar $0,15 M) siguen siendo referenciales: hacen falta fuentes.
+
+## 2026-12-07 · Clima real NASA POWER, mapa animado y corrección del presupuesto
+- **Qué:**
+  - **Clima:** 25 años de datos diarios de NASA POWER (lluvia, temperatura, humedad, viento) ajustan la amenaza según la fecha (×0,6 a ×1,4). Panel con barras de lluvia mensual, selector de fecha y atajos «Peor aguacero», «Peor sequía» y «Más reciente».
+  - **Mapa:** fundido antes/después al ejecutar el plan, anillo verde en los críticos que bajan de nivel, tooltip al pasar el mouse, tolerancia de clic, halo en la zona seleccionada, leyenda completa y pantallas de carga, error y sin datos.
+  - **Corrección:** el presupuesto saltaba zonas caras y financiaba otras menos prioritarias; subir el presupuesto podía bajar los críticos que bajan de nivel. Ahora se financia en orden estricto de prioridad.
+  - **Deploy:** el worker de MapLibre no se copiaba al build de producción (el mapa no habría cargado en Vercel). Ahora se importa como asset.
+  - **Proyector:** cabecera y tarjetas compactas en pantallas bajas (1280×720). Foco visible con teclado.
+- **Por qué:** pedido del equipo (datos reales de NASA POWER por fecha) y tareas de mapa, tests y UX del README.
+- **Archivos:** `scripts/clima_nasa_power.mjs`, `public/data/clima/barranquilla.json`, `src/model/clima.ts`, `src/model/risk.ts`, `src/model/prioritize.ts`, `src/model/model.test.ts`, `src/components/ClimaPanel.tsx`, `src/components/Map.tsx`, `src/components/ZonePanel.tsx`, `src/App.tsx`, `src/styles.css`, `.claude/launch.json`, `.gitignore`
+- **Cómo probarlo:** `npm test` (27 tests) → `npm run dev` → clic en «O» (octubre) en el panel de clima: los críticos suben de 49 a 205 → «Ejecutar plan». Build de producción: `npm run build && npx vite preview`.
+- **README actualizado:** Resumen (cifras nuevas y clima), sección 02b «Escenario climático», presupuesto en 03, tabla de datos, arquitectura, guion del pitch, próximos pasos y casillas de Luis.
+- **Pendiente / avisos:**
+  - Las cifras con presupuesto de $20 mil M cambiaron: ahora son 32 de 49 críticos, 7 zonas, $18,1 mil M y −25%. **Steven:** actualizar el pitch.
+  - **Ronaldo:** `scripts/clima_nasa_power.mjs` está en `scripts/`. Si lo integras a tu pipeline, avísame.
+  - **Maxy:** toqué `App.tsx` solo para conectar el panel de clima y el mapa.
+
 ## 2026-12-07 · Resumen del proyecto en el README
 - **Qué:** sección «Resumen» al inicio del README: problema, solución, cómo responde las dos preguntas, diferenciales y estado actual.
 - **Por qué:** que cualquiera (equipo, jurado, agentes) entienda el proyecto en 2 minutos.

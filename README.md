@@ -26,7 +26,7 @@ Una herramienta web que cruza datos de **amenaza, inmuebles y hogares** y arma u
 
 | Requisito | Cómo lo resolvemos |
 |---|---|
-| **01 · Mapa interactivo** | Cada inmueble expuesto aparece en el mapa de Barranquilla, coloreado por nivel de riesgo. Las zonas se rotulan con su orden de prioridad. |
+| **01 · Mapa interactivo** | Los 212 barrios de Barranquilla se pintan según su riesgo promedio, así que ninguna zona queda en blanco: los que no tienen datos se marcan como «sin datos». Encima va cada manzana expuesta, coloreada por nivel y con tamaño según sus personas. Las zonas se rotulan con su orden de prioridad. |
 | **02 · Riesgo explicable** | Puntaje de 0 a 100 por inmueble: **Riesgo = 100 × Amenaza × (peso · Vul. física + peso · Vul. social)**. Al hacer clic en un inmueble se ve su fórmula con números reales y qué factor pesa más. |
 | **03 · Plan por zona** | Cada barrio recibe una medida, un orden de intervención, su costo y cuánto bajaría el riesgo. |
 
@@ -50,28 +50,56 @@ El riesgo es **explicable**: la herramienta no solo dice «este inmueble es crí
 | **Comunicar** | Amenaza media con hogares muy vulnerables: alerta temprana, simulacros y plan comunitario. |
 | **Vigilar** | Amenaza baja: monitoreo. |
 
-**Por qué.** Cada zona trae su razón escrita, por ejemplo: *«Amenaza muy alta por deslizamiento con 54% de ocupación informal: una obra no garantiza la seguridad, se reubican los inmuebles críticos y el resto se mitiga»*.
+**Por qué.** Cada zona trae su razón escrita en lenguaje simple, sin fórmulas. Por ejemplo: *«Ladera muy inestable y 54% de las viviendas son informales: una obra no garantiza la seguridad. Se reubican los hogares en riesgo crítico y el resto de la zona se protege con obras»*. Los números de cada factor están en el panel de la zona.
 
 ### Pregunta 2: ¿Cuántos inmuebles críticos bajarían de nivel?
 
-1. Se fija un **presupuesto** con un slider.
-2. La herramienta financia las zonas en orden de prioridad hasta agotarlo.
+1. Se fija un **presupuesto** como porcentaje de lo que costaría atender todo, con atajos de 10, 25, 50 y 100%. La app dice para cuántas zonas alcanza y cuánto cuesta la siguiente.
+2. La herramienta financia las zonas en orden estricto de prioridad hasta que la siguiente no alcance. Así más presupuesto nunca da peor resultado.
 3. Al pulsar **«Ejecutar plan»** aplica a cada inmueble el efecto de su medida y recalcula el riesgo. Por ejemplo, mitigar una inundación baja la amenaza 55% y comunicar baja la vulnerabilidad social 40%.
 4. Muestra cuántos críticos bajan de nivel, la inversión, el porcentaje de personas en riesgo que se reduce y el mapa antes y después.
 
-Con los datos de demostración y $20 mil millones, **32 de 49 inmuebles críticos bajan de nivel** y las personas en riesgo bajan **28%**.
+Con los **datos reales** (7.812 manzanas del censo DANE 2018) hay **270 manzanas críticas, con 29.107 personas**. Atender todo costaría ≈ $1,1 billones (costos referenciales):
+
+| Presupuesto | Zonas | Críticas que bajan de nivel | Personas que salen de crítico | Personas en riesgo |
+|---|---|---|---|---|
+| 10% ($84 mil M) | 2 | 25 de 270 | 2.921 | −5% |
+| **25% ($205 mil M)** | **8** | **56 de 270** | **6.339** | **−14%** |
+| 50% ($539 mil M) | 16 | 124 de 270 | 14.339 | −24% |
+| 100% ($1,1 billones) | 119 | 270 de 270 | 29.107 | −50% |
+
+Con la semilla sintética (si no está el GeoJSON real) y 25% del presupuesto: 3 zonas, 40 de 89 críticos bajan de nivel y −14% de personas en riesgo.
+
+### El clima real cambia el plan (NASA POWER)
+La amenaza de cada inmueble es **estructural** (dónde está). El **clima es el detonante**: con 25 años de datos diarios de NASA POWER para Barranquilla (lluvia, temperatura, humedad y viento, 2001–2026), la herramienta ajusta la amenaza según la fecha:
+- **Inundación** sube con la lluvia de los últimos 3 días (crecientes súbitas de los arroyos).
+- **Deslizamiento** sube con la lluvia acumulada de 30 días (suelo saturado en la ladera).
+- **Incendio** sube con la racha de días secos, el calor y el aire seco.
+
+Se elige la temporada con tres botones: **Año normal**, **Lluvias** (el mes más lluvioso, octubre típico, 233 mm) y **Sequía** (el mes más seco, marzo típico). En «Elegir otro mes o una fecha real» están las barras de lluvia mensual, una fecha exacta y los atajos «Peor aguacero» y «Más reciente». El plan y el ranking se recalculan solos.
+
+### Alertas y reportes ciudadanos (prototipos)
+- **¿A quién avisar?** Cuando el clima real supera lo normal, la app dice qué barrios y cuántas personas hay que alertar, y deja listo el mensaje para la comunidad. Con el peor aguacero registrado (30 de abril de 2026, 316 mm en 3 días): alerta roja por inundación en 92 barrios, con 212.160 personas en manzanas de riesgo alto o crítico.
+- **Reportes ciudadanos.** Cualquiera marca en el mapa un arroyo creciendo, una grieta o humo. El reporte aparece en la zona para que se inspeccione. Es una demostración: se guarda solo en el navegador.
+
+### ¿Quién paga? Financiamiento mixto
+No se le pide todo a la Alcaldía. En el paso 3, la app reparte el costo del plan elegido entre **público directo**, **banca de desarrollo y cooperación** (BID, FDN, Fondo Adaptación), **beneficiarios** (valorización, que ya pagó arroyos en Barranquilla) y **privado** (APP, operador de alcantarillado, cajas de compensación, aseguradoras).
+
+Con el plan completo (≈ $1,1 billones), solo ≈ 28% sale del presupuesto público. Prevenir ahorra ≈ $4 por cada $1 invertido (NIBS 2019; Banco Mundial 2019).
+
+Como la app **mide el resultado** (críticos que bajan de nivel), permite **pagar por resultados**: Colombia hizo el primer bono de impacto social de un país en desarrollo en 2017. Y su índice de lluvia de NASA POWER podría activar un **seguro paramétrico**. Detalle, fuentes y lo que falta verificar en [`docs/financiamiento.md`](docs/financiamiento.md).
 
 ### Lo que nos diferencia
 - **Sirve para decidir, no solo para mostrar.** Moviendo el presupuesto o el peso entre lo físico y lo social, el plan se recalcula al instante. El jurado o la Alcaldía pueden probar sus propios criterios.
 - **Transparente.** Pesos, efectos y costos son supuestos visibles en la app y documentados. Nada es una caja negra.
 - **Funciona con cualquier dato.** Acepta GeoJSON o CSV con columnas distintas, así que se pueden cargar datos oficiales sin tocar código.
-- **Datos abiertos reales.** El script cruza el censo del DANE 2018 por manzana (ya descargado: 8.984 manzanas), edificios de OpenStreetMap, elevación del terreno, focos de calor de la NASA y cobertura vegetal.
+- **Datos abiertos reales.** El script cruza el censo del DANE 2018 por manzana (7.812 manzanas con hogares en 210 barrios), edificios de OpenStreetMap, elevación del terreno, focos de calor de la NASA y cobertura vegetal.
 - **Rápido y sin dependencias:** web estática, sin servidor, publicable en Vercel con un link.
 
 ### Estado actual
-- ✅ App completa y funcionando: modelo, mapa, plan, antes/después, exportar en CSV. Tiene 15 tests que pasan.
+- ✅ App completa y funcionando: modelo, mapa, plan, antes/después, escenario climático con NASA POWER, exportar en CSV. Tiene 38 tests que pasan.
 - ✅ Repositorio con README completo y reglas para agentes. Cada integrante tiene su rama y su bitácora: Luis, Ronaldo, Maxy, Steven y Pimienta.
-- 🔄 Datos reales: el script de Ronaldo está en curso. Hoy la app usa **datos de demostración**, sintéticos pero ubicados según la geografía real, y la app lo indica.
+- 🔄 Datos reales: `scripts/build_data.py` ya genera `public/data/real/inmuebles.geojson` (7.812 manzanas DANE) y `barrios.geojson` (212 barrios OSM). Falta que Ronaldo revise la calidad y los suba en su PR. Sin esos archivos la app usa la **semilla sintética** y lo indica en el encabezado.
 - ⏳ Pendiente: calibrar los costos con referencias reales, verificar las cifras del pitch, publicar en Vercel y ensayar la demo antes del congelamiento del 10 de diciembre a la 1:00 p. m.
 
 > El detalle técnico de cada parte está en las secciones siguientes.
@@ -97,8 +125,28 @@ En Barranquilla, tres amenazas afectan viviendas y familias:
 Una SPA con tres piezas:
 
 ### 01 · Mapa interactivo
-- Cada inmueble aparece como un punto coloreado por nivel de riesgo: bajo, medio, alto o crítico.
-- Las zonas se rotulan con su orden de prioridad.
+- **Barrios:** cada polígono se pinta con el nivel de su riesgo promedio (manzanas expuestas), antes o después del plan. Gris = sin amenaza registrada; borde punteado = sin datos del censo. Así ninguna parte de la ciudad queda en blanco.
+- **Puntos:** cada manzana (o inmueble) expuesta se colorea por nivel: bajo, medio, alto o crítico. El tamaño depende de las personas. Las de riesgo bajo quedan semitransparentes y los críticos tienen un resplandor rojo, que se apaga al ejecutar el plan. Al acercarse, cada punto muestra el icono de su amenaza.
+- **Iconos de zona:** cada zona lleva una insignia con el icono y el color de su medida (reubicar, mitigar, comunicar, vigilar) y una mini-insignia de su amenaza dominante (inundación, deslizamiento, incendio), más «orden. barrio». Las zonas del plan se ven más grandes. A zoom bajo solo aparecen las zonas del plan y las 12 primeras; al acercarse, todas.
+- **Alertas y reportes:** los barrios en alerta llevan un triángulo rojo o naranja y un contorno que late unos segundos y luego queda fijo (sin animación si el sistema pide menos movimiento). Los reportes ciudadanos son pines violetas con el icono del tipo de reporte.
+- **Mapa base** en los colores del hackathon: fondo navy, agua azul y **arroyos y caños de OSM resaltados** sobre los barrios, con su nombre al acercarse (los arroyos chicos solo aparecen de cerca). Son el contexto de la amenaza de inundación.
+- **Leyenda** con los mismos iconos del mapa (riesgo, medida, amenaza, alertas, reportes). Se pliega sola cuando se abre el panel de zona o el de alertas, y en el celular arranca plegada.
+- **Vista 3D:** cada barrio se levanta según sus personas-equivalentes en riesgo (Σ riesgo/100 × personas, el criterio de prioridad), coloreado por su riesgo promedio. Al ejecutar el plan, las columnas bajan en ~1 s y la cámara se acerca a las zonas atendidas.
+- **Resultado del plan en el mapa:** al ejecutarlo, las zonas del plan se encienden con un contorno verde y su rótulo suma «−X % en riesgo» (cuánto bajan sus personas-equivalentes en riesgo).
+- **Zona seleccionada:** el mapa encuadra el barrio completo en el espacio libre a la izquierda del panel de zona, para que el panel no lo tape.
+- **«Colorear por»:** las manzanas se colorean por riesgo (por defecto), por tipo de amenaza o por la medida que les toca. El mapa tiene escala métrica y brújula.
+- Los iconos son propios (`src/components/iconos.tsx`), sin librerías: la misma definición se usa en el mapa, la leyenda, el ranking y el panel de zona.
+- Al pasar el mouse sobre un barrio o un punto se ve su resumen. Al hacer clic se abre su explicación.
+- El botón **«Ejecutar plan»** está sobre el mapa para que siempre quede a la vista. Antes de pulsarlo, la Pregunta 2 muestra «¿?» en lugar de un 0.
+
+**Identidad visual:** una sola familia tipográfica, Archivo (Google Fonts; sin internet se usa la del sistema). Va condensada y pesada en titulares y cifras, de ancho normal en el texto, siempre en minúscula de oración. Usa los colores del hackathon (navy, verde, amarillo) y curvas de nivel tenues de fondo. La pieza distintiva es una **regla de nivel** junto a la Pregunta 2, como las que miden los arroyos: el agua marca las manzanas críticas que quedan y baja al ejecutar el plan. En el celular el mapa va primero, luego las dos preguntas y después el panel.
+
+**Panel lateral en tres pasos**, con preguntas simples:
+1. **¿Qué temporada?** Año normal / Lluvias / Sequía, o un mes o una fecha real.
+2. **¿Qué amenaza?** Todas / Inundación / Deslizamiento / Incendio. Una sola opción a la vez, con el número de manzanas expuestas a cada una.
+3. **¿Cuánto presupuesto hay?** En porcentaje del costo total, con lo que alcanza.
+
+Debajo está el **orden de intervención**, con buscador de barrio, filtro por localidad y exportación a CSV. Los pesos, la carga de archivos y los supuestos están en «Ajustes avanzados».
 - Al hacer clic en una zona o un inmueble se abre su explicación.
 
 ### 02 · Riesgo explicable (0 a 100)
@@ -115,7 +163,35 @@ Riesgo = 100 × A × ( w · Vf + (1 − w) · Vs )
 
 - **Niveles:** bajo < 25 · medio 25–50 · alto 50–75 · **crítico ≥ 75**.
 - Cada inmueble muestra su fórmula con números reales, por ejemplo `72 = 100 × 0.90 × (0.5·0.80 + 0.5·0.60)`, el aporte de cada componente y el factor dominante.
-- El peso `w` entre lo físico y lo social se ajusta con un slider. El jurado puede probar sus propios supuestos.
+- El peso `w` entre lo físico y lo social se ajusta en «Ajustes avanzados» («¿Qué pesa más? Estado de la vivienda ↔ Condición del hogar»).
+- **Vulnerabilidad relativa.** Los datos reales vienen agregados por manzana y eso comprime los valores: casi nada llega a crítico. Por eso Vf y Vs se expresan como **percentil frente al resto de manzanas expuestas de la ciudad** (rango medio, de 0 a 1). Una manzana con Vs 0,9 es más vulnerable que el 90% de la ciudad. El percentil se calcula siempre sobre toda la ciudad, así que filtrar por amenaza no lo cambia ([`normalizadorRelativo`](src/model/risk.ts)).
+
+### 02b · Escenario climático (NASA POWER)
+
+```
+Amenaza efectiva = Amenaza estructural × multiplicador climático   (0,6 a 1,4)
+multiplicador    = 0,6 + 0,8 × índice      (índice 0,5 = año típico = ×1)
+```
+
+| Amenaza | Índice (percentil histórico 2001–2026) |
+|---|---|
+| Inundación | 75% lluvia de 3 días + 25% lluvia de 30 días |
+| Deslizamiento | 60% lluvia de 30 días + 40% lluvia de 3 días |
+| Incendio | 45% días seguidos sin lluvia + 30% temperatura máxima + 25% (1 − humedad) |
+
+- Los datos vienen de la API pública de NASA POWER (`scripts/clima_nasa_power.mjs` → `public/data/clima/barranquilla.json`, 9.462 días). No requiere clave.
+- En el panel de zona, cada inmueble muestra «Amenaza 0,80 (estructural) × 1,25 (clima) = 1,00».
+- Los pesos de cada índice son supuestos explícitos en [`src/model/clima.ts`](src/model/clima.ts).
+
+### 02c · Alertas tempranas y reportes ciudadanos (prototipos)
+- **Regla de alerta** ([`src/model/alertas.ts`](src/model/alertas.ts)):
+  - Una amenaza entra en alerta cuando su multiplicador climático es ≥ 1,15 (**naranja**) o ≥ 1,3 (**roja**), es decir, cuando la lluvia o la sequía están muy por encima de lo normal.
+  - Se avisa a los barrios con inmuebles en riesgo **alto o crítico** para esa amenaza, ordenados por críticos y personas.
+  - Se genera un mensaje con recomendaciones y la línea 123. **No envía mensajes**: prepara a quién avisar y el texto.
+- **Reportes ciudadanos** ([`src/data/reportes.ts`](src/data/reportes.ts)):
+  - Tipos: arroyo creciendo, calle inundada, grieta, deslizamiento, humo o fuego, vivienda en peligro.
+  - Se guardan solo en el navegador (localStorage), sin servidor ni datos personales.
+  - No cambian el puntaje: marcan la zona para inspección.
 
 ### 03 · Plan por zona
 **Regla de medida.** Cada barrio recibe una medida según el factor que domina su riesgo:
@@ -129,7 +205,9 @@ Riesgo = 100 × A × ( w · Vf + (1 − w) · Vs )
 
 **Orden de intervención.** Las zonas se ordenan por *personas-equivalentes en riesgo* = Σ (riesgo/100 × personas). Primero va donde más gente está en más peligro.
 
-**Presupuesto.** Con un slider se fija el presupuesto. Las zonas se financian en orden de prioridad hasta agotarlo, con costos referenciales por inmueble: reubicar $180 M, mitigar $25 M, comunicar $0,6 M COP.
+**Presupuesto.** Con un slider se fija el presupuesto. Las zonas se financian en orden estricto de prioridad hasta que la siguiente no alcance (no se salta a zonas menos prioritarias más baratas; así más presupuesto nunca da peor resultado), con costos referenciales **por hogar**: reubicar $180 M, mitigar $6 M, comunicar $0,15 M COP. En los datos reales cada punto es una manzana (≈ 39 hogares en promedio), así que el costo se multiplica por sus hogares. Las zonas en vigilar sin críticos no consumen presupuesto. En el ranking, una línea marca «Hasta aquí alcanza el presupuesto».
+
+**Ningún crítico queda solo vigilado.** Si una zona recibe vigilar o comunicar pero tiene inmuebles críticos, esos críticos reciben **mitigación puntual**, y su costo suma al de la zona.
 
 **Ejecutar plan.** El botón recalcula el riesgo con las medidas aplicadas y muestra:
 - **cuántos críticos bajan de nivel** (pregunta 2),
@@ -138,7 +216,14 @@ Riesgo = 100 × A × ( w · Vf + (1 − w) · Vs )
 
 Se puede exportar el plan completo en CSV.
 
-> Todos los porcentajes y costos son **supuestos explícitos**, visibles en la UI («Supuestos del modelo») y editables en [`src/model/measures.ts`](src/model/measures.ts).
+**Financiamiento mixto** ([`src/model/financiamiento.ts`](src/model/financiamiento.ts)). El costo de cada medida en el plan se reparte con una mezcla propuesta:
+- **Mitigar:** 30% valorización, 35% banca de desarrollo, 20% fondo distrital y presupuesto, 15% APP y privados.
+- **Reubicar:** 50% subsidio de vivienda, 20% cajas de compensación, 15% constructoras y hogar, 15% Fondo Adaptación y cooperación.
+- **Comunicar:** 70% aseguradoras, operadores y RSE; 30% Distrito.
+
+Las pérdidas evitadas se estiman con la referencia internacional de 4:1.
+
+> Todos los porcentajes y costos son **supuestos explícitos**, visibles en la UI («Ajustes avanzados y supuestos») y editables en [`src/model/measures.ts`](src/model/measures.ts).
 
 ---
 
@@ -151,11 +236,12 @@ Se puede exportar el plan completo en CSV.
 | Inundación | Arroyos y río de OSM + DEM (Copernicus/SRTM) + planos de amenaza del POT | Pipeline en curso |
 | Deslizamiento | Pendiente del DEM + zonificación del SGC / Plan de Laderas | Pipeline en curso |
 | Incendio | Focos de calor NASA FIRMS + cobertura vegetal (ESA WorldCover) | Pipeline en curso |
+| Clima (lluvia, temperatura, humedad, viento) | NASA POWER, diario 2001–2026, punto 10,96 N −74,80 O | ✅ Listo (`scripts/clima_nasa_power.mjs`) |
 | **Semilla de demostración** | `scripts/seed.mjs`: 2.780 inmuebles sintéticos en 30 barrios, distribuidos según la geografía documentada | ✅ Listo |
 
 La app carga `public/data/real/inmuebles.geojson` si existe y, si no, la semilla. El encabezado indica qué fuente se está usando.
 
-**Funciona con cualquier dataset.** [`src/data/adapter.ts`](src/data/adapter.ts) normaliza GeoJSON o CSV con nombres de columna distintos, por ejemplo `NOMBRE_BARRIO`, `NIVEL_AMENAZA = "Alta"` o `AMENAZA = "Remoción en masa"`. Desde la UI se puede cargar un archivo nuevo con «⬆ Cargar datos».
+**Funciona con cualquier dataset.** [`src/data/adapter.ts`](src/data/adapter.ts) normaliza GeoJSON o CSV con nombres de columna distintos, por ejemplo `NOMBRE_BARRIO`, `NIVEL_AMENAZA = "Alta"` o `AMENAZA = "Remoción en masa"`. Desde la UI se puede cargar un archivo nuevo en «Ajustes avanzados» → «⬆ Cargar otros datos».
 
 ---
 
@@ -168,8 +254,11 @@ src/
   model/risk.ts         Riesgo 0–100 y su desglose explicable
   model/measures.ts     Reglas de decisión, efectos y costos de las medidas
   model/prioritize.ts   Agregación por zona, prioridad, presupuesto y antes/después
-  model/model.test.ts   Tests unitarios (15)
-  components/Map.tsx         Mapa MapLibre (puntos por nivel, rótulos de zona)
+  model/clima.ts        Cruce con NASA POWER: acumulados, percentiles y multiplicadores por fecha
+  components/ClimaPanel.tsx  Selector de escenario climático (mes típico, fecha, atajos)
+  model/model.test.ts   Tests unitarios (27)
+  components/Map.tsx         Mapa MapLibre (barrios, puntos por nivel, insignias de zona, alertas, reportes)
+  components/iconos.tsx      Iconos propios (amenaza, medida, reportes) para el mapa y la interfaz
   components/KeyAnswers.tsx  Tarjetas de las dos preguntas del reto
   components/ZonePanel.tsx   Detalle de zona y desglose por inmueble
   App.tsx               Estado, controles, ranking, exportación
@@ -267,35 +356,41 @@ git push origin pulido/<tu-nombre>
 | **Pimienta** | Investigación de referencias y plan de respaldo | `docs/investigacion/*`, `public/data/referencia/*` |
 
 #### Luis · Modelo, integración, tests, diseño visual y UX
-- [ ] Revisar pesos y umbrales en `src/model/risk.ts`. Con datos reales, ¿quedan pocos o demasiados críticos? Ajustar con criterio y documentarlo.
+- [x] Revisar pesos y umbrales en `src/model/risk.ts`. Con datos reales, ¿quedan pocos o demasiados críticos? Ajustar con criterio y documentarlo.
 - [ ] Calibrar efectos y costos de cada medida en `src/model/measures.ts` con referencias reales (costo de canalización por km, subsidio de reubicación, VIS).
-- [ ] Revisar las reglas de `decidirMedida`: casos borde y textos de «por qué» claros para el jurado.
-- [ ] Integrar el GeoJSON real de Ronaldo y ajustar `src/data/adapter.ts` si cambian las columnas.
-- [ ] Agregar tests por cada ajuste en `src/model/model.test.ts`.
+- [x] Revisar las reglas de `decidirMedida`: casos borde y textos de «por qué» claros para el jurado.
+- [x] Integrar el GeoJSON real de Ronaldo y ajustar `src/data/adapter.ts` si cambian las columnas.
+- [x] Agregar tests por cada ajuste en `src/model/model.test.ts`.
 - [ ] Revisar y unir los PR del equipo.
 
 **Tests** (`src/model/model.test.ts`, `npm test`)
-- [ ] Ampliar los tests del modelo: cada regla de `decidirMedida`, cada efecto de medida y los umbrales de nivel.
-- [ ] Tests del adapter con archivos reales: GeoJSON de Ronaldo, CSV con `;` y comas decimales, columnas faltantes o vacías.
-- [ ] Test de invariantes del plan con los datos reales: los conteos cuadran, el riesgo nunca sube, presupuesto 0 → nada cambia, más presupuesto → nunca menos críticos que bajan.
+- [x] Ampliar los tests del modelo: cada regla de `decidirMedida`, cada efecto de medida y los umbrales de nivel.
+- [ ] Tests del adapter con archivos reales: GeoJSON de Ronaldo, CSV con `;` y comas decimales, columnas faltantes o vacías. *(CSV, columnas faltantes y polígonos listos; falta el GeoJSON real.)*
+- [ ] Test de invariantes del plan con los datos reales: los conteos cuadran, el riesgo nunca sube, presupuesto 0 → nada cambia, más presupuesto → nunca menos críticos que bajan. *(Listos con datos sintéticos; la monotonía encontró y corrigió un fallo de presupuesto.)*
 - [ ] Prueba completa en el navegador antes de cada PR grande: cargar app → «Ejecutar plan» → seleccionar zona → clic en inmueble → mover sliders → exportar CSV → cargar archivo.
 - [ ] Probar el deploy de Vercel en otro computador y en celular el 10 de diciembre en la mañana.
 
 **Diseño visual y UX** (`src/components/*`, `src/styles.css`)
-- [ ] Sistema visual: paleta, tipografía, espaciados y jerarquía coherentes con la marca del hackathon (navy, verde, amarillo).
-- [ ] Tarjetas de las dos preguntas: que se lean en 3 segundos desde el fondo de la sala.
+- [x] Sistema visual: paleta, tipografía, espaciados y jerarquía coherentes con la marca del hackathon (navy, verde, amarillo). *(Archivo como única familia, minúscula de oración, regla de nivel en la Pregunta 2.)*
+- [x] Tarjetas de las dos preguntas: que se lean en 3 segundos desde el fondo de la sala.
 - [ ] Ranking, panel de zona y controles (presupuesto, pesos, amenazas): claridad, estados hover y selección, microinteracciones.
-- [ ] Flujo de la demo: que el recorrido «ver ranking → elegir zona → clic en inmueble → Ejecutar plan» sea obvio sin explicarlo.
-- [ ] Responsive: proyector (1280×720), laptop y celular. Que el panel de zona no tape el mapa.
-- [ ] Estados de carga, vacío y error con diseño propio.
-- [ ] Accesibilidad básica: contraste, tamaños mínimos y foco con teclado.
+- [x] Flujo de la demo: que el recorrido «ver ranking → elegir zona → clic en inmueble → Ejecutar plan» sea obvio sin explicarlo.
+- [x] Responsive: proyector (1280×720), laptop y celular. Que el panel de zona no tape el mapa. *(Proyector y celular listos: en celular el mapa va antes del panel.)*
+- [x] Estados de carga, vacío y error con diseño propio.
+- [ ] Accesibilidad básica: contraste, tamaños mínimos y foco con teclado. *(Foco visible listo.)*
 
 **Diseño del mapa** (`src/components/Map.tsx`)
-- [ ] Estilo del mapa base, colores por nivel, tamaño y opacidad de los puntos, y rótulos de zona legibles en el proyector.
-- [ ] Animación de «Ejecutar plan»: transición de colores en el mapa, no solo en las tarjetas.
-- [ ] Dibujar polígonos de barrios (cuando Ronaldo los tenga) y resaltar la zona seleccionada.
-- [ ] Tooltip al pasar el mouse sobre un inmueble (nivel y puntaje).
-- [ ] Leyenda clara y, si da tiempo, una capa opcional por tipo de amenaza.
+- [x] Estilo del mapa base, colores por nivel, tamaño y opacidad de los puntos, y rótulos de zona legibles en el proyector.
+- [x] Animación de «Ejecutar plan»: transición de colores en el mapa, no solo en las tarjetas.
+- [x] Dibujar polígonos de barrios (cuando Ronaldo los tenga) y resaltar la zona seleccionada.
+- [x] Tooltip al pasar el mouse sobre un inmueble (nivel y puntaje).
+- [x] Leyenda clara y, si da tiempo, una capa opcional por tipo de amenaza. *(Leyenda con iconos de medida y amenaza; cada zona y cada manzana muestran el icono de su amenaza.)*
+- [x] Iconos relevantes en el mapa: medida y amenaza por zona, alertas, reportes por tipo, arroyos resaltados.
+- [x] Que el efecto de «Ejecutar plan» se note: contorno verde en las zonas del plan, «−X % en riesgo» en su rótulo y cámara hacia ellas en 3D.
+
+**Clima real** (`src/model/clima.ts`, `src/components/ClimaPanel.tsx`)
+- [x] Cruzar la amenaza con NASA POWER por fecha: lluvia, calor, humedad y días secos.
+- [ ] Validar con eventos reales conocidos (por ejemplo, aguaceros fuertes en Barranquilla) que el índice sube en esas fechas.
 
 #### Ronaldo · Datos reales
 - [ ] Revisar el pipeline `scripts/build_data.py` (lo arrancamos con IA): correrlo, entender cada paso y corregir lo que falle.
@@ -359,6 +454,7 @@ git push origin pulido/<tu-nombre>
    - Pregunta 1: el ranking y la razón de la zona #1.
    - Clic en un inmueble: «este 72 sale de…».
    - **Ejecutar plan:** «con $20 mil M, 32 de 49 críticos bajan de nivel».
+   - **Clima:** clic en octubre → «en temporada de lluvias los críticos se multiplican por 4; el plan se reordena solo».
    - Mover el presupuesto y el peso social para mostrar que la herramienta sirve para decidir.
 3. **(1 min) Cómo funciona:** fórmula, datos abiertos y que acepta cualquier dataset.
 4. **(45 s) Impacto y siguiente paso:** integración con la Oficina de Gestión del Riesgo, datos catastrales oficiales y alertas.
@@ -368,5 +464,5 @@ git push origin pulido/<tu-nombre>
 ## 7. Próximos pasos
 - Reemplazar la semilla por datos reales y los costos referenciales por costos oficiales.
 - Polígonos reales de barrios y manzanas en el mapa.
-- Escenarios por temporada (lluvias o seca) y fenómeno de La Niña o El Niño.
+- Escenarios de La Niña o El Niño y pronóstico (no solo histórico) para anticipar la próxima temporada.
 - Exportar el plan en PDF para la Oficina de Gestión del Riesgo.

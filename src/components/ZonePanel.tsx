@@ -1,13 +1,20 @@
 import { AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_COLOR, NIVEL_LABEL } from '../data/schema'
+import { COLOR_AMENAZA, Icono } from './iconos'
 import type { InmuebleEvaluado, Zona } from '../model/prioritize'
 import type { Pesos } from '../model/risk'
 import { BarraNiveles } from './KeyAnswers'
 import { fmt1, fmt2, fmtCOP } from './format'
+import { TIPO_REPORTE_LABEL, type Reporte } from '../data/reportes'
 
 interface Props {
   zona: Zona
   inmueble: InmuebleEvaluado | null
   pesos: Pesos
+  /** 'manzanas' con datos reales agregados, 'inmuebles' con datos por predio */
+  unidad?: string
+  reportes?: Reporte[]
+  onBorrarReporte?: (id: string) => void
+  alerta?: 'naranja' | 'roja'
   onClose: () => void
 }
 
@@ -21,13 +28,15 @@ const ETIQ: Record<string, string> = {
   estrato: 'Estrato bajo',
 }
 
-function Desglose({ e, pesos }: { e: InmuebleEvaluado; pesos: Pesos }) {
+function Desglose({ e, pesos, unidad }: { e: InmuebleEvaluado; pesos: Pesos; unidad: string }) {
   const r = e.riesgo
   const i = e.inmueble
   return (
     <div className="desglose">
       <div className="row between">
-        <b>Inmueble {i.id}</b>
+        <b>
+          {unidad === 'manzanas' ? 'Manzana' : 'Inmueble'} {i.id}
+        </b>
         <span className="chip" style={{ background: NIVEL_COLOR[r.nivel] }}>
           {fmt1(r.score)} · {NIVEL_LABEL[r.nivel]}
         </span>
@@ -36,6 +45,11 @@ function Desglose({ e, pesos }: { e: InmuebleEvaluado; pesos: Pesos }) {
         {fmt1(r.score)} = 100 × A <b>{fmt2(r.A)}</b> × ({fmt2(pesos.fisica)}·Vf <b>{fmt2(r.Vf)}</b> + {fmt2(1 - pesos.fisica)}·Vs{' '}
         <b>{fmt2(r.Vs)}</b>)
       </div>
+      {r.multClima !== 1 && (
+        <div className="small">
+          Amenaza {fmt2(r.Abase)} (estructural) × <b>{fmt2(r.multClima)}</b> (clima NASA POWER) = <b>{fmt2(r.A)}</b>
+        </div>
+      )}
       <div className="small muted">
         {AMENAZA_LABEL[i.amenaza_tipo]} · {i.personas} personas en {i.hogares} hogar(es) · estrato {i.estrato} · {i.pisos} piso(s)
         {i.informal ? ' · informal' : ''}
@@ -71,48 +85,71 @@ function Desglose({ e, pesos }: { e: InmuebleEvaluado; pesos: Pesos }) {
   )
 }
 
-export default function ZonePanel({ zona: z, inmueble, pesos, onClose }: Props) {
+export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmuebles', reportes = [], onBorrarReporte, alerta, onClose }: Props) {
   return (
     <aside className="panel card">
       <button className="close" onClick={onClose} aria-label="Cerrar">
         ×
       </button>
       <div className="eyebrow">
-        Prioridad #{z.orden} · {z.localidad}
+        Prioridad {z.orden}, localidad {z.localidad}
       </div>
       <h2>{z.barrio}</h2>
       <div className="row gap">
-        <span className="chip lg" style={{ background: MEDIDA_COLOR[z.medida] }}>
+        <span className="chip lg con-icono" style={{ background: MEDIDA_COLOR[z.medida] }}>
+          <Icono n={z.medida} size={15} grosor={2.6} />
           {MEDIDA_LABEL[z.medida]}
         </span>
-        <span className="muted small">{AMENAZA_LABEL[z.amenazaDominante]} dominante</span>
+        <span className="muted small con-icono">
+          <Icono n={z.amenazaDominante} size={14} color={COLOR_AMENAZA[z.amenazaDominante]} grosor={2.4} />
+          {AMENAZA_LABEL[z.amenazaDominante]} dominante
+        </span>
         {z.enPlan ? <span className="tag ok">En el plan</span> : <span className="tag">Fuera de presupuesto</span>}
       </div>
+      {alerta && <div className={`alerta-zona ${alerta}`}><Icono n="alerta" size={15} /> Alerta {alerta} con el clima seleccionado: avisar a la comunidad.</div>}
       <p className="razon">{z.razon}</p>
+      {reportes.length > 0 && (
+        <div className="reportes-zona">
+          <b className="small">Reportes ciudadanos ({reportes.length}): inspeccionar</b>
+          {reportes.map((x) => (
+            <div key={x.id} className="reporte-item small">
+              <span>
+                <b>{TIPO_REPORTE_LABEL[x.tipo]}</b> · {new Date(x.fecha).toLocaleDateString('es-CO')}
+                {x.texto && <span className="muted"> · {x.texto}</span>}
+              </span>
+              {onBorrarReporte && (
+                <button className="close mini-x" onClick={() => onBorrarReporte(x.id)} aria-label="Borrar reporte">
+                  ×
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
       <div className="grid3">
         <div>
-          <b>{z.expuestos}</b>
-          <span>inmuebles expuestos</span>
+          <b>{z.expuestos.toLocaleString('es-CO')}</b>
+          <span>{unidad === 'manzanas' ? 'manzanas expuestas' : 'inmuebles expuestos'}</span>
         </div>
         <div>
-          <b>{z.personasExpuestas}</b>
+          <b>{z.personasExpuestas.toLocaleString('es-CO')}</b>
           <span>personas expuestas</span>
         </div>
         <div>
           <b>{z.niveles.critico}</b>
-          <span>críticos</span>
+          <span>{unidad === 'manzanas' ? 'críticas' : 'críticos'}</span>
         </div>
         <div>
           <b>{fmtCOP(z.costo)}</b>
           <span>costo estimado</span>
         </div>
         <div>
-          <b>{z.reubicados}</b>
-          <span>a reubicar</span>
+          <b>{z.reubicados.toLocaleString('es-CO')}</b>
+          <span>hogares a reubicar</span>
         </div>
         <div>
-          <b>{fmt1(z.eficiencia)}</b>
-          <span>pers.-riesgo menos / $1.000 M</span>
+          <b>{Math.round(z.eficiencia).toLocaleString('es-CO')}</b>
+          <span>personas menos en riesgo por cada $1.000 M</span>
         </div>
       </div>
       <div className="small muted">
@@ -122,7 +159,7 @@ export default function ZonePanel({ zona: z, inmueble, pesos, onClose }: Props) 
       <BarraNiveles niveles={z.niveles} total={z.n} />
       <div className="small muted">Riesgo si se ejecuta · {fmt1(z.enPlan ? z.scoreMedioDespues : z.scoreMedio)}</div>
       <BarraNiveles niveles={z.enPlan ? z.nivelesDespues : z.niveles} total={z.n} />
-      {inmueble ? <Desglose e={inmueble} pesos={pesos} /> : <p className="small hint">Haz clic en un punto del mapa para ver por qué tiene ese riesgo.</p>}
+      {inmueble ? <Desglose e={inmueble} pesos={pesos} unidad={unidad} /> : <p className="small hint">Haz clic en un punto del mapa para ver por qué tiene ese riesgo.</p>}
     </aside>
   )
 }

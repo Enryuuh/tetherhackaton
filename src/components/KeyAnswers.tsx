@@ -45,10 +45,12 @@ export function BarraNiveles({ niveles, total }: { niveles: Record<Nivel, number
 interface Props {
   r: ResultadoPlan
   despues: boolean
+  /** 'manzanas' con datos reales agregados, 'inmuebles' con datos por predio */
+  unidad?: string
   onZona: (b: string) => void
 }
 
-export default function KeyAnswers({ r, despues, onZona }: Props) {
+export default function KeyAnswers({ r, despues, unidad = 'inmuebles', onZona }: Props) {
   const t = r.totales
   const bajan = useAnimado(despues ? t.criticosQueBajan : 0)
   const top: Zona[] = r.zonas.filter((z) => z.enPlan).slice(0, 3)
@@ -58,7 +60,7 @@ export default function KeyAnswers({ r, despues, onZona }: Props) {
   return (
     <div className="answers">
       <section className="card q">
-        <div className="eyebrow">Pregunta 1 · ¿Qué zonas atiendo primero, con qué medida y por qué?</div>
+        <div className="eyebrow"><span className="qn">1</span> ¿Qué zonas atiendo primero, con qué medida y por qué?</div>
         {top.length === 0 ? (
           <p className="muted">Aumenta el presupuesto para incluir zonas en el plan.</p>
         ) : (
@@ -82,11 +84,23 @@ export default function KeyAnswers({ r, despues, onZona }: Props) {
         )}
       </section>
       <section className="card q">
-        <div className="eyebrow">Pregunta 2 · ¿Cuántos inmuebles críticos bajarían de nivel?</div>
+        <div className="eyebrow"><span className="qn">2</span> ¿Cuántos inmuebles críticos bajarían de nivel?</div>
         <div className="big-row">
+          {/* Regla de nivel (como las de los arroyos): el agua marca las críticas que quedan y baja con el plan */}
+          <div className="regla" role="img" aria-label={`Quedan ${Math.round(t.criticosAntes - bajan)} de ${t.criticosAntes} críticas`}>
+            <div className="regla-agua" style={{ height: `${t.criticosAntes ? ((t.criticosAntes - bajan) / t.criticosAntes) * 100 : 0}%` }} />
+          </div>
           <div className="big">
-            <span className="num">{Math.round(bajan)}</span>
-            <span className="de">de {t.criticosAntes} críticos</span>
+            <span className={`num ${!despues && Math.round(bajan) === 0 ? 'pendiente' : ''}`}>{!despues && Math.round(bajan) === 0 ? '¿?' : Math.round(bajan)}</span>
+            <span className="de">
+              de {t.criticosAntes} {unidad === 'manzanas' ? 'manzanas críticas' : 'inmuebles críticos'}
+              {unidad === 'manzanas' && (
+                <small>
+                  {despues ? `${t.personasQueBajan.toLocaleString('es-CO')} de ` : ''}
+                  {t.personasCriticasAntes.toLocaleString('es-CO')} personas
+                </small>
+              )}
+            </span>
           </div>
           <div className="kpis">
             <div>
@@ -96,7 +110,7 @@ export default function KeyAnswers({ r, despues, onZona }: Props) {
               <b>{fmtCOP(t.costoPlan)}</b> inversión estimada
             </div>
             <div>
-              <b>−{Math.round(red)}%</b> personas en riesgo
+              <b>{despues ? `−${Math.round(red)}%` : '—'}</b> personas en riesgo
             </div>
           </div>
         </div>
