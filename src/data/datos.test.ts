@@ -37,7 +37,7 @@ function revisarEsquema(fc: FC, nombre: string) {
         const claves = Object.keys(f.properties)
         for (const c of CAMPOS) expect(claves, `${f.properties.id} sin ${c}`).toContain(c)
         const extra = claves.filter((k) => !(CAMPOS as readonly string[]).includes(k))
-        expect(extra.every((k) => k.startsWith('fuente_')), `extra: ${extra}`).toBe(true)
+        expect(extra.every((k) => k.startsWith('fuente_') || k === 'arroyo'), `extra: ${extra}`).toBe(true)
       }
     })
 

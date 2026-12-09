@@ -4,7 +4,7 @@ import type { Amenaza, Inmueble } from './schema'
  * Adapter: lleva cualquier GeoJSON/CSV al esquema interno.
  * Para un dataset nuevo basta con agregar alias de columnas o un mapeo explícito.
  */
-export type Campo = Exclude<keyof Inmueble, 'lon' | 'lat' | 'fuentes'>
+export type Campo = Exclude<keyof Inmueble, 'lon' | 'lat' | 'fuentes' | 'arroyo'>
 
 export const ALIAS: Record<Campo | 'lon' | 'lat', string[]> = {
   id: ['id', 'ID', 'cod_predio', 'codigo', 'objectid', 'OBJECTID', 'fid'],
@@ -71,8 +71,10 @@ function fuentesDe(row: Fila): Record<string, string> | undefined {
 export function filaAInmueble(row: Fila, lon: number, lat: number, idx: number, mapeo: Mapeo = {}): Inmueble {
   const hogares = Math.max(1, Math.round(num(pick(row, 'hogares', mapeo), 1)))
   const fuentes = fuentesDe(row)
+  const arroyo = String(row.arroyo ?? '').toLowerCase()
   return {
     ...(fuentes ? { fuentes } : {}),
+    ...(arroyo === 'canalizado' || arroyo === 'sin canalizar' ? { arroyo: arroyo as Inmueble['arroyo'] } : {}),
     id: String(pick(row, 'id', mapeo) ?? `i${idx}`),
     lon,
     lat,

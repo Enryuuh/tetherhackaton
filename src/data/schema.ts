@@ -33,6 +33,8 @@ export interface Inmueble {
   dependientes: number
   /** Trazabilidad: origen de cada variable (campos fuente_* del dataset, sin el prefijo) */
   fuentes?: Record<string, string>
+  /** Contexto opcional: estado del arroyo que influye la manzana (zonificación del Distrito) */
+  arroyo?: 'canalizado' | 'sin canalizar'
 }
 
 export type Nivel = 'bajo' | 'medio' | 'alto' | 'critico'

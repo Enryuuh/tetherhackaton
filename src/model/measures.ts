@@ -63,6 +63,10 @@ export interface ResumenZona {
   informal: number
   fraccionCritica: number
   pesoFisica: number
+  /** Fracción de manzanas expuestas a inundación cuyo arroyo ya está canalizado (0–1, opcional) */
+  canalizado?: number
+  /** Fracción de manzanas expuestas a inundación cuyo arroyo sigue sin canalizar (0–1, opcional) */
+  sinCanalizar?: number
 }
 
 export interface Decision {
@@ -91,7 +95,7 @@ const DE_AMENAZA: Record<Exclude<Amenaza, 'ninguna'>, string> = {
  * La razón va en lenguaje simple (para el jurado y la comunidad); los números quedan en el panel de zona.
  */
 export function decidirMedida(z: ResumenZona): Decision {
-  const { A, Vf, Vs, informal, amenazaDominante: tipo, fraccionCritica, pesoFisica } = z
+  const { A, Vf, Vs, informal, amenazaDominante: tipo, fraccionCritica, pesoFisica, canalizado = 0, sinCanalizar = 0 } = z
   if (tipo === 'ninguna') {
     return { medida: 'vigilar', razon: 'No tiene amenaza importante registrada: basta con monitoreo periódico.' }
   }
@@ -120,13 +124,24 @@ export function decidirMedida(z: ResumenZona): Decision {
         : 'hogares muy vulnerables (pobreza, niños y adultos mayores)'
     return {
       medida: 'mitigar',
-      razon: `Amenaza ${palabraAmenaza(A)} de ${de} sobre ${quien}: hay que bajar el peligro en la fuente con ${ACCION_MITIGAR[t]}.`,
+      razon:
+        t === 'inundacion' && canalizado >= 0.5
+          ? `Amenaza ${palabraAmenaza(A)} de ${de} sobre ${quien}: el arroyo ya está canalizado (zonificación del Distrito), así que se mitiga con mantenimiento y limpieza del canal, sumideros y elevación de viviendas.`
+          : `Amenaza ${palabraAmenaza(A)} de ${de} sobre ${quien}: hay que bajar el peligro en la fuente con ${ACCION_MITIGAR[t]}.`,
     }
   }
   if (Vs >= Vf || Vs >= 0.45) {
     return {
       medida: 'comunicar',
-      razon: `Amenaza media de ${de} sobre hogares vulnerables: una obra no se justifica, pero sí alerta temprana, simulacros y un plan comunitario.`,
+      razon:
+        `Amenaza media de ${de} sobre hogares vulnerables: una obra no se justifica, pero sí alerta temprana, simulacros y un plan comunitario.` +
+        (tipo !== 'inundacion'
+          ? ''
+          : sinCanalizar >= 0.25
+            ? ' Parte del arroyo sigue sin canalizar (zonificación del Distrito): esa es la obra pendiente.'
+            : canalizado >= 0.5
+              ? ' El arroyo ya está canalizado (zonificación del Distrito): el peligro que queda es el agua que corre por las calles.'
+              : ''),
     }
   }
   return {

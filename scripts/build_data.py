@@ -928,6 +928,7 @@ def write_outputs(mz, bar, pot_bar=None):
         },
         "features": feats,
     }
+    marcar_arroyo(feats)
     p = OUT / "inmuebles.geojson"
     p.write_text(json.dumps(fc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
@@ -980,6 +981,31 @@ def write_outputs(mz, bar, pot_bar=None):
     validate()
 
 
+def marcar_arroyo(feats):
+    """Campo opcional `arroyo` ("canalizado" / "sin canalizar") en las manzanas que caen en la
+    zonificacion por influencia de arroyos del Distrito. Lo usa la medida: donde el arroyo ya esta
+    canalizado, mitigar es mantener el canal, no construirlo."""
+    try:
+        fc = arcgis_fetch(POT_INFLUENCIA, ["estado"], "pot_influencia_arroyos")
+    except Exception as ex:  # noqa: BLE001
+        log(f"  arroyo por manzana: servicio no disponible ({ex})")
+        return
+    g = gpd.GeoDataFrame.from_features(fc["features"], crs="EPSG:4326")
+    g["estado"] = g["estado"].astype(str).str.strip().str.lower()
+    g = g[g.estado.isin(["canalizado", "no canalizado"])]
+    g["geometry"] = g.geometry.apply(make_valid)
+    pts = gpd.GeoDataFrame(geometry=gpd.points_from_xy([f["geometry"]["coordinates"][0] for f in feats],
+                                                       [f["geometry"]["coordinates"][1] for f in feats]), crs="EPSG:4326")
+    j = gpd.sjoin(pts, g[["estado", "geometry"]], how="left", predicate="within")
+    j = j[~j.index.duplicated()]
+    n = 0
+    for k, est in j.estado.items():
+        if isinstance(est, str):
+            feats[k]["properties"]["arroyo"] = "canalizado" if est == "canalizado" else "sin canalizar"
+            n += 1
+    log(f"  arroyo por manzana: {n} manzanas en zona de influencia de arroyos")
+
+
 def write_arroyos_estado():
     """Capa de contexto: zonas bajo influencia de arroyos canalizados y NO canalizados
     (servicio riesgos/influencia del Distrito). Dice si la canalizacion ya se hizo."""
@@ -1022,6 +1048,7 @@ def write_inundacion_pot():
 # --------------------------------------------------------------------------- #
 # 6. Validacion del esquema
 # --------------------------------------------------------------------------- #
+OPCIONALES = ["arroyo"]  # contexto: estado del arroyo (zonificacion del Distrito)
 SCHEMA = ["id", "barrio", "localidad", "amenaza_tipo", "amenaza_nivel", "material", "pisos", "informal",
           "estrato", "hogares", "personas", "ipm", "dependientes"]
 
@@ -1037,8 +1064,9 @@ def validate():
         pr = f["properties"]
         keys = set(pr)
         assert set(SCHEMA) <= keys, f"faltan claves {set(SCHEMA) - keys}"
-        extra = keys - set(SCHEMA)
+        extra = keys - set(SCHEMA) - set(OPCIONALES)
         assert all(k.startswith("fuente_") for k in extra), f"claves extra {extra}"
+        assert pr.get("arroyo", "canalizado") in ("canalizado", "sin canalizar")
         assert pr["amenaza_tipo"] in ("inundacion", "deslizamiento", "incendio", "ninguna")
         for k in ("amenaza_nivel", "material", "ipm", "dependientes"):
             assert isinstance(pr[k], (int, float)) and 0 <= pr[k] <= 1, (k, pr[k])

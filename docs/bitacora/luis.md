@@ -19,6 +19,25 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 03:10 · Modelo: la razón de la medida sabe si el arroyo ya está canalizado
+- **Qué:**
+  - `build_data.py` marca cada manzana con el campo opcional `arroyo` («canalizado» o «sin canalizar») según la zonificación por influencia de arroyos del Distrito: 1.580 canalizadas, 306 sin canalizar y 5.926 sin el campo.
+  - El esquema (`Inmueble.arroyo?`), el adapter y la prueba de contrato aceptan el campo.
+  - `decidirMedida` recibe qué fracción de la zona tiene el arroyo canalizado o sin canalizar:
+    - en **mitigar** por inundación, si ≥ 50 % está canalizado, propone mantenimiento del canal y sumideros en vez de «canalización»;
+    - en **comunicar**, agrega «parte del arroyo sigue sin canalizar: esa es la obra pendiente» (≥ 25 %) o «el arroyo ya está canalizado: el peligro que queda es el agua por las calles» (≥ 50 %).
+- **Efecto con datos reales:** ninguna zona de inundación llega hoy a mitigar (amenaza media), así que el cambio se ve en comunicar:
+  - «ya está canalizado» en La Chinita, Santo Domingo de Guzmán, Evaristo Sourdis, 7 de Agosto, Siape, Los Rosales y La Alboraya;
+  - «sin canalizar» en Los Olivos I.
+  - Los números del plan no cambian: el campo no entra en la fórmula.
+- **También:** la leyenda deja libre la escala del mapa, y la última línea ya no queda bajo los créditos de OSM. Ambas se tapaban en pantalla ancha.
+- **Pruebas:** 67/67, con 3 pruebas nuevas en `model.test.ts`. Verificado en el navegador con el panel de La Chinita.
+- **Archivos:** `scripts/build_data.py`, `public/data/real/inmuebles.geojson`, `src/data/schema.ts`, `src/data/adapter.ts`, `src/data/datos.test.ts`, `src/model/measures.ts`, `src/model/prioritize.ts`, `src/model/model.test.ts`, `src/styles.css`, `public/data/real/FUENTES.md`, `README.md`.
+- **Avisos:**
+  - Ronaldo: tu pipeline tiene una nueva función, `marcar_arroyo()`, y `validate()` acepta la clave opcional `arroyo`.
+  - El esquema ganó un campo opcional; decisión de Luis.
+- **PR:** pendiente.
+
 ## 2026-12-09 02:45 · Datos: arroyos canalizados y sin canalizar (zonificación oficial del Distrito)
 - **Qué:**
   - En el servidor GIS del Distrito (`miciudad`, carpeta `riesgos`) apareció la capa «Zonificación por influencia de arroyos», con tres clases: canalizado, no canalizado y sin influencia.

@@ -205,9 +205,10 @@ button:focus-visible, .ranking li:focus-visible, input:focus-visible, .btn:focus
 /* Botón principal sobre el mapa */
 .acciones-mapa { position: absolute; top: 12px; left: 12px; z-index: 2; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; max-width: calc(100% - 80px); }
 .acciones-mapa .run { padding: 12px 20px; font-size: 16px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); }
-.leyenda { flex-wrap: wrap; max-width: calc(100% - 24px); row-gap: 4px; }
+.leyenda { flex-wrap: wrap; max-width: calc(100% - 112px); /* deja libre la escala del mapa, abajo a la derecha */ row-gap: 4px; }
 .lv.nodata::before { background: transparent; border: 1px dashed #8ea3b8; border-radius: 2px; width: 8px; height: 8px; }
 .ley-nota { font-size: 11px; flex-basis: 100%; }
+@media (min-width: 901px) { .leyenda:not(.con-panel) .ley-nota { padding-right: 185px; } } /* no queda bajo los créditos de OSM */
 .dot.aviso { background: var(--yellow); }
 .big .de small { display: block; font-size: 12px; }
 .fuente .tag { margin-left: 4px; }

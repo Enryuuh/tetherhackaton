@@ -116,7 +116,10 @@ export function evaluar(data: Inmueble[], opts: OpcionesPlan): ResultadoPlan {
     const Vf = mean(exp.map((e) => e.riesgo.Vf))
     const Vs = mean(exp.map((e) => e.riesgo.Vs))
     const informal = mean(exp.map((e) => (e.inmueble.informal ? 1 : 0)))
+    const inund = exp.filter((e) => e.inmueble.amenaza_tipo === 'inundacion')
     const decision = decidirMedida({
+      canalizado: inund.length ? inund.filter((e) => e.inmueble.arroyo === 'canalizado').length / inund.length : 0,
+      sinCanalizar: inund.length ? inund.filter((e) => e.inmueble.arroyo === 'sin canalizar').length / inund.length : 0,
       amenazaDominante,
       A,
       Vf,

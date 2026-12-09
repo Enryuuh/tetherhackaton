@@ -46,7 +46,7 @@ El riesgo es **explicable**: la herramienta no solo dice «este inmueble es crí
 | Medida | Cuándo se elige |
 |---|---|
 | **Reubicar** | Deslizamiento muy alto con ocupación informal, o viviendas informales sobre el cauce. Se reubican solo los críticos y el resto se mitiga. |
-| **Mitigar** | Amenaza alta. Se baja en la fuente: canalización de arroyos, muros de contención, limpieza de lotes y franjas cortafuego. |
+| **Mitigar** | Amenaza alta. Se baja en la fuente: canalización de arroyos, muros de contención, limpieza de lotes y franjas cortafuego. Si el arroyo de la zona ya está canalizado según el Distrito, se propone mantenimiento del canal y no una canalización nueva. |
 | **Comunicar** | Amenaza media con hogares muy vulnerables: alerta temprana, simulacros y plan comunitario. |
 | **Vigilar** | Amenaza baja: monitoreo comunitario, sin costo para el plan (la app lo marca «Monitoreo sin costo»). |
 
@@ -201,7 +201,7 @@ multiplicador    = 0,6 + 0,8 × índice      (índice 0,5 = año típico = ×1)
 | Medida | Cuándo | Efecto declarado |
 |---|---|---|
 | **Reubicar** | Deslizamiento con A ≥ 0.7 y ≥ 35% de informalidad (o ≥ 30% de críticos), o viviendas informales sobre el cauce (A ≥ 0.85). Solo se reubican los inmuebles **críticos**; el resto de la zona se mitiga. | −95% de exposición |
-| **Mitigar** | Amenaza alta (A ≥ 0.55): canalización de arroyos, muros de contención, limpieza de lotes y franjas cortafuego | Amenaza −55% (inundación), −45% (deslizamiento), −60% (incendio); Vf −15% |
+| **Mitigar** | Amenaza alta (A ≥ 0.55): canalización de arroyos (o mantenimiento del canal si ya está canalizado: campo opcional `arroyo` de cada manzana), muros de contención, limpieza de lotes y franjas cortafuego | Amenaza −55% (inundación), −45% (deslizamiento), −60% (incendio); Vf −15% |
 | **Comunicar** | Amenaza media con vulnerabilidad social alta: alerta temprana, simulacros, plan comunitario | Vs −40% |
 | **Vigilar** | Amenaza baja | Solo monitoreo |
 
