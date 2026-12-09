@@ -380,3 +380,5 @@ body {
 }
 
 .top .cifra { color: var(--text, #e2e8f0); font-weight: 600; }
+
+.contraste-pot { border-left: 2px solid var(--line); padding-left: 8px; }

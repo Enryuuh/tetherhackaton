@@ -35,6 +35,8 @@ export interface Inmueble {
   fuentes?: Record<string, string>
   /** Contexto opcional: estado del arroyo que influye la manzana (zonificación del Distrito) */
   arroyo?: 'canalizado' | 'sin canalizar'
+  /** Contraste opcional: nivel de las «Áreas en riesgo» oficiales del Distrito donde cae la manzana */
+  riesgo_pot?: 'bajo' | 'medio' | 'alto' | 'muy alto' | 'ninguna'
 }
 
 export type Nivel = 'bajo' | 'medio' | 'alto' | 'critico'

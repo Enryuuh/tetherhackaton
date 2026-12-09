@@ -355,6 +355,8 @@ POT_URBANO = ("https://geopendata.barranquilla.gov.co/arcgis/rest/services/"
 POT_AMENAZAS = "https://miciudad.barranquilla.gov.co/gis/rest/services/riesgos/amenazas/MapServer"
 # Zonificacion por influencia de arroyos (Distrito): canalizado / no canalizado / sin influencia
 POT_INFLUENCIA = "https://miciudad.barranquilla.gov.co/gis/rest/services/riesgos/influencia/MapServer/1"
+# Areas en riesgo del Distrito (bajo a muy alto): contraste independiente del nivel del modelo
+POT_RIESGO = "https://miciudad.barranquilla.gov.co/gis/rest/services/riesgos/riesgos/MapServer/1"
 
 # Etiquetas oficiales de amenaza -> valor 0-1 (compatible con el modelo de riesgo).
 # La capa de remocion usa "Media/Baja" como fondo de susceptibilidad (no amenaza
@@ -929,6 +931,7 @@ def write_outputs(mz, bar, pot_bar=None):
         "features": feats,
     }
     marcar_arroyo(feats)
+    marcar_riesgo_pot(feats)
     p = OUT / "inmuebles.geojson"
     p.write_text(json.dumps(fc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
@@ -1006,6 +1009,30 @@ def marcar_arroyo(feats):
     log(f"  arroyo por manzana: {n} manzanas en zona de influencia de arroyos")
 
 
+def marcar_riesgo_pot(feats):
+    """Campo opcional `riesgo_pot`: nivel de las "Areas en riesgo" oficiales donde cae el
+    centroide de la manzana ("bajo".."muy alto", o "ninguna" si no cae en ninguna). No entra en
+    la formula: la app lo muestra junto al nivel del modelo para contrastarlo."""
+    try:
+        fc = arcgis_fetch(POT_RIESGO, ["nivelderiesgo", "clasesuelo"], "pot_areas_riesgo")
+    except Exception as ex:  # noqa: BLE001
+        log(f"  riesgo_pot por manzana: servicio no disponible ({ex})")
+        return
+    orden = {"bajo": 1, "medio": 2, "alto": 3, "muy alto": 4}
+    g = gpd.GeoDataFrame.from_features(fc["features"], crs="EPSG:4326")
+    g["nivel"] = g["nivelderiesgo"].astype(str).str.strip().str.lower()
+    g = g[g.nivel.isin(orden)].copy()
+    g["r"] = g.nivel.map(orden)
+    g["geometry"] = g.geometry.apply(make_valid)
+    pts = gpd.GeoDataFrame(geometry=gpd.points_from_xy([f["geometry"]["coordinates"][0] for f in feats],
+                                                       [f["geometry"]["coordinates"][1] for f in feats]), crs="EPSG:4326")
+    j = gpd.sjoin(pts, g[["r", "nivel", "geometry"]], how="left", predicate="within").sort_values("r", ascending=False)
+    j = j[~j.index.duplicated()]
+    for k, niv in j.nivel.items():
+        feats[k]["properties"]["riesgo_pot"] = niv if isinstance(niv, str) else "ninguna"
+    log(f"  riesgo_pot por manzana: {j.nivel.notna().sum()} manzanas en areas en riesgo oficiales")
+
+
 def write_arroyos_estado():
     """Capa de contexto: zonas bajo influencia de arroyos canalizados y NO canalizados
     (servicio riesgos/influencia del Distrito). Dice si la canalizacion ya se hizo."""
@@ -1048,7 +1075,7 @@ def write_inundacion_pot():
 # --------------------------------------------------------------------------- #
 # 6. Validacion del esquema
 # --------------------------------------------------------------------------- #
-OPCIONALES = ["arroyo"]  # contexto: estado del arroyo (zonificacion del Distrito)
+OPCIONALES = ["arroyo", "riesgo_pot"]  # contexto: estado del arroyo (zonificacion del Distrito)
 SCHEMA = ["id", "barrio", "localidad", "amenaza_tipo", "amenaza_nivel", "material", "pisos", "informal",
           "estrato", "hogares", "personas", "ipm", "dependientes"]
 

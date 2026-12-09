@@ -120,6 +120,18 @@ function Desglose({ e, pesos, unidad }: { e: InmuebleEvaluado; pesos: Pesos; uni
           e.medida === 'vigilar' ? ' (monitoreo comunitario, sin obra)' : ' (zona fuera del presupuesto actual)'
         )}
       </div>
+      {i.riesgo_pot && (
+        <div className="small contraste-pot">
+          {i.riesgo_pot === 'ninguna' ? (
+            <>Contraste: el mapa oficial de riesgo del Distrito no la incluye en ninguna área en riesgo{i.amenaza_tipo === 'incendio' ? ' (ese mapa no cubre el incendio de vegetación)' : ''}.</>
+          ) : (
+            <>
+              Contraste: el mapa oficial de riesgo del Distrito la pone en riesgo <b>{i.riesgo_pot}</b>.
+            </>
+          )}{' '}
+          <span className="muted">Fuente: «Áreas en riesgo» del Distrito de Barranquilla, según el POT vigente.</span>
+        </div>
+      )}
       {i.fuentes && <Trazabilidad fuentes={i.fuentes} id={i.id} />}
     </div>
   )

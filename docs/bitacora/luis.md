@@ -19,6 +19,17 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 04:05 · Trazabilidad: cada manzana se contrasta con el mapa oficial de riesgo
+- **Qué:**
+  - `build_data.py` agrega a cada manzana el campo opcional `riesgo_pot`, con el nivel de las «Áreas en riesgo» del Distrito (servicio `riesgos/riesgos`): bajo, medio, alto, muy alto o «ninguna». 663 manzanas caen en un área en riesgo oficial.
+  - El esquema (`Inmueble.riesgo_pot?`), el adapter y la prueba de contrato aceptan el campo.
+  - Al hacer clic en una manzana, debajo de la fórmula aparece: «Contraste: el mapa oficial de riesgo del Distrito la pone en riesgo alto», con la fuente. Si cae fuera, lo dice, y aclara si su amenaza es incendio, que ese mapa no cubre.
+- **Por qué:** el jurado puede comparar en cada punto el nivel del modelo con el de la autoridad, sin que el dato oficial entre en la fórmula. Los números del plan no cambian. La validación completa está en la entrada de las 03:40.
+- **Pruebas:** 67/67 y build sin errores. Verificado en el navegador: en Me Quejo, una manzana crítica (75,5) aparece en riesgo **alto** según el Distrito.
+- **Archivos:** `scripts/build_data.py`, `public/data/real/inmuebles.geojson` (5,9 MB), `src/data/schema.ts`, `src/data/adapter.ts`, `src/data/datos.test.ts`, `src/components/ZonePanel.tsx`, `src/styles.css`, `public/data/real/FUENTES.md`, `README.md` (fila «02 · Riesgo explicable»).
+- **Avisos:** Ronaldo: tu pipeline tiene una nueva función, `marcar_riesgo_pot()`, y `OPCIONALES` ganó `riesgo_pot`.
+- **PR:** pendiente.
+
 ## 2026-12-09 03:40 · Validación: el modelo contra las «Áreas en riesgo» oficiales del Distrito
 - **Qué:** se cruzaron los niveles del modelo (pesos por defecto, año normal y todas las amenazas) con la capa oficial «Áreas en riesgo» del Distrito: servicio `riesgos/riesgos`, 1.568 polígonos de riesgo bajo a muy alto, consultado el 9 dic. 2026.
   - URL: https://miciudad.barranquilla.gov.co/gis/rest/services/riesgos/riesgos/MapServer/1
