@@ -18,8 +18,8 @@
 body { margin: 0; }
 button { font: inherit; color: inherit; cursor: pointer; }
 
-.app { height: 100vh; display: flex; flex-direction: column; padding: 14px 18px; gap: 12px; }
-.top-bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--regla); }
+.app { height: 100dvh; overflow: hidden; display: flex; flex-direction: column; padding: 10px 14px; gap: 10px; }
+.top-bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--regla); flex-shrink: 0; }
 .brand { font-size: 13px; color: var(--muted); margin-top: 2px; }
 h1 { margin: 0; font-size: 34px; font-weight: 800; font-stretch: 66%; letter-spacing: -0.005em; line-height: 0.95; }
 .fuente { font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
@@ -157,11 +157,12 @@ button:focus-visible, .ranking li:focus-visible, .top li:focus-visible, input:fo
 .mini { height: 5px; background: var(--card2); border-radius: 3px; overflow: hidden; }
 .mini div { height: 100%; background: var(--yellow); }
 
-@media (max-width: 900px) {
-  .app { height: auto; }
+@media (max-width: 760px) {
+  .app { height: auto; overflow: visible; }
+  .top-bar.limpia { position: sticky; top: 0; z-index: 40; background: var(--bg); padding-top: 6px; flex-wrap: wrap; }
   .answers, .main { grid-template-columns: 1fr; }
   .left-col { overflow: visible; padding-right: 0; }
-  .map-wrap { height: 70vh; }
+  .map-wrap { height: 62vh; min-height: 360px; }
   .panel { position: static; width: auto; }
 }
 
@@ -354,7 +355,7 @@ body {
   .q + .q { padding: 8px 12px; }
 }
 /* Celular: el mapa primero, las dos respuestas debajo */
-@media (max-width: 900px) {
+@media (max-width: 760px) {
   .main { display: contents; }
   .main .map-wrap { order: 1; }
   .left-col { order: 2; display: contents; }
@@ -520,7 +521,7 @@ body {
 .leyenda-mini.con-panel { max-width: calc(100% - 410px); }
 .btn-mapa.aviso-pub { border-color: var(--yellow); color: var(--yellow); }
 
-@media (max-width: 900px) {
+@media (max-width: 760px) {
   .top-bar.limpia { flex-wrap: wrap; }
   .vistas-nav { width: 100%; justify-content: stretch; }
   .vistas-nav button { flex: 1; justify-content: center; }

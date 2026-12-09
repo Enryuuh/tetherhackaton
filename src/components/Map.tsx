@@ -53,7 +53,15 @@ interface Props {
   datasetId?: string
   /** Tema visual del mapa: claro (Positron) u oscuro (Dark Matter) */
   tema?: 'claro' | 'oscuro'
+  /** Incrementar para volver a centrar el mapa en los datos */
+  centrarTick?: number
 }
+
+/** Límites geográficos estrictos de Barranquilla para aislar el mapa en el área de estudio. */
+const LIMITE_BARRANQUILLA: [[number, number], [number, number]] = [
+  [-74.9, 10.89],
+  [-74.71, 11.09],
+]
 
 export type VistaMapa = 'riesgo' | 'amenaza' | 'medida'
 
@@ -432,7 +440,7 @@ function masCercano(map: MLMap, ev: MapMouseEvent, capas: string[], tol = 7): Ma
   return mejor
 }
 
-export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSel, onSelect, barrios, alerta = [], reportes = [], modoReporte = false, onReportar, vista = 'riesgo', tresD = false, capasCiudad = true, amenaza = null, publico = false, datasetId = '', tema = 'claro' }: Props) {
+export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSel, onSelect, barrios, alerta = [], reportes = [], modoReporte = false, onReportar, vista = 'riesgo', tresD = false, capasCiudad = true, amenaza = null, publico = false, datasetId = '', tema = 'claro', centrarTick = 0 }: Props) {
   const claro = tema === 'claro'
   const ref = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MLMap | null>(null)
@@ -460,6 +468,9 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       style: claro ? ESTILO_CLARO : ESTILO_OSCURO,
       center: [-74.805, 10.97],
       zoom: 12.2,
+      minZoom: 11.4,
+      maxZoom: 18,
+      maxBounds: LIMITE_BARRANQUILLA,
       attributionControl: { compact: true },
     })
     mapRef.current = map
@@ -1000,6 +1011,16 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
   }, [despues])
 
   // Colorear por riesgo, amenaza o medida
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !centrarTick) return
+    cuandoListo(() => {
+      const b = nucleo(inmuebles, 0.01)
+      if (!b.isEmpty()) map.fitBounds(b, { padding: margenesOcupados(map), duration: 700, maxZoom: 14 })
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [centrarTick])
+
   useEffect(() => {
     const map = mapRef.current
     if (!map) return

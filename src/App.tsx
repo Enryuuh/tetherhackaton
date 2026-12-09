@@ -191,6 +191,7 @@ export default function App() {
   const [buscar, setBuscar] = useState('')
   const [localidad, setLocalidad] = useState('')
   const [verAlertas, setVerAlertas] = useState(false)
+  const [centrarTick, setCentrarTick] = useState(0)
   const [vista, setVista] = useState<VistaMapa>('riesgo')
   const [tresD, setTresD] = useState(false)
   const [modoReporte, setModoReporte] = useState(false)
@@ -602,6 +603,7 @@ export default function App() {
           <MapView
             key={tema}
             tema={tema}
+            centrarTick={centrarTick}
             inmuebles={r.inmuebles}
             zonas={r.zonas}
             barrios={barrios}
@@ -627,6 +629,9 @@ export default function App() {
             </button>
             <button className={`btn-mapa ${verAlertas ? 'activo' : ''}`} onClick={() => setVerAlertas((v) => !v)}>
               <Icono n="campana" size={14} /> Alertas{personasAlerta > 0 && verAlertas ? ` · ${personasAlerta.toLocaleString('es-CO')}` : ''}
+            </button>
+            <button className="btn-mapa" onClick={() => (elegirZona(null), setCentrarTick((n) => n + 1))} title="Volver a centrar en Barranquilla">
+              ⌖ Centrar
             </button>
             {!funcionario && (
               <button
