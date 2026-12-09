@@ -19,6 +19,14 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 08:00 · Prueba completa de la demo en el navegador (build de producción)
+- **Recorrido:** cargar → «Ejecutar plan» → atajos de presupuesto → pesos → zona y manzana (iteraciones anteriores) → clima, alertas, reporte y 3D (iteraciones anteriores). Sin errores en la consola.
+  - **Presupuesto:** con 10 % y 25 %, 0 de 31; con 50 %, 11 de 31, 1.218 de 4.254 personas y −15 %; con 100 %, 31 de 31. Coincide con la tabla del README.
+  - **Pesos:** con 80 % para la condición del hogar, el puesto 2 pasa de El Bosque a Las Gardenias. Al volver al 50 %, el orden se restablece.
+- **Falta probar a mano:** «⬇ CSV» y «Cargar otros datos», porque abren una descarga o un selector de archivos.
+- **Archivos:** `README.md` (nota en la tarea de prueba completa), esta bitácora.
+- **PR:** pendiente.
+
 ## 2026-12-09 07:45 · Tests: invariantes del plan con los datos reales
 - **Qué:** en `src/data/datos.test.ts` hay 4 pruebas nuevas que corren el plan con los datos reales (7.812 manzanas) al 0 %, 10 %, 25 %, 50 %, 75 % y 100 % del costo total:
   - con presupuesto 0 no cambia nada;
