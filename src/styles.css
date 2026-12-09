@@ -119,7 +119,7 @@ h1 { margin: 0; font-size: 34px; font-weight: 800; font-stretch: 66%; letter-spa
 @keyframes girar { to { transform: rotate(360deg); } }
 
 /* Foco visible para teclado */
-button:focus-visible, .ranking li:focus-visible, input:focus-visible, .btn:focus-within { outline: 2px solid var(--yellow); outline-offset: 2px; }
+button:focus-visible, .ranking li:focus-visible, .top li:focus-visible, input:focus-visible, .btn:focus-within { outline: 2px solid var(--yellow); outline-offset: 2px; }
 
 /* Proyector y pantallas bajas: compactar cabecera y tarjetas */
 @media (max-height: 820px) and (min-width: 901px) {

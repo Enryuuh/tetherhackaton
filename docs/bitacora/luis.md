@@ -19,6 +19,13 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 10:55 · Accesibilidad: el top 3 de la pregunta 1 se usa con teclado
+- **Problema:** las tres zonas de «¿Qué zonas atiendo primero?» solo respondían al clic: no se podía llegar a ellas con Tab ni abrirlas con Enter. La lista «Orden de intervención» ya era accesible.
+- **Qué:** cada zona del top 3 recibe `tabIndex=0`, se abre con Enter o Espacio y muestra el contorno amarillo de foco (`.top li:focus-visible`), igual que el ranking.
+- **Probado:** con foco en El Bosque, Enter abre su panel («Prioridad 2…»). Build OK, 72/72.
+- **Archivos:** `src/components/KeyAnswers.tsx`, `src/styles.css`, esta bitácora.
+- **PR:** pendiente.
+
 ## 2026-12-09 10:40 · Pregunta 2: la barra «Después del plan» no aparenta un resultado antes de ejecutar
 - **Problema:** antes de pulsar «Ejecutar plan», la barra «Después del plan» mostraba los mismos colores que «Antes», lo que se leía como «el plan no cambia nada».
 - **Qué:** hasta que se ejecuta el plan, la barra sale en gris tenue (`.barra-sin-ejecutar`) y la etiqueta dice «Después del plan · sin ejecutar». Al ejecutarlo vuelve a sus colores.

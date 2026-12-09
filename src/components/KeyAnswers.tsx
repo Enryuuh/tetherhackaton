@@ -68,7 +68,17 @@ export default function KeyAnswers({ r, despues, unidad = 'inmuebles', onZona }:
         ) : (
           <ol className="top">
             {top.map((z) => (
-              <li key={z.barrio} onClick={() => onZona(z.barrio)}>
+              <li
+                key={z.barrio}
+                onClick={() => onZona(z.barrio)}
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    onZona(z.barrio)
+                  }
+                }}
+              >
                 <span className="orden">{z.orden}</span>
                 <div>
                   <div className="top-title">
