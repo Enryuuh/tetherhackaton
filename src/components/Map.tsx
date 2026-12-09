@@ -196,7 +196,7 @@ function etiquetas(zonas: Zona[], items: InmuebleEvaluado[]): FeatureCollection 
           geometry: { type: 'Point', coordinates: [a.lon / a.n, a.lat / a.n] },
           properties: {
             barrio: z.barrio,
-            label: `${z.orden}. ${z.barrio}`,
+            label: /^Z[A-Z]-\d+\s/.test(z.barrio) ? `#${z.orden} ${z.barrio.split(' ')[0]}` : `${z.orden}. ${z.barrio}`,
             orden: z.orden,
             enPlan: z.enPlan ? 1 : 0,
             icono: `zona-${z.medida}-${z.amenazaDominante}`,
@@ -324,7 +324,7 @@ function tematizarBase(map: MLMap) {
     const id = l.id
     if (l.type === 'line' && /^(road|bridge|tunnel)_.*_fill/.test(id)) pintar(id, 'line-color', '#1f324b')
     if (l.type === 'line' && /^(road|bridge|tunnel)_.*_case/.test(id)) pintar(id, 'line-color', '#0d1a2b')
-    if (l.type === 'symbol' && /^(housenumber|poi_|roadname_minor|watername_lake_pois)/.test(id)) map.setLayoutProperty(id, 'visibility', 'none')
+    if (l.type === 'symbol' && /^(housenumber|poi_|roadname_minor|roadname_major|place_suburb|place_hamlet|watername_lake_pois)/.test(id)) map.setLayoutProperty(id, 'visibility', 'none')
     if (l.type === 'symbol' && /^(place_|watername_|waterway_label|roadname_)/.test(id)) {
       pintar(id, 'text-color', /^water/.test(id) ? '#5aa9d6' : '#8aa0b8')
       pintar(id, 'text-halo-color', '#08121f')
@@ -549,8 +549,18 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         layout: { 'line-join': 'round' },
         paint: { 'line-color': '#5eead4', 'line-width': 2.2, 'line-opacity': 0, 'line-opacity-transition': { duration: 900 } },
       })
-      // Sample del reto: franja de amenaza alta (relleno), borde de cada zona y cauces que se desbordan
+      // Sample del reto: franja de amenaza media y alta (rellenos exactos), borde de cada zona y cauces
       map.addSource('reto-amenaza', { type: 'geojson', data: VACIO })
+      map.addLayer({
+        id: 'reto-media',
+        type: 'fill',
+        source: 'reto-amenaza',
+        filter: ['all', ['==', ['get', 'elemento'], 'zona'], ['==', ['get', 'nivel_amenaza'], 'media']],
+        paint: {
+          'fill-color': ['match', ['get', 'tipo_amenaza'], 'inundacion', COLOR_AMENAZA.inundacion, 'deslizamiento', COLOR_AMENAZA.deslizamiento, COLOR_AMENAZA.incendio],
+          'fill-opacity': 0.08,
+        },
+      })
       map.addLayer({
         id: 'reto-alta',
         type: 'fill',
@@ -558,7 +568,7 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         filter: ['all', ['==', ['get', 'elemento'], 'zona'], ['==', ['get', 'nivel_amenaza'], 'alta']],
         paint: {
           'fill-color': ['match', ['get', 'tipo_amenaza'], 'inundacion', COLOR_AMENAZA.inundacion, 'deslizamiento', COLOR_AMENAZA.deslizamiento, COLOR_AMENAZA.incendio],
-          'fill-opacity': 0.22,
+          'fill-opacity': 0.24,
         },
       })
       map.addLayer({
@@ -568,9 +578,9 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         filter: ['==', ['get', 'elemento'], 'zona'],
         paint: {
           'line-color': ['match', ['get', 'tipo_amenaza'], 'inundacion', COLOR_AMENAZA.inundacion, 'deslizamiento', COLOR_AMENAZA.deslizamiento, COLOR_AMENAZA.incendio],
-          'line-width': ['match', ['get', 'nivel_amenaza'], 'alta', 1.6, 1],
+          'line-width': ['match', ['get', 'nivel_amenaza'], 'alta', 1.8, 1],
           'line-dasharray': [2, 1.5],
-          'line-opacity': 0.8,
+          'line-opacity': 0.85,
         },
       })
       map.addLayer({
@@ -579,7 +589,7 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         source: 'reto-amenaza',
         filter: ['==', ['get', 'elemento'], 'cauce'],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#38bdf8', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 2, 15, 5], 'line-opacity': 0.95 },
+        paint: { 'line-color': '#38bdf8', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 2.2, 15, 4.5], 'line-opacity': 0.95 },
       })
       // Zonas oficiales de inundación del Distrito (POT U-11): en Barranquilla el arroyo corre por la
       // calle, así que estas franjas son las calles que se vuelven río. OSM casi no las tiene.
@@ -672,7 +682,7 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         filter: ['==', ['get', 'barrio'], ''],
         paint: { 'circle-radius': RADIO_HALO, 'circle-color': '#ffffff', 'circle-opacity': 0.08, 'circle-blur': 0.6 },
       })
-      // Resplandor de los críticos: los focos rojos se ven desde lejos y se apagan al ejecutar el plan
+      // Resplandor sutil de los críticos: destaca sin emborronar puntos vecinos
       for (const estado of ['antes', 'despues'] as const) {
         map.addLayer({
           id: `glow-${estado}`,
@@ -680,15 +690,15 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
           source: 'inmuebles',
           filter: ['all', ['==', ['get', 'expuesto'], 1], ['==', ['get', estado], 'critico']] as FilterSpecification,
           paint: {
-            'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, ['*', 5, ['get', 'r']], 14, ['*', 12, ['get', 'r']], 17, ['*', 22, ['get', 'r']]],
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, ['*', 3.5, ['get', 'r']], 14, ['*', 8, ['get', 'r']], 17, ['*', 14, ['get', 'r']]],
             'circle-color': NIVEL_COLOR.critico,
-            'circle-blur': 1,
-            'circle-opacity': estado === 'antes' ? 0.45 : 0,
+            'circle-blur': 0.85,
+            'circle-opacity': estado === 'antes' ? 0.24 : 0,
             'circle-opacity-transition': TRANSICION,
           },
         })
       }
-      // Antes y después: dos capas con fundido cruzado al ejecutar el plan
+      // Antes y después: puntos nítidos con borde oscuro fino para que no se empasten entre sí
       for (const estado of ['antes', 'despues'] as const) {
         map.addLayer({
           id: `riesgo-${estado}`,
@@ -698,11 +708,11 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
           paint: {
             'circle-radius': radioNivel(estado),
             'circle-color': colorPorNivel(estado),
-            'circle-opacity': estado === 'antes' ? 0.9 : 0,
+            'circle-opacity': estado === 'antes' ? 0.94 : 0,
             'circle-opacity-transition': TRANSICION,
-            'circle-stroke-width': 0,
-            'circle-stroke-color': '#ffffff',
-            'circle-stroke-opacity': estado === 'antes' ? 1 : 0,
+            'circle-stroke-width': 0.85,
+            'circle-stroke-color': '#08121f',
+            'circle-stroke-opacity': estado === 'antes' ? 0.85 : 0,
             'circle-stroke-opacity-transition': TRANSICION,
           },
         })
