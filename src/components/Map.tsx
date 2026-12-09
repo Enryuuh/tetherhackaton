@@ -55,6 +55,8 @@ interface Props {
   tema?: 'claro' | 'oscuro'
   /** Incrementar para volver a centrar el mapa en los datos */
   centrarTick?: number
+  /** Muestra manchas/polígonos y líneas de cauce del sample (apagado = solo punticos agrupados por inmueble) */
+  mostrarCapas?: boolean
 }
 
 /** Límites geográficos estrictos de Barranquilla para aislar el mapa en el área de estudio. */
@@ -479,7 +481,7 @@ function masCercano(map: MLMap, ev: MapMouseEvent, capas: string[], tol = 7): Ma
   return mejor
 }
 
-export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSel, onSelect, barrios, alerta = [], reportes = [], modoReporte = false, onReportar, vista = 'riesgo', tresD = false, capasCiudad = true, amenaza = null, publico = false, datasetId = '', tema = 'claro', centrarTick = 0 }: Props) {
+export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSel, onSelect, barrios, alerta = [], reportes = [], modoReporte = false, onReportar, vista = 'riesgo', tresD = false, capasCiudad = true, amenaza = null, publico = false, datasetId = '', tema = 'claro', centrarTick = 0, mostrarCapas = false }: Props) {
   const claro = tema === 'claro'
   const ref = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MLMap | null>(null)
@@ -1063,16 +1065,21 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       const vis = (on: boolean) => (on ? 'visible' : 'none')
       // Con el sample, el borde de la mancha ya marca la zona: sin la línea gris de barrio encima
       map.setPaintProperty('barrios-line', 'line-opacity', amenaza ? 0 : 0.55)
-      map.setLayoutProperty('reto-calor', 'visibility', vis(!!amenaza))
-      map.setLayoutProperty('arroyos-reales-reto', 'visibility', vis(!!amenaza))
+      // Modo limpio por defecto (mostrarCapas=false): solo punticos agrupados por inmueble, sin líneas ni franjas
+      const verPoligonos = !!amenaza && mostrarCapas
+      const verCalor = !!amenaza && (mostrarCapas || publico)
+      for (const id of ['reto-halo', 'reto-media', 'reto-alta', 'reto-borde', 'reto-cauce', 'arroyos-reales-reto'])
+        if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis(verPoligonos))
+      if (map.getLayer('reto-calor')) map.setLayoutProperty('reto-calor', 'visibility', vis(verCalor))
+      if (map.getLayer('barrios-fill')) map.setLayoutProperty('barrios-fill', 'visibility', vis(!tresDRef.current && (!amenaza || mostrarCapas)))
       for (const id of ['inundacion-pot', 'inundacion-pot-borde', 'arroyos-estado', 'arroyos-sin-canalizar', 'arroyos', 'arroyos-nombre'])
         if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis(capasCiudad))
-      // En consulta pública no se muestra ningún inmueble: solo el área de cada zona con su riesgo promedio
+      // En consulta pública no se muestra ningún inmueble: solo el área/calor de cada zona con su riesgo promedio
       for (const id of ['sin-amenaza', 'zona-halo', 'glow-antes', 'glow-despues', 'riesgo-antes', 'riesgo-despues', 'bajaron', 'inmueble-sel', 'riesgo-glifo'])
         if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis(!publico && !tresDRef.current))
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [amenaza, capasCiudad, publico])
+  }, [amenaza, capasCiudad, publico, mostrarCapas])
 
   // Antes / después: fundido cruzado
   useEffect(() => {

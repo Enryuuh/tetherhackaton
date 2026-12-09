@@ -192,6 +192,7 @@ export default function App() {
   const [localidad, setLocalidad] = useState('')
   const [verAlertas, setVerAlertas] = useState(false)
   const [centrarTick, setCentrarTick] = useState(0)
+  const [mostrarCapas, setMostrarCapas] = useState(false)
   const [vista, setVista] = useState<VistaMapa>('riesgo')
   const [tresD, setTresD] = useState(false)
   const [modoReporte, setModoReporte] = useState(false)
@@ -604,6 +605,7 @@ export default function App() {
             key={tema}
             tema={tema}
             centrarTick={centrarTick}
+            mostrarCapas={mostrarCapas}
             inmuebles={r.inmuebles}
             zonas={r.zonas}
             barrios={barrios}
@@ -633,6 +635,15 @@ export default function App() {
             <button className="btn-mapa" onClick={() => (elegirZona(null), setCentrarTick((n) => n + 1))} title="Volver a centrar en Barranquilla">
               ⌖ Centrar
             </button>
+            {esReto && (
+              <button
+                className={`btn-mapa ${mostrarCapas ? 'activo' : ''}`}
+                onClick={() => setMostrarCapas((v) => !v)}
+                title="Mostrar u ocultar polígonos y líneas de cauce sobre los puntos"
+              >
+                {mostrarCapas ? 'Ocultar líneas/zonas' : 'Mostrar zonas y cauces'}
+              </button>
+            )}
             {!funcionario && (
               <button
                 className="btn-mapa aviso-pub"
