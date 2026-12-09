@@ -333,7 +333,9 @@ export default function App() {
             </p>
             <p>
               <b>Costos referenciales por hogar</b>: reubicar {fmtCOP(COSTO_UNITARIO.reubicar)}, mitigar {fmtCOP(COSTO_UNITARIO.mitigar)}, comunicar{' '}
-              {fmtCOP(COSTO_UNITARIO.comunicar)}.
+              ${Math.round(COSTO_UNITARIO.comunicar * 1e6).toLocaleString('es-CO')}. Son supuestos del equipo para ordenar las zonas, no presupuesto oficial: ninguno está verificado todavía
+              (<code>docs/investigacion/costos.md</code>). Como referencia, el tope de la vivienda de interés social en Barranquilla es 150 salarios mínimos
+              (Decreto 1467 de 2019), unos {fmtCOP(150 * 1.750905)} con el mínimo de 2026 ($1.750.905, Decreto 1469 de 2025).
             </p>
           </details>
         </aside>

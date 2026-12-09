@@ -17,7 +17,8 @@ export const REDUCCION_REUBICAR = 0.95 // la familia sale; el lote pasa a zona d
 /**
  * Costo referencial POR HOGAR, millones de COP (supuesto para ordenar, no presupuesto oficial).
  * Un inmueble puede tener varios hogares (en los datos reales cada punto es una manzana censal).
- * - reubicar: vivienda de interés social + traslado (~150 SMMLV)
+ * - reubicar: vivienda de interés social + traslado. Por verificar: el tope VIS en Barranquilla es 150 SMMLV
+ *   (Decreto 1467 de 2019) = $262,6 M con el SMMLV 2026 de $1.750.905 (Decreto 1469 de 2025); 180 está por debajo.
  * - mitigar: obra colectiva (canalización, muros, cortafuegos) prorrateada por hogar beneficiado
  * - comunicar: alerta temprana, simulacros y plan comunitario por hogar
  */

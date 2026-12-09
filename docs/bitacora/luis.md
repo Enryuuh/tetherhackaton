@@ -19,6 +19,22 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 01:50 · Supuestos: los costos por hogar dicen que no están verificados y citan el tope VIS oficial
+- **Qué:** en «Ajustes avanzados y supuestos»:
+  - los costos por hogar se presentan como supuestos del equipo, no presupuesto oficial, con enlace a `docs/investigacion/costos.md` (0 de 7 verificados);
+  - se cita como referencia el tope de la VIS en Barranquilla: 150 SMMLV, Decreto 1467 de 2019, que con el mínimo de 2026 ($1.750.905, Decreto 1469 de 2025) son unos $263 M;
+  - «comunicar $0 M», que salía así por redondeo, se muestra como «$150.000».
+- **Por qué:** el AGENTS pide fuente y fecha para toda cifra, o marcarla «por verificar». El costo de reubicar ($180 M) quedó por debajo del tope VIS 2026.
+- **Fuentes:**
+  - Decreto 1469 de 2025 (salario mínimo 2026); Decreto 0159 de 2026 lo ratificó: https://normograma.mintic.gov.co/mintic/compilacion/docs/decreto_0159_2026.htm
+  - Decreto 1467 de 2019 (VIS 150 SMMLV en la aglomeración de Barranquilla): https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=99353
+  - Decreto 1607 de 2022 (lo condiciona a demostrar presión del suelo): https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=192813
+  - Consultadas el 9 dic. 2026.
+- **Archivos:** `src/App.tsx` (texto de supuestos), `src/model/measures.ts` (comentario de `COSTO_UNITARIO`; el valor no cambia).
+- **Pendiente / decisión de Luis:** subir `reubicar` de 180 a unos 263 cambia los costos del plan. Pimienta puede añadir la fila a `docs/investigacion/costos.md`.
+- **README actualizado:** no aplica (no cambió ningún valor del modelo).
+- **PR:** pendiente.
+
 ## 2026-12-09 01:35 · Flujo de la demo verificado; el panel ya no queda bajo el crédito del mapa
 - **Qué:** el panel de zona y de manzana deja 40 px abajo (`max-height` en `.panel` y en la regla de contenedor ≤ 980 px).
 - **Por qué:** la última línea de la trazabilidad, el enlace a `FUENTES.md` y el código DANE, quedaba tapada por el crédito de OpenStreetMap/CARTO.
