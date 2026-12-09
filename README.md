@@ -387,15 +387,15 @@ git push origin pulido/<tu-nombre>
 
 **Tests** (`src/model/model.test.ts`, `npm test`)
 - [x] Ampliar los tests del modelo: cada regla de `decidirMedida`, cada efecto de medida y los umbrales de nivel.
-- [ ] Tests del adapter con archivos reales: GeoJSON de Ronaldo, CSV con `;` y comas decimales, columnas faltantes o vacías. *(CSV, columnas faltantes y polígonos listos; falta el GeoJSON real.)*
-- [ ] Test de invariantes del plan con los datos reales: los conteos cuadran, el riesgo nunca sube, presupuesto 0 → nada cambia, más presupuesto → nunca menos críticos que bajan. *(Listos con datos sintéticos; la monotonía encontró y corrigió un fallo de presupuesto.)*
+- [x] Tests del adapter con archivos reales: GeoJSON de Ronaldo, CSV con `;` y comas decimales, columnas faltantes o vacías. *(El GeoJSON real se prueba en `src/data/datos.test.ts`: esquema exacto, tipos, rangos, fuentes y campos opcionales `arroyo` y `riesgo_pot`.)*
+- [x] Test de invariantes del plan con los datos reales: los conteos cuadran, el riesgo nunca sube, presupuesto 0 → nada cambia, más presupuesto → nunca menos críticos que bajan, y el gasto nunca supera el presupuesto. *(En `src/data/datos.test.ts`, con 0 %, 10 %, 25 %, 50 %, 75 % y 100 % del costo total.)*
 - [ ] Prueba completa en el navegador antes de cada PR grande: cargar app → «Ejecutar plan» → seleccionar zona → clic en inmueble → mover sliders → exportar CSV → cargar archivo.
 - [ ] Probar el deploy de Vercel en otro computador y en celular el 10 de diciembre en la mañana.
 
 **Diseño visual y UX** (`src/components/*`, `src/styles.css`)
 - [x] Sistema visual: paleta, tipografía, espaciados y jerarquía coherentes con la marca del hackathon (navy, verde, amarillo). *(Archivo como única familia, minúscula de oración, regla de nivel en la Pregunta 2.)*
 - [x] Tarjetas de las dos preguntas: que se lean en 3 segundos desde el fondo de la sala.
-- [ ] Ranking, panel de zona y controles (presupuesto, pesos, amenazas): claridad, estados hover y selección, microinteracciones.
+- [x] Ranking, panel de zona y controles (presupuesto, pesos, amenazas): claridad, estados hover y selección, microinteracciones. *(Más la fuente de cada amenaza en el panel y el contraste con el mapa oficial del Distrito.)*
 - [x] Flujo de la demo: que el recorrido «ver ranking → elegir zona → clic en inmueble → Ejecutar plan» sea obvio sin explicarlo.
 - [x] Responsive: proyector (1280×720), laptop y celular. Que el panel de zona no tape el mapa. *(Proyector y celular listos: en celular el mapa va antes del panel.)*
 - [x] Estados de carga, vacío y error con diseño propio.

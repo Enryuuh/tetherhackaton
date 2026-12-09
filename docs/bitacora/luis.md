@@ -19,6 +19,18 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 07:45 · Tests: invariantes del plan con los datos reales
+- **Qué:** en `src/data/datos.test.ts` hay 4 pruebas nuevas que corren el plan con los datos reales (7.812 manzanas) al 0 %, 10 %, 25 %, 50 %, 75 % y 100 % del costo total:
+  - con presupuesto 0 no cambia nada;
+  - más presupuesto nunca deja más críticos ni más personas en riesgo;
+  - el riesgo de ninguna manzana sube, y los conteos por nivel suman el total;
+  - el gasto nunca supera el presupuesto.
+  - Antes solo estaban probados con datos sintéticos.
+- **Resultado:** todas pasan, 71/71.
+- **README:** quedan marcadas tres tareas de Luis: invariantes con datos reales, adapter con el GeoJSON real, y ranking y panel.
+- **Archivos:** `src/data/datos.test.ts`, `README.md` (sección 5), esta bitácora.
+- **PR:** pendiente.
+
 ## 2026-12-09 07:25 · Panel de zona: fuente oficial también en inundación y deslizamiento
 - **Qué:** las zonas con inundación o deslizamiento como amenaza dominante (datos reales) muestran bajo la razón: «Amenaza tomada del mapa oficial del POT de Barranquilla (U-11, inundación / U-10, remoción en masa; Decreto 0893 de 2024)». Así las tres amenazas dicen de dónde salen, y el contraste con la nota de incendio (indicador satelital) queda explícito.
 - **Pruebas:** 67/67 y build. Verificado en el navegador con El Bosque.

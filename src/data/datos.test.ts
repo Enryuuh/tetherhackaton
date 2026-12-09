@@ -185,3 +185,39 @@ describe('arroyos_estado.geojson (influencia de arroyos del Distrito)', () => {
     expect(arroyosTxt.length).toBeLessThan(2e6)
   })
 })
+
+describe('invariantes del plan con los datos reales', () => {
+  const data = desdeGeoJSON(real as never)
+  const base = { pesos: { fisica: 0.5 }, vulnerabilidad: 'relativa' as const }
+  const total = evaluar(data, { ...base, presupuesto: Infinity }).zonas.reduce((a, z) => a + z.costo, 0)
+  const planes = [0, 0.1, 0.25, 0.5, 0.75, 1].map((p) => evaluar(data, { ...base, presupuesto: total * p + (p === 1 ? 1 : 0) }))
+
+  it('presupuesto 0: nada cambia', () => {
+    const t = planes[0].totales
+    expect(t.criticosDespues).toBe(t.criticosAntes)
+    expect(t.personasRiesgoDespues).toBeCloseTo(t.personasRiesgoAntes, 6)
+    expect(planes[0].zonas.filter((z) => z.enPlan && z.costo > 0)).toHaveLength(0)
+  })
+
+  it('más presupuesto nunca da menos críticos que bajan ni más personas en riesgo', () => {
+    for (let i = 1; i < planes.length; i++) {
+      expect(planes[i].totales.criticosDespues).toBeLessThanOrEqual(planes[i - 1].totales.criticosDespues)
+      expect(planes[i].totales.personasRiesgoDespues).toBeLessThanOrEqual(planes[i - 1].totales.personasRiesgoDespues + 1e-6)
+    }
+  })
+
+  it('el riesgo de ninguna manzana sube y los conteos por nivel cuadran', () => {
+    for (const r of planes) {
+      for (const e of r.inmuebles) expect(e.scoreDespues).toBeLessThanOrEqual(e.riesgo.score + 1e-9)
+      const suma = (x: Record<string, number>) => Object.values(x).reduce((a, b) => a + b, 0)
+      expect(suma(r.totales.nivelesAntes)).toBe(r.inmuebles.length)
+      expect(suma(r.totales.nivelesDespues)).toBe(r.inmuebles.length)
+    }
+  })
+
+  it('el costo del plan nunca supera el presupuesto', () => {
+    planes.forEach((r, i) => {
+      expect(r.totales.costoPlan).toBeLessThanOrEqual(total * [0, 0.1, 0.25, 0.5, 0.75, 1][i] + 1 + 1e-6)
+    })
+  })
+})
