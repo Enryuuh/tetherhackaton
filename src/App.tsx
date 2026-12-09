@@ -379,7 +379,7 @@ export default function App() {
     return (
       <div className="app consulta-app">
         <header className="consulta-cab">
-          <img className="marca-img" src="/marca/previene-quilla.png" alt="Previene Quilla" width="1536" height="1024" />
+          <img className="marca-img" src={tema === 'claro' ? '/marca/previene-quilla.svg' : '/marca/previene-quilla-dark.svg'} alt="Previene Quilla" width="290" height="92" />
           <span>Consulta ciudadana · Barranquilla</span>
         </header>
         <VistaPublica
@@ -398,7 +398,7 @@ export default function App() {
     <div className={soloMapa ? 'app solo-mapa' : 'app'}>
       <header className="top-bar limpia">
         <div className="marca">
-          <img className="marca-img" src="/marca/previene-quilla.png" alt="Previene Quilla" width="1536" height="1024" />
+          <img className="marca-img" src={tema === 'claro' ? '/marca/previene-quilla.svg' : '/marca/previene-quilla-dark.svg'} alt="Previene Quilla" width="290" height="92" />
           <div>
             <h1 className="sr-only">Previene Quilla</h1>
             <div className="brand">
