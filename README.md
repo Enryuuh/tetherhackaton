@@ -390,7 +390,7 @@ git push origin pulido/<tu-nombre>
 - [x] Ampliar los tests del modelo: cada regla de `decidirMedida`, cada efecto de medida y los umbrales de nivel.
 - [x] Tests del adapter con archivos reales: GeoJSON de Ronaldo, CSV con `;` y comas decimales, columnas faltantes o vacías. *(El GeoJSON real se prueba en `src/data/datos.test.ts`: esquema exacto, tipos, rangos, fuentes y campos opcionales `arroyo` y `riesgo_pot`.)*
 - [x] Test de invariantes del plan con los datos reales: los conteos cuadran, el riesgo nunca sube, presupuesto 0 → nada cambia, más presupuesto → nunca menos críticos que bajan, y el gasto nunca supera el presupuesto. *(En `src/data/datos.test.ts`, con 0 %, 10 %, 25 %, 50 %, 75 % y 100 % del costo total.)*
-- [ ] Prueba completa en el navegador antes de cada PR grande: cargar app → «Ejecutar plan» → seleccionar zona → clic en inmueble → mover sliders → exportar CSV → cargar archivo. *(9 dic.: todo verificado, incluido el CSV, capturado en el navegador: 178 zonas, 15 columnas, totales iguales al plan. Falta probar a mano «Cargar otros datos», que abre un selector de archivos.)*
+- [x] Prueba completa en el navegador antes de cada PR grande: cargar app → «Ejecutar plan» → seleccionar zona → clic en inmueble → mover sliders → exportar CSV → cargar archivo. *(9 dic.: todo verificado. El CSV, capturado en el navegador, da 178 zonas y 15 columnas con totales iguales al plan. «Cargar otros datos» acepta el GeoJSON semilla y un CSV con `;` y coma decimal; un JSON roto o vacío muestra error y conserva los datos anteriores.)*
 - [ ] Probar el deploy de Vercel en otro computador y en celular el 10 de diciembre en la mañana.
 
 **Diseño visual y UX** (`src/components/*`, `src/styles.css`)

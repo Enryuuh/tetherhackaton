@@ -19,6 +19,17 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 11:25 · Prueba de «Cargar otros datos»: funciona y conserva los datos si el archivo falla
+- **Cómo:** en el navegador se entregaron archivos al `input[type=file]` sin usar el selector.
+- **Resultado:**
+  - GeoJSON semilla (`prueba.geojson`): el encabezado dice «Archivo prueba.geojson: 2.780 inmuebles» y el plan se recalcula (89 críticos; top 3: Nueva Colombia, Rebolo y La Chinita).
+  - CSV con `;` y coma decimal (2 filas): carga bien, «Archivo mini.csv: 2 inmuebles».
+  - JSON roto y GeoJSON vacío: aviso «No se pudo leer el archivo…» y se conservan los datos anteriores.
+- **Detalle menor (para Maxy, lógica de carga en `src/App.tsx`):** con un JSON roto el aviso muestra el texto técnico del navegador en inglés («Expected property name or '}' in JSON at position 1…»). Debería decir «No se pudo leer el archivo: no es un GeoJSON, JSON o CSV válido».
+- **README:** la tarea «Prueba completa en el navegador» queda marcada.
+- **Archivos:** `README.md` (sección 5), esta bitácora.
+- **PR:** pendiente.
+
 ## 2026-12-09 11:10 · Prueba del CSV del plan: cuadra con la app, salvo las zonas de monitoreo
 - **Cómo:** en el navegador se capturó el archivo que genera «⬇ CSV» (`plan-barranquilla-previene.csv`, `text/csv;charset=utf-8`), sin descargarlo.
 - **Resultado:** 178 zonas, 15 columnas. Con el 50 %: 6 zonas con `en_plan = si`, costo $54.269 M (la app dice $54,3 mil M) y críticas de 31 a 20 (bajan 11). Todo cuadra con la pregunta 2.
