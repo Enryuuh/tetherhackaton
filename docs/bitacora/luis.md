@@ -19,6 +19,45 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 · Supabase: hogares protegidos, acceso de funcionario, visitas y auditoría
+- **Qué:** conexión con el proyecto Supabase `miclpsqgufsnvmuoqtzk`:
+  - Esquema con RLS: `funcionarios`, `es_funcionario()`, `hogares` (solo funcionarios), vista pública `hogares_resumen`, `visitas` y `envios_alerta`.
+  - Cliente con `fetch` (sin dependencias nuevas) en `src/data/supabase.ts`; inicio de sesión, lectura de hogares, registro de visitas y de envíos.
+  - El sitio ya no publica `hogares.csv`: publica `hogares_resumen.csv` (agregado) y las filas quedan en `data/privado/` y en Supabase.
+  - Modo demo sin conexión.
+  - AGENTS.md, README, `docs/integracion.md` y GEMINI.md actualizados para que cualquier agente (Claude, Gemini) tenga el contexto.
+- **Por qué:** el reto pide proteger los datos personales (Ley 1581 de 2012) y dos roles; antes la protección era solo de interfaz.
+- **Archivos:** `src/data/supabase.ts`, `src/components/Login.tsx`, `src/components/AlertaLluvia.tsx`, `src/components/ZonePanel.tsx`, `src/App.tsx`, `src/data/reto.ts`, `scripts/supabase_datos.ts`, `supabase/*`, `data/privado/hogares.csv`, `.env.example`, `.gitignore`, `AGENTS.md`, `GEMINI.md`, `README.md`, `docs/integracion.md`.
+- **Cómo probarlo:** pegar `supabase/instalar.sql` en el SQL Editor; crear la cuenta y autorizarla en `funcionarios`; `.env.local` con la clave publicable; `npm run dev`; entrar como funcionario, abrir una zona, registrar una visita y simular un envío. Sin sesión, `hogares` debe responder vacío o 401 con la clave publicable.
+- **README actualizado:** «Arquitectura», «Base de datos (Supabase) y privacidad», «Correr localmente».
+- **Pendiente / avisos:** Maxy debe poner `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` en Vercel. Apagar el registro abierto en Authentication.
+- **PR:** pendiente.
+
+## 2026-12-09 · Sample oficial del reto «Territorio Previene» de punta a punta
+- **Qué:** la app abre con el sample del reto. Partes:
+  - Limpieza con informe: duplicados, coordenadas invertidas, barrios en mayúsculas, vacíos y construcciones de 2026.
+  - Modelo con las variables del sample: distancia al cauce, pendiente, estado, alcantarillado, muro, eventos previos, SISBÉN, tenencia, menores de 5, adultos mayores y discapacidad.
+  - Plan por `id_zona`, con grupos de inmuebles y control de la ocupación.
+  - Indicadores de población vulnerable y meta de reducción.
+  - Lista de inmuebles con filtros.
+  - Roles funcionario y consulta pública.
+  - Alerta por lluvia sobre el umbral, ficha para la familia y costeo con `costos_referencia.csv`.
+  - Resultados en CSV y los entregables 2, 3 y 4.
+- **Por qué:** el reto exige usar el sample y entregar el modelo, el plan y el documento de integración.
+- **Regla nueva:** una ladera con amenaza ≥ 0,6 y más de la mitad de viviendas informales pasa a «reubicar» (antes pedía amenaza ≥ 0,7). Con los datos de Barranquilla los resultados no cambian (31 críticos, los tests pasan).
+- **Archivos:**
+  - Datos y modelo: `public/data/reto/*`, `src/data/reto.ts`, `src/data/schema.ts`, `src/data/adapter.ts`, `src/model/risk.ts`, `src/model/prioritize.ts`, `src/model/measures.ts`, `src/model/costeoReto.ts`, `src/model/lluvia.ts`.
+  - Interfaz: `src/components/{Indicadores,ListaInmuebles,LimpiezaPanel,AlertaLluvia,ZonePanel,Map}.tsx`, `src/components/{ficha,etiquetas}.ts`, `src/App.tsx`, `src/styles.css`.
+  - Entregables y scripts: `scripts/entregables.ts`, `vitest.entregables.config.ts`, `docs/modelo-riesgo.md`, `docs/plan-prevencion.md`, `docs/integracion.md`, `docs/entregables/*`.
+- **Cómo probarlo:**
+  - `npm test` pasa 101 tests (24 nuevos del sample) y `npm run build` compila.
+  - En el navegador: datos del sample → «Ejecutar plan» → pestaña Inmuebles → abrir un inmueble → Alertas → Rol «Consulta pública» → Datos «Barranquilla real».
+- **README actualizado:** nueva sección «Reto Territorio Previene: cómo cumplimos».
+- **Avisos:**
+  - Toqué archivos de Maxy (`App.tsx`, componentes, estilos) por pedido de Luis.
+  - Para Steven: el pitch del reto oficial es de 5 minutos más 5 de preguntas.
+- **PR:** pendiente.
+
 ## 2026-12-09 · Roles: Maxy decide el diseño salvo el mapa
 - **Qué:** Maxy puede cambiar con libertad el diseño visual y la UX de la app (colores, tipografía, layout, tarjetas, paneles, controles, `index.html`, `App.tsx` completo). Luis conserva el mapa: `src/components/Map.tsx`, sus estilos en `src/styles.css` y los colores de nivel (`NIVEL_COLOR`).
 - **Por qué:** decisión de Luis para repartir el pulido visual antes del congelamiento.

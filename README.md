@@ -11,6 +11,26 @@ Herramienta web que cruza datos de **amenaza, inmuebles y hogares** para respond
 
 ---
 
+## Reto «Territorio Previene»: cómo cumplimos
+
+La app abre con el **sample oficial del reto** (`public/data/reto/`, sintético: 910 inmuebles, 1.220 hogares, 4.560 personas, 14 zonas). El botón **Datos** del encabezado cambia a los datos reales de Barranquilla.
+
+| Lo que pide el reto | Dónde está |
+|---|---|
+| Cargar y limpiar el sample (duplicados, coordenadas invertidas, vacíos, barrios inconsistentes) | Paso 1 de la app, con el informe de cada error. Código en [`src/data/reto.ts`](src/data/reto.ts) y tests en [`src/data/reto.test.ts`](src/data/reto.test.ts). Detecta y trata 5 duplicados, 3 coordenadas invertidas, 6 barrios en mayúsculas, 37 vacíos y 41 construcciones de 2026 |
+| Mapa con zonas de amenaza (polígonos y cauces) e inmuebles por nivel | El mapa dibuja la franja alta, el borde de cada zona y los cauces. Los puntos se colorean por riesgo, amenaza o medida |
+| Modelo que combina amenaza, vulnerabilidad física y social (0–100 y nivel) | [`docs/modelo-riesgo.md`](docs/modelo-riesgo.md) (entregable 2) |
+| Lista priorizada con filtros por localidad, barrio, zona y amenaza | Pestaña **Inmuebles** (rol funcionario) |
+| Explicación por inmueble | Al abrir un inmueble se ve la amenaza descompuesta, las barras de cada variable, los datos sin dato y la medida |
+| Plan por zona: medida, inmuebles, personas, orden y regla | Pestaña **Zonas**, panel de zona y [`docs/plan-prevencion.md`](docs/plan-prevencion.md) (entregable 3) |
+| Indicadores: personas por nivel, menores de 5, adultos mayores y discapacidad en crítico, meta de reducción | Sección **Indicadores y metas** |
+| Documento de integración | [`docs/integracion.md`](docs/integracion.md) (entregable 4) |
+| Resultados `id_inmueble, puntaje, nivel, posicion` | Botón **⬇ Resultados** o [`docs/entregables/`](docs/entregables/). Para regenerarlos: `npm run entregables` |
+| Privacidad: dos roles, vistas públicas agregadas, mensajes solo a quienes autorizaron | Botón **Rol**. La consulta pública no muestra inmuebles ni hogares. El envío simulado usa solo `acepta_notificaciones = True` |
+| **Bonus** | Alerta por lluvia sobre el umbral de cada zona, con envío simulado por canal; ficha imprimible para la familia; costeo con `costos_referencia.csv` y comparación mitigar vs. reubicar; detección de construcciones nuevas con control de la ocupación |
+
+---
+
 ## Resumen
 
 ### El problema del reto
@@ -281,29 +301,56 @@ src/
   components/KeyAnswers.tsx  Tarjetas de las dos preguntas del reto
   components/ZonePanel.tsx   Detalle de zona y desglose por inmueble
   App.tsx               Estado, controles, ranking, exportación
+  data/reto.ts          Lectura y limpieza del sample del reto, zonas, resumen de hogares, visitas
+  data/supabase.ts      Cliente Supabase (Auth + PostgREST con fetch, sin SDK)
+  data/reto.test.ts     Tests del sample del reto
+  model/costeoReto.ts   Costeo con costos_referencia.csv
+  model/lluvia.ts       Alerta temprana por lluvia sobre el umbral de cada zona
+  components/Login.tsx       Acceso de funcionario (Supabase Auth)
+  components/AlertaLluvia.tsx  ¿A quién avisar? + envío simulado con auditoría
+public/data/reto/       Sample oficial del reto (+ hogares_resumen.csv, agregado y público)
+data/privado/           hogares.csv con filas por hogar: NO se publica (tests y semilla)
+supabase/
+  migrations/           Esquema con RLS (funcionarios, hogares, hogares_resumen, visitas, envios_alerta)
+  seed.sql              Los 1.220 hogares del sample
+  instalar.sql          Migración + semilla en un solo archivo para el SQL Editor
 docs/
   bitacora/             Registro de cambios por rol (uno por integrante)
   investigacion/        Costos, efectividad de las medidas, caso de uso y respaldo de la demo
   arquitectura-demo.md  Propuesta de arquitectura y flujo para la presentación
   motor-decisiones.md   Explicación técnica del modelo y sus límites
 bot/                    Diseño y contratos del servicio de alertas (sin código ejecutable)
-AGENTS.md               Reglas de trabajo para agentes de IA (CLAUDE.md lo importa)
+AGENTS.md               Reglas de trabajo para agentes de IA (CLAUDE.md y GEMINI.md lo importan)
 scripts/
   seed.mjs              Generador de datos semilla
   build_data.py         Pipeline de datos reales → public/data/real/
 ```
 
-**Stack:** Vite · React 19 · TypeScript · MapLibre GL (basemap CARTO Dark Matter, sin API key) · Vitest. Todo corre en el cliente, sin backend. Se despliega como sitio estático en Vercel.
+**Stack:** Vite · React 19 · TypeScript · MapLibre GL (basemap CARTO Dark Matter, sin API key) · Vitest · Supabase (Postgres + Auth + RLS). El modelo corre en el cliente; Supabase solo guarda lo protegido (hogares, visitas, auditoría de alertas). Se despliega como sitio estático en Vercel.
+
+### Base de datos (Supabase) y privacidad
+
+- **Proyecto:** `miclpsqgufsnvmuoqtzk` (`https://miclpsqgufsnvmuoqtzk.supabase.co`).
+- **Dos roles:** consulta pública (sin cuenta: zonas y agregados) y funcionario (inicia sesión; ve inmuebles, hogares, registra visitas y envía alertas).
+- **Ley 1581 de 2012:** las filas por hogar (teléfono enmascarado, canal, autorización) solo se leen con sesión de funcionario (RLS). Al público solo llega `hogares_resumen`, agregado por inmueble; da los mismos puntajes que las filas completas (test en `src/data/reto.test.ts`).
+- **Mensajes** solo a hogares con `acepta_notificaciones = true`; cada envío queda en `envios_alerta` (quién, cuándo, cuántos, canal). El envío es simulado: los teléfonos del sample son ficticios.
+- **Instalar el esquema:** pegar `supabase/instalar.sql` en Supabase → SQL Editor → Run. Crear la cuenta del funcionario en Authentication (con el registro abierto apagado) y autorizarla:
+  `insert into public.funcionarios (user_id) select id from auth.users where email = '<correo>';`
+- **Sin Supabase** (sin variables o sin internet) la app sigue funcionando con los datos estáticos y el funcionario entra en modo demo, sin filas de hogares.
 
 ### Correr localmente
 
 ```bash
 npm install
+cp .env.example .env.local   # y pon la clave publicable (sb_publishable_…) de Supabase
 npm run seed      # genera public/data/seed/inmuebles.geojson
 npm run dev       # http://localhost:5173
-npm test          # tests del modelo
+npm test          # tests del modelo y del sample del reto
+npm run entregables  # regenera hogares_resumen.csv, supabase/seed.sql y docs/entregables/
 npm run build     # build de producción en dist/
 ```
+
+Requiere Node 22.12 o superior. En Vercel, configura `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`. Nunca uses la clave secreta (`sb_secret_…`) ni la contraseña de la base de datos en el frontend.
 
 ---
 

@@ -1,0 +1,222 @@
+{
+  "limpieza": {
+    "filasLeidas": 915,
+    "inmueblesFinales": 910,
+    "duplicados": [
+      "INM-00210",
+      "INM-00122",
+      "INM-00739",
+      "INM-00033",
+      "INM-00307"
+    ],
+    "coordenadasInvertidas": [
+      "INM-00067",
+      "INM-00142",
+      "INM-00259"
+    ],
+    "descartados": [],
+    "barriosCorregidos": [
+      {
+        "de": "LA ESPERANZA",
+        "a": "La Esperanza",
+        "filas": 2
+      },
+      {
+        "de": "VILLA DEL SOL",
+        "a": "Villa del Sol",
+        "filas": 1
+      },
+      {
+        "de": "VILLA PARAÍSO",
+        "a": "Villa Paraíso",
+        "filas": 1
+      },
+      {
+        "de": "ALTO BONITO",
+        "a": "Alto Bonito",
+        "filas": 1
+      },
+      {
+        "de": "LOMA VERDE",
+        "a": "Loma Verde",
+        "filas": 1
+      }
+    ],
+    "vaciosMaterial": [
+      "INM-00028",
+      "INM-00043",
+      "INM-00088",
+      "INM-00117",
+      "INM-00130",
+      "INM-00145",
+      "INM-00260",
+      "INM-00414",
+      "INM-00419",
+      "INM-00478",
+      "INM-00479",
+      "INM-00501",
+      "INM-00516",
+      "INM-00545",
+      "INM-00772"
+    ],
+    "vaciosEstado": [
+      "INM-00020",
+      "INM-00150",
+      "INM-00185",
+      "INM-00249",
+      "INM-00318",
+      "INM-00339",
+      "INM-00353",
+      "INM-00378",
+      "INM-00380",
+      "INM-00407",
+      "INM-00417",
+      "INM-00528",
+      "INM-00533",
+      "INM-00563",
+      "INM-00579",
+      "INM-00607",
+      "INM-00610",
+      "INM-00769",
+      "INM-00790",
+      "INM-00804",
+      "INM-00830",
+      "INM-00840"
+    ],
+    "construccionesNuevas": 41,
+    "nuevasSinVisita": 30,
+    "sinPersonas": 23,
+    "personasInconsistentes": [],
+    "hogares": 1220,
+    "hogaresNotificables": 992
+  },
+  "niveles": {
+    "bajo": 321,
+    "medio": 382,
+    "alto": 162,
+    "critico": 45
+  },
+  "personasPorNivel": {
+    "bajo": 1488,
+    "medio": 1962,
+    "alto": 852,
+    "critico": 258
+  },
+  "vulnerablesCriticos": {
+    "menores_5": 66,
+    "adultos_mayores": 39,
+    "discapacidad": 8
+  },
+  "meta": {
+    "criticosAntes": 45,
+    "criticosQueBajan": 45,
+    "personasCriticas": 258,
+    "personasQueBajan": 258,
+    "vulnerablesQueBajan": {
+      "menores_5": 66,
+      "adultos_mayores": 39,
+      "discapacidad": 8
+    }
+  },
+  "costoPlanMillones": 279311,
+  "zonas": [
+    {
+      "orden": 1,
+      "zona": "ZI-01 San Isidro - La Esperanza",
+      "medida": "mitigar",
+      "criticos": 8,
+      "costo": 39116
+    },
+    {
+      "orden": 2,
+      "zona": "ZI-05 Villa Paraíso - El Porvenir",
+      "medida": "mitigar",
+      "criticos": 7,
+      "costo": 39259
+    },
+    {
+      "orden": 3,
+      "zona": "ZI-04 Los Almendros - Brisas del Sur",
+      "medida": "mitigar",
+      "criticos": 5,
+      "costo": 39149
+    },
+    {
+      "orden": 4,
+      "zona": "ZD-01 Alto Bonito",
+      "medida": "reubicar",
+      "criticos": 6,
+      "costo": 5220
+    },
+    {
+      "orden": 5,
+      "zona": "ZI-07 Las Garzas",
+      "medida": "mitigar",
+      "criticos": 6,
+      "costo": 28849
+    },
+    {
+      "orden": 6,
+      "zona": "ZD-03 Los Pinos - La Colina",
+      "medida": "reubicar",
+      "criticos": 4,
+      "costo": 4834
+    },
+    {
+      "orden": 7,
+      "zona": "ZD-04 Nueva Vida - El Mirador",
+      "medida": "reubicar",
+      "criticos": 0,
+      "costo": 4043
+    },
+    {
+      "orden": 8,
+      "zona": "ZD-02 Loma Verde",
+      "medida": "reubicar",
+      "criticos": 3,
+      "costo": 4620
+    },
+    {
+      "orden": 9,
+      "zona": "ZI-06 Puerto Nuevo",
+      "medida": "mitigar",
+      "criticos": 1,
+      "costo": 36961
+    },
+    {
+      "orden": 10,
+      "zona": "ZI-03 Santa Inés - San Rafael",
+      "medida": "mitigar",
+      "criticos": 1,
+      "costo": 33997
+    },
+    {
+      "orden": 11,
+      "zona": "ZI-02 El Carmen - El Centro",
+      "medida": "mitigar",
+      "criticos": 3,
+      "costo": 40197
+    },
+    {
+      "orden": 12,
+      "zona": "ZD-05 Las Palmas",
+      "medida": "mitigar",
+      "criticos": 1,
+      "costo": 2627
+    },
+    {
+      "orden": 13,
+      "zona": "ZF-01 Villa Linda",
+      "medida": "mitigar",
+      "criticos": 0,
+      "costo": 431
+    },
+    {
+      "orden": 14,
+      "zona": "ZF-02 Humedal Norte",
+      "medida": "comunicar",
+      "criticos": 0,
+      "costo": 8
+    }
+  ]
+}

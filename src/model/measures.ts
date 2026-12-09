@@ -103,11 +103,12 @@ export function decidirMedida(z: ResumenZona): Decision {
   if (A < 0.3) {
     return { medida: 'vigilar', razon: `La amenaza de ${de} es baja: basta con monitoreo periódico y revisarla en la próxima temporada de lluvias.` }
   }
-  if (tipo === 'deslizamiento' && A >= 0.7 && (informal >= 0.35 || fraccionCritica >= 0.3)) {
+  // Ladera muy inestable con informalidad o críticos, o ladera alta con más de la mitad de viviendas informales
+  if (tipo === 'deslizamiento' && ((A >= 0.7 && (informal >= 0.35 || fraccionCritica >= 0.3)) || (A >= 0.6 && informal >= 0.5))) {
     const por = informal >= 0.35 ? `${pct(informal)} de las viviendas son informales` : `${pct(fraccionCritica)} de las viviendas están en riesgo crítico`
     return {
       medida: 'reubicar',
-      razon: `Ladera muy inestable y ${por}: una obra no garantiza la seguridad. Se reubican los hogares en riesgo crítico y el resto de la zona se protege con obras.`,
+      razon: `Ladera ${A >= 0.7 ? 'muy inestable' : 'inestable'} y ${por}: una obra no garantiza la seguridad. Se reubican los hogares en riesgo crítico y el resto de la zona se protege con obras.`,
     }
   }
   if (tipo === 'inundacion' && A >= 0.85 && informal >= 0.5) {

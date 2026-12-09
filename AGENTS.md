@@ -1,11 +1,11 @@
 # Reglas de trabajo para agentes de IA · Barranquilla Previene
 
-Este archivo es para cualquier agente de IA (Claude Code, Cursor, Copilot, Codex, etc.) que trabaje en este repo. **Léelo completo antes de tocar código.** El contexto del proyecto, la metodología y las tareas de cada integrante están en [`README.md`](README.md).
+Este archivo es para cualquier agente de IA (Claude Code, Cursor, Copilot, Codex, etc.) que trabaje en este repo. `CLAUDE.md` y `GEMINI.md` lo importan, así que Claude Code y Gemini CLI lo leen solos. **Léelo completo antes de tocar código.** El contexto del proyecto, la metodología y las tareas de cada integrante están en [`README.md`](README.md).
 
 ## 0. Lo primero en cada sesión
 
 1. Pregunta (o identifica por la rama actual con `git branch --show-current`) **para qué integrante trabajas**. Cada rama `pulido/<nombre>` corresponde a un rol (sección 2).
-2. Si estás en `main`, **no edites nada**: cámbiate a la rama del integrante (`git checkout pulido/<nombre>`).
+2. Si estás en `main`, **no edites nada** (salvo que trabajes para Luis, ver «Git»): cámbiate a la rama del integrante (`git checkout pulido/<nombre>`).
 3. Trae lo último: `git pull origin main`.
 4. Lee las tareas de ese integrante en `README.md` (sección 5, «Reparto») y su bitácora en `docs/bitacora/<nombre>.md` para saber qué se hizo ya. Trabaja en esas tareas, no en otras.
 
@@ -15,7 +15,8 @@ Este archivo es para cualquier agente de IA (Claude Code, Cursor, Copilot, Codex
 - **Solo edita los archivos de tu rol** (tabla de la sección 2). Si la tarea necesita cambiar un archivo de otro rol, **no lo edites**: explícale al integrante qué cambio pedir y a quién.
 - No rehagas ni reescribas lo que ya funciona. El trabajo es **pulir** la base existente.
 - No agregues dependencias nuevas (`npm install`, `pip install`) sin que el integrante lo apruebe. `package.json` es de Maxy.
-- No agregues backend, base de datos, autenticación ni blockchain: el reto no lo pide y la app es estática.
+- No agregues blockchain ni servidores propios. La única base de datos es el proyecto **Supabase** ya creado (sección 3): no crees otra ni agregues el SDK `@supabase/supabase-js` (el cliente es `fetch` puro en `src/data/supabase.ts`).
+- La app debe seguir funcionando **sin Supabase** (sin `.env.local` o sin internet): datos estáticos y rol funcionario en modo demo.
 
 ### Contrato de datos (no romper)
 - El esquema interno está en `src/data/schema.ts` (`Inmueble`). Todo dataset debe normalizarse a él mediante `src/data/adapter.ts`.
@@ -31,13 +32,14 @@ Todo lo que se agregue o cambie **se documenta en el mismo PR**, para que el tra
 5. Un PR sin entrada en la bitácora o con el README desactualizado **no se une**. El agente debe recordárselo al integrante antes del commit.
 
 ### Calidad antes de commit
-- `npm test` debe pasar (tests del modelo en `src/model/model.test.ts`).
+- `npm test` debe pasar (tests en `src/model/model.test.ts` y `src/data/reto.test.ts`). Si cambias el modelo o los datos del reto, vuelve a generar los entregables con `npm run entregables`.
 - `npm run build` debe compilar sin errores de TypeScript.
 - Si cambias algo visible, **ábrelo en el navegador** (`npm run dev`, http://localhost:5173) y verifica que funcione: ranking → zona → clic en inmueble → «Ejecutar plan».
 - No dejes `console.log`, código comentado ni archivos temporales.
 
 ### Git
 - **Nunca hagas commit ni push a `main`.** Solo a la rama del integrante: `git push origin pulido/<nombre>`.
+- **Excepción (desde el 9 de diciembre):** cuando trabajas para **Luis**, los commits van directo a `main` y se suben con `git push origin main`, por decisión de Luis para el cierre del hackatón. Los demás integrantes siguen con su rama y PR.
 - Commits pequeños, uno por tarea, con mensaje en español en una línea: qué cambió (ej.: `Mapa: tooltip con nivel y puntaje`).
 - **No agregues trailers de coautoría** (`Co-Authored-By: ...`) ni pongas al agente como autor del commit.
 - No uses `git push --force`, `git reset --hard` ni reescribas historia sin que el integrante lo pida explícitamente.
@@ -46,6 +48,8 @@ Todo lo que se agregue o cambie **se documenta en el mismo PR**, para que el tra
 
 ### Seguridad y datos
 - Nunca subas claves, tokens ni credenciales (por ejemplo, una MAP_KEY de NASA FIRMS). Van en variables de entorno o en un `.env` que **no** se sube.
+- Supabase: en el navegador solo va la **clave publicable** (`sb_publishable_…`). La clave secreta (`sb_secret_…`, `service_role`) y la contraseña de la base de datos **nunca** van en el código, en el chat, en los docs ni en Vercel con prefijo `VITE_`.
+- Los hogares son **datos personales** (Ley 1581 de 2012): las filas por hogar viven solo en Supabase (tabla `hogares`, con RLS) y en `data/privado/hogares.csv` (solo para tests y para generar la semilla). **Nunca** copies `hogares.csv` a `public/`: lo público es `public/data/reto/hogares_resumen.csv` (agregado por inmueble, sin teléfonos).
 - No subas `node_modules/`, `dist/`, `scripts/.cache/` ni archivos de más de 15 MB.
 - Toda cifra o dato real que se agregue (en la app, el README o el pitch) lleva **fuente y fecha**. Si no se puede verificar, se marca como «por verificar» o no se usa.
 - Los datos semilla (`public/data/seed/`) son sintéticos: nunca los presentes como reales.
@@ -59,7 +63,7 @@ Todo lo que se agregue o cambie **se documenta en el mismo PR**, para que el tra
 
 | Rama | Integrante | Rol | Archivos que puede editar |
 |---|---|---|---|
-| `pulido/luis` | Luis | Modelo, integración, tests y diseño del mapa; revisa y une los PR | `src/model/*`, `src/data/*`, `src/components/Map.tsx`, los estilos del mapa en `src/styles.css` |
+| `pulido/luis` | Luis | Modelo, integración, tests y diseño del mapa; revisa y une los PR | `src/model/*`, `src/data/*`, `src/components/Map.tsx`, los estilos del mapa en `src/styles.css`, `supabase/*`, `data/privado/*`, `scripts/supabase_datos.ts`, `scripts/entregables.ts` |
 | `pulido/ronaldo` | Ronaldo | Datos reales | `scripts/*`, `public/data/real/*`, `public/data/seed/*` |
 | `pulido/maxy` | Maxy | Funcionalidad del frontend, diseño visual y UX (salvo el mapa), rendimiento y deploy | `src/App.tsx`, `src/components/*` (menos `Map.tsx`), `src/styles.css` (menos los estilos del mapa), `index.html`, `vite.config.ts`, `package.json`, `package-lock.json`, `vercel.json` |
 | `pulido/steven` | Steven | Validación, contenido y pitch | `docs/pitch.md`, `docs/jurado.md`, sección 1 de `README.md` |
@@ -91,7 +95,7 @@ Además de sus archivos, **todos** pueden editar: su bitácora `docs/bitacora/<n
 ### Steven · validación, contenido y pitch
 - Cada cifra del pitch con fuente, fecha y link en `docs/pitch.md` o `docs/jurado.md`.
 - No edites código. Las correcciones de texto de la interfaz se le pasan a Maxy, y las del mapa o de las razones de cada medida (`src/model/measures.ts`) a Luis (lista de «dice X → debe decir Y»).
-- El pitch dura 5 minutos más 2 de preguntas y se centra en las dos preguntas del reto y la demo.
+- El pitch dura 5 minutos más 5 de preguntas del jurado y se centra en las dos preguntas del reto y la demo.
 
 ### Pimienta · investigación y respaldo
 - Todo hallazgo con fuente, fecha y link. Separa lo verificado de lo estimado.
@@ -99,7 +103,47 @@ Además de sus archivos, **todos** pueden editar: su bitácora `docs/bitacora/<n
 - Las capas GeoJSON de referencia van en `public/data/referencia/` con un `README` que diga de dónde salen.
 - No edites código ni los datos de Ronaldo: entrega y avisa.
 
-## 3. Fechas límite
+## 3. Contexto técnico actual (léelo antes de cambiar datos, modelo o base de datos)
+
+### Reto «Territorio Previene» y los dos datasets
+- El reto del evento (documento «Hackaton Territorios Inteligentes - Reto Prevención del Riesgo v3») entrega un **sample oficial** que la app **debe** usar. Está en `public/data/reto/`: `inmuebles.csv` (887 filas tras limpiar), `zonas_amenaza.geojson` (14 zonas), `eventos_historicos.csv`, `estaciones_lluvia.csv`, `lluvia_horaria_sep2026.csv`, `costos_referencia.csv`, `diccionario_de_datos.csv` y `hogares_resumen.csv` (generado).
+- La app abre con el sample (selector «Datos» en el encabezado). Barranquilla con datos reales (`public/data/real/`) queda como segunda opción.
+- Cómo se cumple cada requisito del reto: tabla en `README.md`, sección «Reto «Territorio Previene»: cómo cumplimos».
+- Entregables generados: `docs/entregables/` (`resultados_riesgo_inmuebles.csv`, `plan_prevencion_por_zona.csv`, `resumen.json`), con `npm run entregables`. Documentos: `docs/modelo-riesgo.md`, `docs/plan-prevencion.md`, `docs/integracion.md`.
+
+### Piezas del código del reto
+| Archivo | Qué hace |
+|---|---|
+| `src/data/reto.ts` | Lee y limpia el sample (duplicados, coordenadas invertidas, barrios en mayúsculas, vacíos imputados, construcciones de 2026), resume hogares, arma zonas y geometría, aplica visitas de campo |
+| `src/data/schema.ts` | `Inmueble` con `zona?` y `reto?: DatosReto`; `claveZona(i) = i.zona ?? i.barrio` agrupa el plan |
+| `src/model/risk.ts` | Modelo con las variables del sample (amenaza por nivel + ajuste de sitio + historial; Vf y Vs con pesos documentados en `docs/modelo-riesgo.md`) |
+| `src/model/prioritize.ts`, `measures.ts`, `costeoReto.ts` | Plan por zona, prioridad, presupuesto en orden estricto, costeo con `costos_referencia.csv` |
+| `src/model/lluvia.ts` | Alerta temprana: zonas cuya estación supera su umbral horario |
+| `src/data/supabase.ts` | Cliente Supabase (Auth + PostgREST con `fetch`) |
+| `src/components/Login.tsx`, `AlertaLluvia.tsx`, `ZonePanel.tsx` | Acceso de funcionario, alerta y envío simulado con auditoría, formulario de visita de campo |
+| `scripts/supabase_datos.ts` | Genera `hogares_resumen.csv` y `supabase/seed.sql` desde `data/privado/hogares.csv` |
+| `src/data/reto.test.ts` | Tests del sample (cifras de limpieza, modelo, plan, costos, alertas, privacidad, visitas) |
+
+### Base de datos: Supabase
+- **Proyecto:** `miclpsqgufsnvmuoqtzk` · URL `https://miclpsqgufsnvmuoqtzk.supabase.co`.
+- **Variables** (en `.env.local`, que no se sube, y en Vercel): `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`. Plantilla en `.env.example`. Tras cambiarlas, reinicia `npm run dev`.
+- **Esquema:** `supabase/migrations/20261209120000_privacidad_hogares.sql` (se puede volver a correr). `supabase/seed.sql` carga los 1.220 hogares. `supabase/instalar.sql` = migración + semilla, para pegar en el SQL Editor.
+
+| Objeto | Quién lo ve | Para qué |
+|---|---|---|
+| `funcionarios` | Cada funcionario ve su propia fila | Lista de cuentas autorizadas (`user_id` → `auth.users`) |
+| `es_funcionario()` | RPC, solo `authenticated` | `security definer`; la usan las políticas RLS |
+| `hogares` | Solo funcionarios (RLS) | Filas por hogar: teléfono enmascarado, canal, `acepta_notificaciones` |
+| `hogares_resumen` (vista) | Pública (`anon`) | Agregado por inmueble que usa el modelo; igual a `hogares_resumen.csv` |
+| `visitas` | Leer/insertar solo funcionarios | Visitas de campo; corrigen estado y material en el modelo |
+| `envios_alerta` | Leer/insertar solo funcionarios | Auditoría de cada envío de alerta (quién, cuándo, cuántos, canal) |
+
+- **Roles en la app:** «Consulta pública» (sin cuenta: zonas y agregados, sin inmuebles ni hogares) y «Funcionario» (inicia sesión con Supabase Auth; ve inmuebles, hogares, visitas y envío). Sin Supabase o sin red, el funcionario entra en modo demo sin filas de hogares.
+- **Cuentas:** no hay registro abierto. El administrador crea el usuario en Authentication y lo autoriza con `insert into public.funcionarios (user_id) select id from auth.users where email = '<correo>';`.
+- **Mensajes:** solo a hogares con `acepta_notificaciones = true`. El envío es **simulado** (los teléfonos del sample son ficticios); queda registrado en `envios_alerta`.
+- Para cambiar el esquema: crea una migración nueva en `supabase/migrations/` (no edites una ya aplicada), actualiza esta tabla y `docs/integracion.md`.
+
+## 4. Fechas límite
 
 - **10 de diciembre, 1:00 p. m.:** congelamiento del código. Después solo arreglos críticos aprobados por Luis.
 - **10 de diciembre, 3:00 p. m.:** cierre de entregas en DoraHacks.

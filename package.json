@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "seed": "node scripts/seed.mjs"
+    "seed": "node scripts/seed.mjs",
+    "entregables": "vitest run --config vitest.entregables.config.ts scripts/supabase_datos.ts && vitest run --config vitest.entregables.config.ts scripts/entregables.ts"
   },
   "dependencies": {
     "maplibre-gl": "^6.21.0",

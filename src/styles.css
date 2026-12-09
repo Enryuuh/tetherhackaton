@@ -397,3 +397,41 @@ body {
 
 /* Antes de «Ejecutar plan», la barra de después no debe leerse como «el plan no cambia nada» */
 .barra-sin-ejecutar { opacity: 0.25; filter: grayscale(1); }
+
+/* ——— Sample del reto: selectores, indicadores, lista de inmuebles, limpieza y alerta por lluvia ——— */
+.selectores { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.selectores .seg-mapa { box-shadow: none; }
+.seg.pestanas { grid-template-columns: 1fr 1fr; margin-bottom: 4px; }
+.pestanas button { flex: 1; }
+.tabla-ind { width: 100%; border-collapse: collapse; font-size: 12px; }
+.tabla-ind th { text-align: left; color: var(--muted); font-weight: 600; padding: 3px 4px; border-bottom: 1px solid var(--line); }
+.tabla-ind td { padding: 4px; border-bottom: 1px solid var(--regla); vertical-align: top; }
+.punto-nivel { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; }
+.indicadores { display: flex; flex-direction: column; gap: 8px; }
+.vuln-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.vuln-grid div { background: var(--card2); border: 1px solid var(--line); border-radius: var(--r); padding: 6px 8px; display: flex; flex-direction: column; }
+.vuln-grid b { font-size: 22px; font-stretch: 80%; line-height: 1; }
+.vuln-grid span { font-size: 11px; color: var(--muted); }
+.vuln-grid em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--teal); }
+.meta { margin: 0; }
+.lista-inm { display: flex; flex-direction: column; gap: 6px; min-height: 0; min-width: 0; }
+.ranking.inm .nombre { min-width: 0; overflow: hidden; }
+.lista-inm .filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.lista-inm .filtros select { width: 100%; min-width: 0; }
+.ranking.inm .nombre small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aviso-dato { border-left: 3px solid var(--yellow); padding: 2px 8px; color: var(--yellow); }
+.limpieza p { margin: 4px 0 8px; }
+.alerta-item { border: 1px solid var(--line); border-radius: var(--r); padding: 8px; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; }
+.alerta-item .mensaje { white-space: pre-wrap; font: 12px/1.4 ui-monospace, monospace; background: var(--card2); border-radius: var(--r); padding: 6px 8px; margin: 0; }
+.tag.roja { border-color: #ef4444; color: #fca5a5; }
+.link { background: none; border: 0; padding: 0; color: var(--text); text-align: left; text-decoration: underline; text-decoration-color: var(--line); }
+.envio ul { margin: 4px 0; padding-left: 18px; }
+.ley-zona-alta { display: inline-block; width: 14px; height: 10px; border: 1.5px dashed #38bdf8; background: rgba(56, 189, 248, 0.22); border-radius: 2px; }
+@media (max-width: 900px) {
+  .selectores { align-items: flex-start; }
+}
+.login-fondo { position: fixed; inset: 0; background: rgba(4, 10, 18, 0.72); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+.login { position: relative; width: min(380px, 100%); padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+.login h2 { margin: 0; }
+.login .ctl { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.visita { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--line); border-radius: var(--r); padding: 8px; width: 100%; }

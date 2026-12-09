@@ -1,0 +1,20 @@
+/** Nombre legible de cada variable del modelo (explicación por inmueble, CSV y ficha). */
+export const ETIQUETA_VARIABLE: Record<string, string> = {
+  material: 'Material precario',
+  estado: 'Estado estructural',
+  informalidad: 'Ocupación informal',
+  proteccion: 'Sin alcantarillado o muro',
+  pisos: 'Número de pisos',
+  eventos_previos: 'Eventos previos',
+  pobreza: 'Pobreza (IPM)',
+  dependientes: 'Niños y adultos mayores',
+  menores_mayores: 'Menores de 5 y adultos mayores',
+  discapacidad: 'Persona con discapacidad',
+  sisben: 'Grupo SISBÉN',
+  tenencia: 'Tenencia insegura',
+  hacinamiento: 'Hacinamiento',
+  estrato: 'Estrato bajo',
+  nivel: 'Nivel de amenaza del sitio',
+  sitio: 'Cercanía al cauce, pendiente o vegetación',
+  historial: 'Eventos en la zona (2015–2026)',
+}

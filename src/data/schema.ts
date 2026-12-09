@@ -37,6 +37,57 @@ export interface Inmueble {
   arroyo?: 'canalizado' | 'sin canalizar'
   /** Contraste opcional: nivel de las «Áreas en riesgo» oficiales del Distrito donde cae la manzana */
   riesgo_pot?: 'bajo' | 'medio' | 'alto' | 'muy alto' | 'ninguna'
+  /** Zona de amenaza (sample del reto: «ZI-01 San Isidro - La Esperanza»). Si existe, el plan agrupa por zona y no por barrio. */
+  zona?: string
+  /** Variables detalladas del sample del reto (inmueble + sus hogares). Si existen, el modelo las usa en vez de los índices agregados. */
+  reto?: DatosReto
+}
+
+/** Zona a la que pertenece el inmueble en el plan: la zona de amenaza si existe, si no el barrio. */
+export const claveZona = (i: Pick<Inmueble, 'zona' | 'barrio'>) => i.zona ?? i.barrio
+
+export type NivelAmenazaTexto = 'alta' | 'media' | 'baja'
+
+/** Lo que trae el sample del reto por inmueble, ya limpio (ver src/data/reto.ts). */
+export interface DatosReto {
+  id_zona: string
+  nombre_zona: string
+  nivel_amenaza: NivelAmenazaTexto
+  fuente_amenaza: string
+  distancia_cauce_m: number | null
+  distancia_vegetacion_m: number | null
+  pendiente_pct: number
+  /** Texto original; null si venía vacío */
+  material: string | null
+  estado: 'Bueno' | 'Regular' | 'Malo' | null
+  alcantarillado: boolean
+  /** Solo zonas de deslizamiento; null si no aplica */
+  muro: boolean | null
+  eventos_previos: number
+  fecha_ultimo_evento: string | null
+  anio_construccion: number
+  /** Última visita técnica; null = nunca visitado */
+  ultima_visita: string | null
+  uso: string
+  menores_5: number
+  adultos_mayores: number
+  discapacidad: number
+  /** Vulnerabilidad media por grupo SISBÉN de sus hogares (A=1, B=0,7, C=0,4, D=0,1, sin encuesta=0,6) */
+  sisben: number
+  /** Hogares en grupo SISBÉN A (pobreza extrema) */
+  hogares_sisben_a: number
+  /** Fracción de hogares en posesión sin título o en arriendo */
+  tenencia_insegura: number
+  /** Hogares que autorizaron mensajes (acepta_notificaciones = True, Ley 1581 de 2012) */
+  hogares_notificables: number
+  /** Hogares notificables por canal preferido */
+  canales: Record<string, number>
+  /** Eventos de emergencia registrados en su zona entre 2015 y 2026 */
+  eventos_zona: number
+  /** Campos que venían vacíos y se completaron con un valor conservador */
+  imputado: string[]
+  /** Construida en 2026 dentro de zona de amenaza */
+  construccion_nueva: boolean
 }
 
 export type Nivel = 'bajo' | 'medio' | 'alto' | 'critico'

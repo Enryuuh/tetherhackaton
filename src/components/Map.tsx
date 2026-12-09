@@ -18,7 +18,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import { plural } from './plural'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 setWorkerUrl(workerUrl)
-import { AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_COLOR, NIVEL_LABEL, type Amenaza, type Medida, type Nivel } from '../data/schema'
+import { AMENAZA_LABEL, claveZona, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_COLOR, NIVEL_LABEL, type Amenaza, type Medida, type Nivel } from '../data/schema'
 import type { InmuebleEvaluado, Zona } from '../model/prioritize'
 import { nivelDe } from '../model/risk'
 import { TIPO_REPORTE_LABEL, type Reporte } from '../data/reportes'
@@ -43,6 +43,14 @@ interface Props {
   vista?: VistaMapa
   /** Vista 3D: cada barrio se levanta según sus personas en riesgo */
   tresD?: boolean
+  /** Capas propias de Barranquilla (POT, arroyos del Distrito, arroyos OSM). Se apagan con el sample del reto. */
+  capasCiudad?: boolean
+  /** Zonas de amenaza del sample (polígonos alta/media y cauces) */
+  amenaza?: FeatureCollection | null
+  /** Consulta pública: sin puntos por inmueble, solo las zonas agregadas */
+  publico?: boolean
+  /** Cambia al cambiar de conjunto de datos: vuelve a encuadrar el mapa */
+  datasetId?: string
 }
 
 export type VistaMapa = 'riesgo' | 'amenaza' | 'medida'
@@ -147,7 +155,8 @@ function aGeoJSON(items: InmuebleEvaluado[]): FeatureCollection {
       geometry: { type: 'Point', coordinates: [e.inmueble.lon, e.inmueble.lat] },
       properties: {
         id: e.inmueble.id,
-        barrio: e.inmueble.barrio,
+        barrio: claveZona(e.inmueble),
+        nombre: e.inmueble.barrio,
         amenaza: e.inmueble.amenaza_tipo,
         medida: e.medida,
         enPlan: e.enPlan ? 1 : 0,
@@ -168,13 +177,13 @@ function etiquetas(zonas: Zona[], items: InmuebleEvaluado[]): FeatureCollection 
   // pa, pd: personas-equivalentes en riesgo antes y después (para el rótulo «−X %» del plan)
   const acc = new Map<string, { lon: number; lat: number; n: number; pa: number; pd: number }>()
   for (const e of items) {
-    const a = acc.get(e.inmueble.barrio) ?? { lon: 0, lat: 0, n: 0, pa: 0, pd: 0 }
+    const a = acc.get(claveZona(e.inmueble)) ?? { lon: 0, lat: 0, n: 0, pa: 0, pd: 0 }
     a.lon += e.inmueble.lon
     a.lat += e.inmueble.lat
     a.n++
     a.pa += (e.riesgo.score / 100) * e.inmueble.personas
     a.pd += (e.scoreDespues / 100) * e.inmueble.personas
-    acc.set(e.inmueble.barrio, a)
+    acc.set(claveZona(e.inmueble), a)
   }
   return {
     type: 'FeatureCollection',
@@ -209,13 +218,13 @@ function barriosConRiesgo(barrios: FeatureCollection | null | undefined, zonas: 
   const acc = new Map<string, { a: number; d: number; n: number; pa: number; pd: number }>()
   for (const e of items) {
     if (e.inmueble.amenaza_tipo === 'ninguna') continue
-    const x = acc.get(e.inmueble.barrio) ?? { a: 0, d: 0, n: 0, pa: 0, pd: 0 }
+    const x = acc.get(claveZona(e.inmueble)) ?? { a: 0, d: 0, n: 0, pa: 0, pd: 0 }
     x.a += e.riesgo.score
     x.d += e.scoreDespues
     x.pa += (e.riesgo.score / 100) * e.inmueble.personas
     x.pd += (e.scoreDespues / 100) * e.inmueble.personas
     x.n++
-    acc.set(e.inmueble.barrio, x)
+    acc.set(claveZona(e.inmueble), x)
   }
   const maxPR = Math.max(1, ...[...acc.values()].map((x) => x.pa))
   const zonaDe = new Map(zonas.map((z) => [z.barrio, z]))
@@ -286,7 +295,7 @@ function htmlTooltip(p: Record<string, unknown>, despues: boolean): string {
   const chip = (n: Nivel, s: unknown) => `<span class="tt-chip" style="background:${NIVEL_COLOR[n]}">${s} · ${NIVEL_LABEL[n]}</span>`
   const cambio = despues && p.enPlan === 1 && p.scoreD !== p.score
   return `<div class="tt">
-    <div class="tt-head"><b>${esc(String(p.barrio))}</b><span>${esc(String(p.id))}</span></div>
+    <div class="tt-head"><b>${esc(String(p.nombre ?? p.barrio))}</b><span>${esc(String(p.id))}</span></div>
     <div class="tt-row">${chip(antes, p.score)}${cambio ? ` → ${chip(desp, p.scoreD)}` : ''}</div>
     <div class="tt-sub">${AMENAZA_LABEL[p.amenaza as Amenaza]} · ${p.personas} personas · ${MEDIDA_LABEL[p.medida as Medida]}</div>
     ${p.pot && p.pot !== 'ninguna' ? `<div class="tt-sub">Mapa oficial del Distrito: riesgo ${esc(String(p.pot))}</div>` : ''}
@@ -410,13 +419,13 @@ function masCercano(map: MLMap, ev: MapMouseEvent, capas: string[], tol = 7): Ma
   return mejor
 }
 
-export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSel, onSelect, barrios, alerta = [], reportes = [], modoReporte = false, onReportar, vista = 'riesgo', tresD = false }: Props) {
+export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSel, onSelect, barrios, alerta = [], reportes = [], modoReporte = false, onReportar, vista = 'riesgo', tresD = false, capasCiudad = true, amenaza = null, publico = false, datasetId = '' }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MLMap | null>(null)
   const listo = useRef(false)
   const pendientes = useRef<(() => void)[]>([])
   const cuandoListo = (fn: () => void) => (listo.current ? fn() : pendientes.current.push(fn))
-  const encuadrado = useRef(0)
+  const encuadradoId = useRef<string | null>(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState(false)
 
@@ -539,6 +548,38 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         filter: ENPLAN,
         layout: { 'line-join': 'round' },
         paint: { 'line-color': '#5eead4', 'line-width': 2.2, 'line-opacity': 0, 'line-opacity-transition': { duration: 900 } },
+      })
+      // Sample del reto: franja de amenaza alta (relleno), borde de cada zona y cauces que se desbordan
+      map.addSource('reto-amenaza', { type: 'geojson', data: VACIO })
+      map.addLayer({
+        id: 'reto-alta',
+        type: 'fill',
+        source: 'reto-amenaza',
+        filter: ['all', ['==', ['get', 'elemento'], 'zona'], ['==', ['get', 'nivel_amenaza'], 'alta']],
+        paint: {
+          'fill-color': ['match', ['get', 'tipo_amenaza'], 'inundacion', COLOR_AMENAZA.inundacion, 'deslizamiento', COLOR_AMENAZA.deslizamiento, COLOR_AMENAZA.incendio],
+          'fill-opacity': 0.22,
+        },
+      })
+      map.addLayer({
+        id: 'reto-borde',
+        type: 'line',
+        source: 'reto-amenaza',
+        filter: ['==', ['get', 'elemento'], 'zona'],
+        paint: {
+          'line-color': ['match', ['get', 'tipo_amenaza'], 'inundacion', COLOR_AMENAZA.inundacion, 'deslizamiento', COLOR_AMENAZA.deslizamiento, COLOR_AMENAZA.incendio],
+          'line-width': ['match', ['get', 'nivel_amenaza'], 'alta', 1.6, 1],
+          'line-dasharray': [2, 1.5],
+          'line-opacity': 0.8,
+        },
+      })
+      map.addLayer({
+        id: 'reto-cauce',
+        type: 'line',
+        source: 'reto-amenaza',
+        filter: ['==', ['get', 'elemento'], 'cauce'],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#38bdf8', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 2, 15, 5], 'line-opacity': 0.95 },
       })
       // Zonas oficiales de inundación del Distrito (POT U-11): en Barranquilla el arroyo corre por la
       // calle, así que estas franjas son las calles que se vuelven río. OSM casi no las tiene.
@@ -866,21 +907,37 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       ;(map.getSource('inmuebles') as GeoJSONSource | undefined)?.setData(aGeoJSON(inmuebles))
       ;(map.getSource('zonas') as GeoJSONSource | undefined)?.setData(etiquetas(zonas, inmuebles))
       ;(map.getSource('barrios') as GeoJSONSource | undefined)?.setData(barriosConRiesgo(barrios, zonas, inmuebles))
-      // Primera carga: encuadrar toda la ciudad
+      // Primera carga (o cambio de datos): encuadrar todo el territorio
       const n = inmuebles.length
-      if (n && encuadrado.current === 0) {
-        encuadrado.current = n
+      if (n && encuadradoId.current !== datasetId) {
+        encuadradoId.current = datasetId
         // Núcleo urbano (sin las manzanas rurales sueltas del oeste) más las 3 zonas prioritarias,
         // para que la ciudad se vea grande y ninguna respuesta de la Pregunta 1 quede fuera
         const b = nucleo(inmuebles, 0.02)
         const top = new Set(zonas.filter((z) => z.orden <= 3).map((z) => z.barrio))
-        inmuebles.forEach((e) => top.has(e.inmueble.barrio) && b.extend([e.inmueble.lon, e.inmueble.lat]))
+        inmuebles.forEach((e) => top.has(claveZona(e.inmueble)) && b.extend([e.inmueble.lon, e.inmueble.lat]))
         // Margen para los botones de arriba y la leyenda de abajo, medidos en pantalla
         map.fitBounds(b, { padding: margenesOcupados(map), duration: 0 })
       }
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inmuebles, zonas, barrios])
+
+  // Capas del sample, capas de la ciudad y consulta pública
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map) return
+    cuandoListo(() => {
+      ;(map.getSource('reto-amenaza') as GeoJSONSource | undefined)?.setData(amenaza ?? VACIO)
+      const vis = (on: boolean) => (on ? 'visible' : 'none')
+      for (const id of ['inundacion-pot', 'inundacion-pot-borde', 'arroyos-estado', 'arroyos-sin-canalizar', 'arroyos', 'arroyos-nombre'])
+        if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis(capasCiudad))
+      // En consulta pública no se muestra ningún inmueble: solo el área de cada zona con su riesgo promedio
+      for (const id of ['sin-amenaza', 'zona-halo', 'glow-antes', 'glow-despues', 'riesgo-antes', 'riesgo-despues', 'bajaron', 'inmueble-sel', 'riesgo-glifo'])
+        if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis(!publico && !tresDRef.current))
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [amenaza, capasCiudad, publico])
 
   // Antes / después: fundido cruzado
   useEffect(() => {
@@ -945,9 +1002,10 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
     tresDInicial.current = false
     if (primera && !tresD) return
     cuandoListo(() => {
-      const vis = tresD ? 'none' : 'visible'
-      for (const id of ['sin-amenaza', 'zona-halo', 'glow-antes', 'glow-despues', 'riesgo-antes', 'riesgo-despues', 'bajaron', 'inmueble-sel', 'riesgo-glifo', 'barrios-fill'])
+      const vis = tresD || publico ? 'none' : 'visible'
+      for (const id of ['sin-amenaza', 'zona-halo', 'glow-antes', 'glow-despues', 'riesgo-antes', 'riesgo-despues', 'bajaron', 'inmueble-sel', 'riesgo-glifo'])
         if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis)
+      map.setLayoutProperty('barrios-fill', 'visibility', tresD ? 'none' : 'visible')
       map.setLayoutProperty('barrios-3d', 'visibility', tresD ? 'visible' : 'none')
       map.setPaintProperty('barrios-3d', 'fill-extrusion-height', altura3D(datosRef.current.despues ? 1 : 0))
       pintarVista(map, vistaRef.current, tresD)
@@ -1035,7 +1093,7 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
   useEffect(() => {
     const map = mapRef.current
     if (!map || !zonaSel) return
-    const b = cajaDe(inmuebles, (e) => e.inmueble.barrio === zonaSel)
+    const b = cajaDe(inmuebles, (e) => claveZona(e.inmueble) === zonaSel)
     // Incluye el polígono del barrio: es más grande que la nube de manzanas
     const poli = barrios?.features.find((f) => String(f.properties?.barrio ?? '') === zonaSel)
     if (poli) extenderGeom(b, poli.geometry)

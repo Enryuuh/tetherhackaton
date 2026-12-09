@@ -4,7 +4,7 @@ import type { Amenaza, Inmueble } from './schema'
  * Adapter: lleva cualquier GeoJSON/CSV al esquema interno.
  * Para un dataset nuevo basta con agregar alias de columnas o un mapeo explícito.
  */
-export type Campo = Exclude<keyof Inmueble, 'lon' | 'lat' | 'fuentes' | 'arroyo' | 'riesgo_pot'>
+export type Campo = Exclude<keyof Inmueble, 'lon' | 'lat' | 'fuentes' | 'arroyo' | 'riesgo_pot' | 'zona' | 'reto'>
 
 export const ALIAS: Record<Campo | 'lon' | 'lat', string[]> = {
   id: ['id', 'ID', 'cod_predio', 'codigo', 'objectid', 'OBJECTID', 'fid'],
