@@ -912,3 +912,10 @@ h1 { font-weight: 700; }
 .vc-zona.on { border-color: var(--teal); background: var(--card); box-shadow: 0 0 0 2px var(--teal) inset; }
 .vistas-nav button, .vistas-nav .nav-externo, .controles-top button { white-space: nowrap; }
 @media (max-width: 1400px) { .vistas-nav button, .vistas-nav .nav-externo { padding: 6px 10px; } .top-bar .brand { display: none; } }
+
+/* Consulta ciudadana: botón para desplegar mapa público y búsqueda por calle/carrera */
+.pub-hero-top { display: flex; justify-content: center; align-items: center; gap: 16px; flex-wrap: wrap; max-width: 1180px; margin: 0 auto 12px; }
+.pub-btn-mapa { display: inline-flex; align-items: center; gap: 7px; padding: 10px 16px; border-radius: 12px; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.pub-btn-mapa.activo { background: var(--teal); color: #ffffff; border-color: var(--teal); }
+.pub-via-tag { margin-left: 6px; font-size: 12px; }
+.pub-mapa-box { position: relative; height: 400px; min-height: 320px; max-width: 1180px; width: 100%; margin: 0 auto 14px; border-radius: 16px; overflow: hidden; flex-shrink: 0; }

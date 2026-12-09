@@ -169,6 +169,21 @@ export function resumenDesdeFilas(filas: Fila[]): Map<string, ResumenHogares> {
   return out
 }
 
+/** Extrae calle y carrera (sin número de puerta) desde direccion_aprox (ej. «Calle 60 # 28-12» → [«Calle 60», «Carrera 28»]). */
+function extraerVias(dir?: string): string[] {
+  if (!dir) return []
+  const out: string[] = []
+  const m = dir.match(/^\s*(Calle|Carrera|Avenida|Diagonal|Transversal)\s+([0-9A-Za-z]+)(?:\s*#\s*([0-9A-Za-z]+))?/i)
+  if (!m) return out
+  const tipo = m[1][0].toUpperCase() + m[1].slice(1).toLowerCase()
+  out.push(`${tipo} ${m[2]}`)
+  if (m[3]) {
+    const cruce = tipo === 'Calle' ? 'Carrera' : tipo === 'Carrera' ? 'Calle' : 'Cruce'
+    out.push(`${cruce} ${m[3]}`)
+  }
+  return out
+}
+
 /** Nombre corto de la zona para rótulos: «ZI-01 San Isidro - La Esperanza». */
 export function nombreZona(id: string, nombre: string): string {
   const corto = nombre.replace(/^(Inundación ribereña|Inundación|Ladera|Cobertura vegetal)\s+/i, '')
@@ -295,6 +310,7 @@ export function limpiarReto(inmuebles: Fila[], hogares: Fila[] | Map<string, Res
       eventos_zona: eventosZona.get(f.id_zona) ?? 0,
       imputado,
       construccion_nueva: nueva,
+      vias: extraerVias(f.direccion_aprox),
     }
     data.push({
       id: f.id_inmueble,

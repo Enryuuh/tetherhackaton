@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import type { FeatureCollection } from 'geojson'
 import { AMENAZA_LABEL, AMENAZAS, claveZona, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_COLOR, NIVEL_LABEL, NIVELES, type Amenaza, type Nivel } from '../data/schema'
 import { MESES, RECOMENDACIONES, temporadaDe } from '../model/temporadas'
 import { parseCSV, type Fila, type ZonaReto } from '../data/reto'
 import type { InmuebleEvaluado, Zona } from '../model/prioritize'
 import { BarraNiveles } from './KeyAnswers'
 import { COLOR_AMENAZA, Icono } from './iconos'
+import MapView from './Map'
 
 /**
  * Consulta ciudadana: cualquier persona busca su barrio y entiende su riesgo, qué problema tiene, qué hará la
@@ -18,6 +20,11 @@ interface Props {
   inmuebles: InmuebleEvaluado[]
   zonas: Zona[]
   zonasReto?: ZonaReto[]
+  /** Capas para el mapa desplegable en modo público (sin viviendas individuales, Ley 1581) */
+  barriosGeo?: FeatureCollection | null
+  amenazaGeo?: FeatureCollection | null
+  tema?: 'claro' | 'oscuro'
+  datasetId?: string
   /** Solo dentro de la app interna; en el link público no hay mapa de planeación */
   onVerEnMapa?: (zona: string) => void
 }
@@ -42,6 +49,8 @@ interface Barrio {
   amenazaAlta: number
   cercaCauce: number
   pendienteMedia: number
+  /** Calles y carreras de referencia en este barrio (sin números de puerta, Ley 1581) */
+  vias: string[]
 }
 
 const sinTildes = (s: string) =>
@@ -50,6 +59,18 @@ const sinTildes = (s: string) =>
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
     .trim()
+
+/** Normaliza abreviaturas colombianas (cll/cl → calle, cra/cr/kr → carrera, dg → diagonal, tv → transversal, av → avenida). */
+function normalizarBusquedaVia(s: string): string {
+  return sinTildes(s)
+    .replace(/\b(cll|cl)\.?\s*/g, 'calle ')
+    .replace(/\b(cra|cr|kr|kra)\.?\s*/g, 'carrera ')
+    .replace(/\b(dg|diag)\.?\s*/g, 'diagonal ')
+    .replace(/\b(tv|trans|transv)\.?\s*/g, 'transversal ')
+    .replace(/\b(av|avda)\.?\s*/g, 'avenida ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
 
 /** Menos de 5 personas no se publica con número exacto (minimización de datos) */
 const protegido = (n: number) => (n === 0 ? '0' : n < 5 ? 'menos de 5' : n.toLocaleString('es-CO'))
@@ -88,11 +109,12 @@ const QUE_HARA: Record<string, string> = {
   vigilar: 'Monitoreo comunitario y revisión en cada temporada de lluvias.',
 }
 
-export default function VistaPublica({ inmuebles, zonas, zonasReto, onVerEnMapa }: Props) {
+export default function VistaPublica({ inmuebles, zonas, zonasReto, barriosGeo, amenazaGeo, tema = 'claro', datasetId = 'reto', onVerEnMapa }: Props) {
   const [texto, setTexto] = useState('')
   const [abierta, setAbierta] = useState(false)
   const [activa, setActiva] = useState(0)
   const [sel, setSel] = useState<string | null>(null)
+  const [verMapa, setVerMapa] = useState(false)
   const [eventos, setEventos] = useState<Fila[]>([])
   const detalle = useRef<HTMLElement>(null)
 
@@ -135,6 +157,7 @@ export default function VistaPublica({ inmuebles, zonas, zonasReto, onVerEnMapa 
       let conPendiente = 0
       const am = new Set<AmenazaReal>()
       const zs = new Set<string>()
+      const viasSet = new Set<string>()
       for (const e of items) {
         const i = e.inmueble
         niveles[e.riesgo.nivel]++
@@ -145,6 +168,7 @@ export default function VistaPublica({ inmuebles, zonas, zonasReto, onVerEnMapa 
         zs.add(claveZona(i))
         const r = i.reto
         if (r) {
+          if (r.vias) for (const v of r.vias) viasSet.add(v)
           menores5 += r.menores_5
           mayores += r.adultos_mayores
           discapacidad += r.discapacidad
@@ -183,20 +207,33 @@ export default function VistaPublica({ inmuebles, zonas, zonasReto, onVerEnMapa 
         amenazaAlta,
         cercaCauce,
         pendienteMedia: conPendiente ? pendiente / conPendiente : 0,
+        vias: [...viasSet].sort((a, b) => a.localeCompare(b, 'es', { numeric: true })),
       }
     })
   }, [inmuebles, zonas])
 
   const rangoNivel = (n: Nivel) => NIVELES.indexOf(n)
+  const viaCoincidente = (b: Barrio, qNorm: string): string | null => {
+    if (!qNorm) return null
+    return b.vias.find((v) => normalizarBusquedaVia(v).includes(qNorm)) ?? null
+  }
   const lista = useMemo(() => {
-    const q = sinTildes(texto)
+    const q = normalizarBusquedaVia(texto)
     return barrios
-      .filter((b) => !q || sinTildes(b.nombre).includes(q) || sinTildes(b.localidad).includes(q) || b.zonas.some((z) => sinTildes(z.barrio).includes(q)))
+      .filter(
+        (b) =>
+          !q ||
+          sinTildes(b.nombre).includes(q) ||
+          sinTildes(b.localidad).includes(q) ||
+          b.zonas.some((z) => sinTildes(z.barrio).includes(q)) ||
+          b.vias.some((v) => normalizarBusquedaVia(v).includes(q)),
+      )
       .sort((a, b) => rangoNivel(b.nivel) - rangoNivel(a.nivel) || b.scoreMedio - a.scoreMedio)
   }, [barrios, texto])
 
   const sugerencias = texto.trim() ? lista.slice(0, 8) : []
   const barrio = barrios.find((b) => b.nombre === sel) ?? null
+  const qNorm = normalizarBusquedaVia(texto)
 
   const elegir = (nombre: string) => {
     setSel(nombre)
@@ -228,8 +265,19 @@ export default function VistaPublica({ inmuebles, zonas, zonasReto, onVerEnMapa 
   return (
     <div className="main pub">
       <section className="pub-hero">
-        <h2>¿Tu barrio está en riesgo?</h2>
-        <p className="pub-sub">Escribe tu barrio y mira qué hacer para protegerte.</p>
+        <div className="pub-hero-top">
+          <div>
+            <h2>¿Tu barrio está en riesgo?</h2>
+            <p className="pub-sub">Busca por barrio, calle o carrera y mira qué hacer para protegerte.</p>
+          </div>
+          <button
+            className={`btn pub-btn-mapa ${verMapa ? 'activo' : ''}`}
+            onClick={() => setVerMapa((v) => !v)}
+            aria-expanded={verMapa}
+          >
+            <Icono n="pin" size={15} /> {verMapa ? 'Ocultar mapa' : 'Desplegar mapa'}
+          </button>
+        </div>
         <div className="pub-buscador" role="combobox" aria-expanded={abierta && sugerencias.length > 0} aria-haspopup="listbox" aria-owns="pub-sugerencias">
           <span className="pub-lupa" aria-hidden="true">
             ⌕
@@ -237,8 +285,8 @@ export default function VistaPublica({ inmuebles, zonas, zonasReto, onVerEnMapa 
           <input
             type="search"
             value={texto}
-            placeholder="Ej.: Las Garzas"
-            aria-label="Buscar barrio"
+            placeholder="Ej.: Las Garzas, Calle 60 o Carrera 28"
+            aria-label="Buscar por barrio, calle o carrera"
             aria-autocomplete="list"
             aria-controls="pub-sugerencias"
             aria-activedescendant={abierta && sugerencias[activa] ? `pub-sug-${activa}` : undefined}
@@ -267,6 +315,9 @@ export default function VistaPublica({ inmuebles, zonas, zonasReto, onVerEnMapa 
                 >
                   <span className="pub-punto" style={{ background: NIVEL_COLOR[b.nivel] }} aria-hidden="true" />
                   <b>{b.nombre}</b>
+                  {qNorm && !sinTildes(b.nombre).includes(qNorm) && viaCoincidente(b, qNorm) && (
+                    <span className="tag pub-via-tag">{viaCoincidente(b, qNorm)}</span>
+                  )}
                   <span className="pub-sug-am">
                     {b.amenazas.map((a) => (
                       <Icono key={a} n={a} size={16} color={COLOR_AMENAZA[a]} />
@@ -276,9 +327,43 @@ export default function VistaPublica({ inmuebles, zonas, zonasReto, onVerEnMapa 
               ))}
             </ul>
           )}
-          {abierta && texto.trim() && !sugerencias.length && <div className="pub-sugerencias pub-vacio">No encontramos ese barrio en zona de amenaza.</div>}
+          {abierta && texto.trim() && !sugerencias.length && (
+            <div className="pub-sugerencias pub-vacio">No encontramos ese barrio, calle o carrera en zona de amenaza.</div>
+          )}
         </div>
       </section>
+
+      {verMapa && (
+        <section className="pub-mapa-box card" aria-label="Mapa público de zonas de riesgo">
+          <MapView
+            key={`pub-${tema}`}
+            tema={tema}
+            inmuebles={inmuebles}
+            zonas={zonas}
+            barrios={barriosGeo ?? null}
+            amenaza={amenazaGeo ?? null}
+            despues={false}
+            zonaSel={barrio?.clave ?? null}
+            inmuebleSel={null}
+            publico={true}
+            modoReto="hex"
+            capasCiudad={!amenazaGeo}
+            datasetId={`pub-${datasetId}`}
+            onSelect={(claveZ) => {
+              const encontrado = barrios.find((b) => b.clave === claveZ || b.zonas.some((z) => z.barrio === claveZ))
+              if (encontrado) elegir(encontrado.nombre)
+            }}
+          />
+          <div className="leyenda-mini card">
+            {(['critico', 'alto', 'medio', 'bajo'] as const).map((n) => (
+              <span key={n} className={`lv ${n}`}>
+                {NIVEL_LABEL[n]}
+              </span>
+            ))}
+            <span className="small muted">Mapa público agregado por zona (Ley 1581 de 2012)</span>
+          </div>
+        </section>
+      )}
 
       <div className="pub-cuerpo">
         <ul className="pub-lista" aria-label="Barrios en zona de amenaza">

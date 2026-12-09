@@ -382,7 +382,15 @@ export default function App() {
           <img className="marca-img" src="/marca/previene-quilla.png" alt="Previene Quilla" width="1536" height="1024" />
           <span>Consulta ciudadana · Barranquilla</span>
         </header>
-        <VistaPublica inmuebles={r.inmuebles} zonas={r.zonas} zonasReto={esReto ? reto?.zonas : undefined} />
+        <VistaPublica
+          inmuebles={r.inmuebles}
+          zonas={r.zonas}
+          zonasReto={esReto ? reto?.zonas : undefined}
+          barriosGeo={barrios}
+          amenazaGeo={esReto ? reto?.geo : null}
+          tema={tema}
+          datasetId={`${fuente}-${archivo}`}
+        />
       </div>
     )
 

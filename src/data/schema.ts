@@ -88,6 +88,8 @@ export interface DatosReto {
   imputado: string[]
   /** Construida en 2026 dentro de zona de amenaza */
   construccion_nueva: boolean
+  /** Vías de referencia (ej. «Calle 60», «Carrera 28») sin número de puerta, para consulta ciudadana */
+  vias?: string[]
 }
 
 export type Nivel = 'bajo' | 'medio' | 'alto' | 'critico'
