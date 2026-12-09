@@ -19,6 +19,13 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 21:45 · Consulta ciudadana en su propio link y agenda de campo por zonas
+- **Qué:** la consulta ciudadana sale de la app interna y vive en `/consulta` (también `?vista=publica`), con su propio encabezado y sin menú. En la app interna, «Consulta ciudadana ↗» abre ese link en otra pestaña. El encabezado muestra «Entrar como funcionario» o «Funcionario (demo) · Salir». El botón «Funcionario de campo» abre el inicio de sesión directamente (con modo demo) en vez de dejar una tarjeta bloqueada. La agenda de campo tiene tarjetas por zona (críticos y pendientes por visitar) que filtran los inmuebles.
+- **Por qué:** pedido de separar la vista pública y de planear visitas por zona; el reto exige dos roles con accesos distintos y vistas públicas solo con agregados, así que el rol funcionario se mantiene.
+- **Archivos:** `src/App.tsx`, `src/components/VistaPublica.tsx`, `src/components/VistaCampo.tsx`, `src/styles.css`.
+- **Cómo probarlo:** abrir `/consulta`; en `/`, «Funcionario de campo» → «Entrar en modo demo» → elegir una zona → «Agendar … y simular envío» → pestaña «Envíos».
+- **README actualizado:** estado de la app (roles y campo).
+
 ## 2026-12-09 21:00 · Interfaz sobria, alertas por temporada con IA y consulta ciudadana sencilla
 - **Qué:** funcionario siempre puede entrar en modo demo (antes solo sin red y quedaba bloqueado); panel izquierdo plegable; «Metas» como desplegable; se quita la pestaña «Datos» (peso Vf/Vs y supuestos pasan a «Escenario»); panel de zona minimalista con «Mostrar detalle del plan»; al ejecutar el plan, tarjeta de resultado y tarjetas encima de cada zona atendida en el mapa. Alertas por temporada (`src/model/temporadas.ts` + panel «Temporada» + herramienta `alertas_temporada` del asistente QVAC con envío simulado). Consulta ciudadana sencilla con recomendaciones grandes. Tipografía por tarea (Inter, Inter Tight, JetBrains Mono, Atkinson Hyperlegible Next).
 - **Por qué:** pedido de interfaz limpia tipo Apple, alertas por temporalidad con recomendaciones según la amenaza de cada zona, y lectura rápida para cualquier ciudadano.

@@ -18,7 +18,8 @@ interface Props {
   inmuebles: InmuebleEvaluado[]
   zonas: Zona[]
   zonasReto?: ZonaReto[]
-  onVerEnMapa: (zona: string) => void
+  /** Solo dentro de la app interna; en el link público no hay mapa de planeación */
+  onVerEnMapa?: (zona: string) => void
 }
 
 interface Barrio {
@@ -400,9 +401,11 @@ export default function VistaPublica({ inmuebles, zonas, zonasReto, onVerEnMapa 
                     </p>
                   ) : null
                 })}
-                <button className="btn" onClick={() => onVerEnMapa(barrio.clave)}>
-                  <Icono n="pin" size={14} /> Ver en el mapa
-                </button>
+                {onVerEnMapa && (
+                  <button className="btn" onClick={() => onVerEnMapa(barrio.clave)}>
+                    <Icono n="pin" size={14} /> Ver en el mapa
+                  </button>
+                )}
                 <p className="small muted pub-privacidad">Cifras por barrio del sample oficial del reto (datos sintéticos). Sin viviendas ni datos de hogares (Ley 1581 de 2012).</p>
               </details>
             </>

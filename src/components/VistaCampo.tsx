@@ -132,6 +132,20 @@ export default function VistaCampo({ inmuebles, hogares, citas, sesionEmail, onV
 
   const porId = useMemo(() => new Map(inmuebles.map((e) => [e.inmueble.id, e])), [inmuebles])
   const zonas = useMemo(() => unicos(inmuebles.map((e) => claveZona(e.inmueble))), [inmuebles])
+  // Resumen por zona para elegir dónde planear visitas: críticos y cuántos siguen sin cita
+  const resumenZonas = useMemo(() => {
+    const m = new Map<string, { zona: string; criticos: number; altos: number; sinCita: number }>()
+    for (const e of inmuebles) {
+      if (e.inmueble.amenaza_tipo === 'ninguna') continue
+      const k = claveZona(e.inmueble)
+      const r = m.get(k) ?? { zona: k, criticos: 0, altos: 0, sinCita: 0 }
+      if (e.riesgo.nivel === 'critico') r.criticos++
+      if (e.riesgo.nivel === 'alto') r.altos++
+      if ((e.riesgo.nivel === 'critico' || e.riesgo.nivel === 'alto') && !citasPorInm.has(e.inmueble.id)) r.sinCita++
+      m.set(k, r)
+    }
+    return [...m.values()].sort((a, b) => b.criticos - a.criticos || b.altos - a.altos)
+  }, [inmuebles, citasPorInm])
   const ordenados = useMemo(() => ordenarColaCampo(inmuebles, criterio), [inmuebles, criterio])
 
   const q = buscar.trim().toLowerCase()
@@ -280,6 +294,17 @@ export default function VistaCampo({ inmuebles, hogares, citas, sesionEmail, onV
               </button>
             ))}
           </div>
+        </div>
+
+        <div className="vc-zonas" role="group" aria-label="Elegir zona">
+          {resumenZonas.map((z) => (
+            <button key={z.zona} className={`vc-zona ${zona === z.zona ? 'on' : ''}`} onClick={() => (setZona(zona === z.zona ? '' : z.zona), setLimite(60))} aria-pressed={zona === z.zona}>
+              <b>{z.zona.replace(/^Z[A-Z]-\d+\s*/, '')}</b>
+              <span>
+                {z.criticos > 0 && <i style={{ color: NIVEL_COLOR.critico }}>{z.criticos} crít.</i>} {z.sinCita} por visitar
+              </span>
+            </button>
+          ))}
         </div>
 
         <div className="vc-filtros">

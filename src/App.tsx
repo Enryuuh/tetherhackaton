@@ -35,7 +35,10 @@ import { fmtCOP } from './components/format'
 import { GLIFO_REPORTE, Icono } from './components/iconos'
 
 type FiltroAmenaza = 'todas' | Exclude<Amenaza, 'ninguna'>
-type VistaPrincipal = 'planeacion' | 'campo' | 'publica'
+type VistaPrincipal = 'planeacion' | 'campo'
+
+/** La consulta ciudadana vive en su propio link (/consulta), separada de la herramienta de la Alcaldía */
+const SOLO_CONSULTA = /\/consulta\/?$/.test(window.location.pathname) || new URLSearchParams(window.location.search).get('vista') === 'publica'
 type PestanaPlaneacion = 'zonas' | 'inmuebles'
 
 const CORTO: Record<Exclude<Amenaza, 'ninguna'>, string> = { inundacion: 'Inundación', deslizamiento: 'Deslizamiento', incendio: 'Incendio' }
@@ -78,11 +81,12 @@ export default function App() {
   const [vistaPrincipal, setVistaPrincipal] = useState<VistaPrincipal>(() =>
     (() => {
       const v = new URLSearchParams(window.location.search).get('vista')
-      return v === 'campo' || v === 'publica' ? v : 'planeacion'
+      return v === 'campo' ? v : 'planeacion'
     })(),
   )
   const [pestana, setPestana] = useState<PestanaPlaneacion>('zonas')
   useEffect(() => {
+    if (SOLO_CONSULTA) return
     const url = new URL(window.location.href)
     if (vistaPrincipal !== 'planeacion') url.searchParams.set('vista', vistaPrincipal)
     else url.searchParams.delete('vista')
@@ -139,10 +143,10 @@ export default function App() {
     }
   }, [citas])
 
+
+  // Reto: dos roles con accesos distintos. Sin sesión se entra como consulta pública (solo agregados)
   useEffect(() => {
-    if (supabaseConfigurado && !sesion) {
-      setRol('publico')
-    }
+    if (supabaseConfigurado && !sesion) setRol('publico')
   }, [sesion])
 
   const agendarCita = async (c: Omit<Cita, 'id' | 'estado'>) => {
@@ -371,6 +375,17 @@ export default function App() {
 
   const soloMapa = new URLSearchParams(window.location.search).get('solo') === 'mapa'
 
+  if (SOLO_CONSULTA)
+    return (
+      <div className="app consulta-app">
+        <header className="consulta-cab">
+          <img className="marca-img" src="/marca/previene-quilla.png" alt="Previene Quilla" width="1536" height="1024" />
+          <span>Consulta ciudadana · Barranquilla</span>
+        </header>
+        <VistaPublica inmuebles={r.inmuebles} zonas={r.zonas} zonasReto={esReto ? reto?.zonas : undefined} />
+      </div>
+    )
+
   return (
     <div className={soloMapa ? 'app solo-mapa' : 'app'}>
       <header className="top-bar limpia">
@@ -396,13 +411,13 @@ export default function App() {
           </button>
           <button
             className={vistaPrincipal === 'campo' ? 'on' : ''}
-            onClick={() => setVistaPrincipal('campo')}
+            onClick={() => (setVistaPrincipal('campo'), !funcionario && setVerLogin(true))}
           >
             Funcionario de campo {citas.length > 0 && <span className="badge-n">{citas.length}</span>}
           </button>
-          <button className={vistaPrincipal === 'publica' ? 'on' : ''} onClick={() => setVistaPrincipal('publica')}>
-            Consulta ciudadana
-          </button>
+          <a className="nav-externo" href="/consulta" target="_blank" rel="noopener" title="Abre la página pública en otra pestaña">
+            Consulta ciudadana ↗
+          </a>
         </nav>
 
         <div className="controles-top">
@@ -422,50 +437,32 @@ export default function App() {
               Barranquilla
             </button>
           </div>
-          <div className="seg-mapa" role="group" aria-label="Rol">
-            <button
-              className={funcionario ? 'on' : ''}
-              onClick={() => (supabaseConfigurado && !sesion ? setVerLogin(true) : setRol('funcionario'))}
-              title={sesion ? sesion.email : 'Rol funcionario'}
-            >
-              Funcionario
-            </button>
-            <button
-              className={!funcionario ? 'on' : ''}
-              onClick={() => (setRol('publico'), setVistaPrincipal('publica'), setInmSel(null), setPestana('zonas'))}
-            >
-              Público
-            </button>
-            {sesion && (
-              <button onClick={salir} title="Cerrar sesión">
+          {funcionario ? (
+            <div className="seg-mapa" role="group" aria-label="Sesión">
+              <span className="sesion-email small" title="Rol funcionario: ve inmuebles; los hogares solo con sesión de Supabase">
+                {sesion ? sesion.email : 'Funcionario (demo)'}
+              </span>
+              <button onClick={salir} title="Volver a consulta pública">
                 Salir
               </button>
-            )}
-          </div>
+            </div>
+          ) : (
+            <button className="btn-tema" onClick={() => setVerLogin(true)} title="Entrar como funcionario (detalle por inmueble y agenda de campo)">
+              Entrar como funcionario
+            </button>
+          )}
           {errorSb && <span className="small aviso-dato">{errorSb}</span>}
         </div>
       </header>
 
-      {vistaPrincipal === 'publica' ? (
-        <VistaPublica
-          inmuebles={r.inmuebles}
-          zonas={r.zonas}
-          zonasReto={esReto ? reto?.zonas : undefined}
-          onVerEnMapa={(z) => {
-            setVistaPrincipal('planeacion')
-            elegirZona(z)
-          }}
-        />
-      ) : vistaPrincipal === 'campo' && !funcionario ? (
-        // Ley 1581: la agenda de campo muestra inmuebles y hogares; la consulta pública no la ve
+      {vistaPrincipal === 'campo' && !funcionario ? (
+        // Ley 1581: la agenda de campo muestra inmuebles y datos derivados de hogares; la consulta pública no la ve
         <div className="main campo-cerrado">
           <div className="card">
-            <h2>Vista solo para funcionarios</h2>
-            <p className="small muted">
-              La agenda de campo muestra inmuebles y datos de hogares (Ley 1581 de 2012). La consulta pública ve solo zonas y cifras agregadas en «Planeación del riesgo».
-            </p>
+            <h2>Agenda de campo · solo funcionarios</h2>
+            <p className="small muted">Entra como funcionario para ver los inmuebles de cada zona y agendar visitas. La consulta pública está en su propio link.</p>
             <div className="row gap">
-              <button className="btn" onClick={() => (supabaseConfigurado && !sesion ? setVerLogin(true) : setRol('funcionario'))}>
+              <button className="run" onClick={() => setVerLogin(true)}>
                 Entrar como funcionario
               </button>
               <button className="btn" onClick={() => setVistaPrincipal('planeacion')}>

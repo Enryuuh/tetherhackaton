@@ -891,3 +891,24 @@ h1 { font-weight: 700; }
 
 .pub-cuerpo { grid-template-columns: minmax(240px, 340px) minmax(0, 1fr); max-width: 1180px; width: 100%; margin: 0 auto; }
 @media (max-width: 860px) { .pub-cuerpo { grid-template-columns: 1fr; } .pub-detalle { order: -1; } }
+
+/* Link a la consulta ciudadana (página aparte) y sesión */
+.vistas-nav .nav-externo { display: inline-flex; align-items: center; padding: 8px 16px; border-radius: 10px; color: var(--muted); font-weight: 600; text-decoration: none; }
+.vistas-nav .nav-externo:hover { color: var(--text); }
+.sesion-email { padding: 0 8px; color: var(--muted); align-self: center; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Consulta ciudadana en su propio link */
+.consulta-app { overflow-y: auto; }
+.consulta-cab { display: flex; align-items: center; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--regla); font-family: var(--f-titulo); font-weight: 600; color: var(--muted); }
+.consulta-cab .marca-img { height: 44px; width: auto; }
+.consulta-app .main.pub { overflow: visible; }
+
+/* Campo: zonas como tarjetas para planear visitas */
+.vc-zonas { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 8px; scrollbar-width: thin; }
+.vc-zona { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--regla); background: var(--card2); color: inherit; text-align: left; min-width: 130px; }
+.vc-zona b { font-size: 13px; font-family: var(--f-titulo); }
+.vc-zona span { font-size: 11px; color: var(--muted); }
+.vc-zona i { font-style: normal; font-weight: 700; }
+.vc-zona.on { border-color: var(--teal); background: var(--card); box-shadow: 0 0 0 2px var(--teal) inset; }
+.vistas-nav button, .vistas-nav .nav-externo, .controles-top button { white-space: nowrap; }
+@media (max-width: 1400px) { .vistas-nav button, .vistas-nav .nav-externo { padding: 6px 10px; } .top-bar .brand { display: none; } }
