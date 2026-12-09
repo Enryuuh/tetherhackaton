@@ -257,7 +257,7 @@ button:focus-visible, .ranking li:focus-visible, .top li:focus-visible, input:fo
 .alerta-barrios { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .alerta-barrios li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 6px; border-radius: 6px; cursor: pointer; font-size: 13px; }
 .alerta-barrios li:hover { background: var(--card); }
-.mensaje { width: 100%; resize: vertical; background: #0a1729; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 12px; }
+.mensaje { width: 100%; resize: vertical; field-sizing: content; min-height: 6lh; max-height: 14lh; background: #0a1729; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 12px; }
 
 /* Reportes ciudadanos */
 .reporte-form { position: absolute; left: 50%; bottom: 70px; transform: translateX(-50%); z-index: 3; width: min(380px, calc(100% - 24px)); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.55); }

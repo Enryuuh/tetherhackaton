@@ -362,3 +362,14 @@ describe('localidad de la zona', () => {
     expect(r.zonas[0].localidad).toBe('Metropolitana')
   })
 })
+
+describe('mensaje de alerta', () => {
+  it('dice el total de barrios cuando no caben todos y separa las ideas por línea', () => {
+    const datos: Inmueble[] = Array.from({ length: 8 }, (_, i) => ({ ...base, id: `m${i}`, barrio: `B${i}`, amenaza_tipo: 'inundacion' as const, amenaza_nivel: 0.95 }))
+    const r = evaluar(datos, { pesos: { fisica: 0.5 }, presupuesto: 0 })
+    const [a] = calcularAlertas(r, { inundacion: 1.4, deslizamiento: 1, incendio: 1 }, 'Clima del 30 abr 2026', 6)
+    expect(a.mensaje.split('\n')[0]).toBe('ALERTA ROJA POR INUNDACIÓN · Clima del 30 abr 2026')
+    expect(a.mensaje).toContain('y 2 más (8 en total)')
+    expect(a.mensaje.trim().endsWith('Emergencias: línea 123.')).toBe(true)
+  })
+})

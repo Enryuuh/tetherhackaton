@@ -88,7 +88,7 @@ export default function AlertasPanel({ alertas, climaActivo, titulo, detalle, on
                   </li>
                 ))}
               </ol>
-              <textarea className="mensaje" readOnly value={a.mensaje} rows={4} aria-label="Mensaje de alerta" />
+              <textarea className="mensaje" readOnly value={a.mensaje} rows={6} aria-label="Mensaje de alerta" />
               <Copiar texto={a.mensaje} />
             </section>
           ))}

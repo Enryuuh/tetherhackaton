@@ -19,6 +19,16 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 13:45 · Alertas: mensaje para la comunidad en líneas y con el total de barrios
+- **Problema:** el mensaje era un solo bloque de unos 290 caracteres que empezaba «ALERTA ROJA por inundación (Clima del 30 abr 2026)». Terminaba la lista en «y 9 más», sin decir cuántos barrios eran en total, y la caja lo cortaba (138 px de texto en 96 px).
+- **Qué:**
+  - Mensaje en 4 líneas: «ALERTA ROJA POR INUNDACIÓN · Clima del 30 abr 2026» / «Barrios: Siape, La Chinita… y 9 más (15 en total).» / la recomendación / «Emergencias: línea 123.». Se lee igual por WhatsApp que por perifoneo.
+  - La caja crece con el texto (`field-sizing: content`, entre 6 y 14 líneas).
+- **Prueba nueva:** primera línea, total de barrios y cierre con la línea 123 (77/77).
+- **Probado:** en el navegador con «Simular el peor aguacero registrado»: el mensaje se ve completo.
+- **Archivos:** `src/model/alertas.ts`, `src/components/AlertasPanel.tsx`, `src/styles.css`, `src/model/model.test.ts`, esta bitácora.
+- **PR:** pendiente.
+
 ## 2026-12-09 12:55 · Alertas: cifras del README al día y multiplicador en palabras
 - **Hallazgo:** el README decía que con el peor aguacero (30 abr. 2026, 316 mm en 3 días) había alerta roja por inundación en **92 barrios, 212.160 personas**. La app hoy muestra **15 barrios y 5.356 personas** por inundación, y **22 barrios y 25.979 personas** por deslizamiento: el suelo queda saturado tras 375 mm en 30 días. La cifra vieja venía de los datos anteriores al POT.
 - **Qué:**
