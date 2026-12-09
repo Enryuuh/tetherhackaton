@@ -190,11 +190,11 @@
     10.925
    ],
    "destino": [
-    -74.8637,
-    10.9608
+    -74.8315,
+    10.9615
    ],
    "giro_grados": 0.0,
-   "barrio_real": "Villas de San Pablo",
+   "barrio_real": "Los Rosales",
    "localidad_real": "Suroccidente",
    "criterio": "manzanas con amenaza de incendio alta (NASA FIRMS + ESA WorldCover)"
   },
@@ -205,13 +205,13 @@
     11.047
    ],
    "destino": [
-    -74.8284,
-    11.0318
+    -74.828,
+    11.0145
    ],
    "giro_grados": 0.0,
-   "barrio_real": "Las Flores",
+   "barrio_real": "Villa Santos",
    "localidad_real": "Riomar",
-   "criterio": "manzanas con amenaza de incendio alta junto a la Ciénaga de Mallorquín"
+   "criterio": "manzanas con amenaza de incendio alta en borde norte (NASA FIRMS + ESA WorldCover)"
   }
  ]
 }

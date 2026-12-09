@@ -20,8 +20,8 @@ DEST = {
  'ZD-03': (10.9688, -74.8177, None, 'La Esmeralda', 'Suroccidente', 'manzanas con remoción en masa Alta/Muy alta (POT U-10)'),
  'ZD-04': (10.9450, -74.8104, None, 'La Sierrita', 'Metropolitana', 'manzanas con remoción en masa Alta/Muy alta (POT U-10)'),
  'ZD-05': (10.9317, -74.8176, None, '7 de Abril', 'Metropolitana', 'manzanas con remoción en masa Alta/Muy alta (POT U-10)'),
- 'ZF-01': (10.9608, -74.8637, None, 'Villas de San Pablo', 'Suroccidente', 'manzanas con amenaza de incendio alta (NASA FIRMS + ESA WorldCover)'),
- 'ZF-02': (11.0318, -74.8284, None, 'Las Flores', 'Riomar', 'manzanas con amenaza de incendio alta junto a la Ciénaga de Mallorquín'),
+ 'ZF-01': (10.9615, -74.8315, None, 'Los Rosales', 'Suroccidente', 'manzanas con amenaza de incendio alta (NASA FIRMS + ESA WorldCover)'),
+ 'ZF-02': (11.0145, -74.8280, None, 'Villa Santos', 'Riomar', 'manzanas con amenaza de incendio alta en borde norte (NASA FIRMS + ESA WorldCover)'),
 }
 orig = {}; ang = {}
 for f in geo['features']:
