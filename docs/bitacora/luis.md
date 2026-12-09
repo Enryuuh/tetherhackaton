@@ -19,6 +19,17 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 09:40 · Celular: el panel de zona aparece a la vista y sin tapar los botones
+- **Problema (375×812):**
+  - Al tocar una zona de la lista «¿Qué zonas atiendo primero?», el panel se abría dentro del mapa, que quedaba más arriba fuera de la vista (borde superior en −247 px): parecía que no pasaba nada.
+  - Además, los botones del mapa («Ejecutar plan», «Reportar», «Colorear por») tapaban el título del panel.
+- **Qué:**
+  - En celular el panel flota dentro del mapa debajo de esos botones (`top: 152px`, ancho completo, con desplazamiento interno).
+  - Al elegir una zona, la página se desplaza hasta el panel (`scrollIntoView`, solo con ancho ≤ 900 px y si el panel está fuera de la vista).
+- **Probado:** en celular, al tocar El Bosque en la lista se ve el panel completo («Prioridad 2…», título y cifras). Escritorio sin cambios. Build OK, 72/72.
+- **Archivos:** `src/components/ZonePanel.tsx`, `src/styles.css`, esta bitácora.
+- **PR:** pendiente.
+
 ## 2026-12-09 09:20 · Panel de zona: en el proyector las cifras se ven sin desplazar
 - **Problema:** a 1280×720 el panel de zona mide unos 300 px. Las notas de fuente (barrio por cercanía, POT o FIRMS) iban justo después de la razón y empujaban las cifras clave (manzanas, personas, críticas, costo) fuera de la vista.
 - **Qué:** las notas pasan al final del panel, después de las barras de riesgo antes/después, bajo un título «De dónde sale» con una línea separadora. El texto no cambia.

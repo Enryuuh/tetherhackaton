@@ -378,6 +378,10 @@ body {
 @container (max-width: 980px) {
   .panel:not(.alertas) { top: 110px; max-height: calc(100% - 150px); }
 }
+/* En celular el panel de zona flota dentro del mapa, debajo de los botones (antes quedaba debajo de ellos y les tapaba el título) */
+@media (max-width: 900px) {
+  .panel:not(.alertas) { position: absolute; top: 152px; left: 8px; right: 8px; width: auto; max-height: calc(100% - 200px); }
+}
 
 .top .cifra { color: var(--text, #e2e8f0); font-weight: 600; }
 

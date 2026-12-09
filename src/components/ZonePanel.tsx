@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_COLOR, NIVEL_LABEL } from '../data/schema'
 import { COLOR_AMENAZA, Icono } from './iconos'
 import { plural } from './plural'
@@ -138,8 +139,16 @@ function Desglose({ e, pesos, unidad }: { e: InmuebleEvaluado; pesos: Pesos; uni
 }
 
 export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmuebles', reportes = [], onBorrarReporte, alerta, onClose }: Props) {
+  const ref = useRef<HTMLElement>(null)
+  // En celular el panel vive dentro del mapa: si la zona se eligió desde la lista de abajo, quedaría fuera de la vista.
+  useEffect(() => {
+    const el = ref.current
+    if (!el || !window.matchMedia('(max-width: 900px)').matches) return
+    el.scrollTop = 0
+    if (el.getBoundingClientRect().top < 0 || el.getBoundingClientRect().top > window.innerHeight * 0.6) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [z.barrio])
   return (
-    <aside className="panel card">
+    <aside ref={ref} className="panel card">
       <button className="close" onClick={onClose} aria-label="Cerrar">
         ×
       </button>
