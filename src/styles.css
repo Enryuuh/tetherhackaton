@@ -376,3 +376,5 @@ body {
 @container (max-width: 980px) {
   .panel:not(.alertas) { top: 110px; max-height: calc(100% - 122px); }
 }
+
+.top .cifra { color: var(--text, #e2e8f0); font-weight: 600; }

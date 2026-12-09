@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_COLOR, NIVELES, NIVEL_LABEL, type Nivel } from '../data/schema'
 import { soloMonitoreo, type ResultadoPlan, type Zona } from '../model/prioritize'
 import { fmtCOP } from './format'
+import { plural } from './plural'
 
 function useAnimado(valor: number, ms = 700) {
   const [v, setV] = useState(valor)
@@ -78,7 +79,16 @@ export default function KeyAnswers({ r, despues, unidad = 'inmuebles', onZona }:
                     <span className="muted small">{AMENAZA_LABEL[z.amenazaDominante]}</span>
                     {soloMonitoreo(z) ? <span className="tag">Monitoreo sin costo</span> : !z.enPlan && <span className="tag">Sin presupuesto</span>}
                   </div>
-                  <div className="small muted clamp2">{z.razon}</div>
+                  <div className="small muted clamp2">
+                    {/* El «por qué» empieza con la cifra que fija el orden: personas expuestas y casos críticos */}
+                    <b className="cifra">
+                      {plural(z.personasExpuestas, 'persona expuesta', 'personas expuestas')}
+                      {z.niveles.critico > 0 &&
+                        `, ${unidad === 'manzanas' ? plural(z.niveles.critico, 'manzana crítica', 'manzanas críticas') : plural(z.niveles.critico, 'crítico', 'críticos')}`}
+                      .
+                    </b>{' '}
+                    {z.razon}
+                  </div>
                 </div>
               </li>
             ))}

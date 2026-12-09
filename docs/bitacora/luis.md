@@ -19,6 +19,14 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 01:05 · Pregunta 1: el «por qué» abre con la cifra que fija el orden
+- **Qué:** cada zona de la Pregunta 1 empieza su razón con las personas expuestas y las manzanas críticas, en negrita. Por ejemplo: «20.428 personas expuestas, 3 manzanas críticas. Amenaza alta de incendio…».
+- **Por qué:** la razón era solo texto de plantilla y no decía por qué esa zona va antes que otra. El orden sale de las personas en riesgo, y ahora la cifra se ve.
+- **Archivos:** `src/components/KeyAnswers.tsx`, `src/styles.css` (`.top .cifra`).
+- **Cómo probarlo:** al abrir la app, las 3 zonas de la Pregunta 1 empiezan con su cifra en negrita.
+- **README actualizado:** no aplica.
+- **PR:** pendiente.
+
 ## 2026-12-09 00:55 · Textos: concordancia real en vez de «zona(s)», «hogar(es)», «piso(s)»
 - **Qué:** nueva función `plural()` en `src/components/plural.ts`. Cambia estos textos:
   - presupuesto: «Alcanza para 6 zona(s) con 11 manzana(s) crítica(s)» → «Alcanza para 6 zonas con 11 manzanas críticas»;
