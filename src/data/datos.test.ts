@@ -121,6 +121,18 @@ describe('datos reales: unidad, peso y barrios', () => {
   })
 })
 
+describe('fidelidad geográfica de las amenazas', () => {
+  const tipoPorBarrio = (b: string) => real.features.filter((f) => String(f.properties.barrio).toUpperCase() === b).map((f) => f.properties.amenaza_tipo)
+
+  it('los barrios planos de la ribera no salen con deslizamiento (la licuefacción no es ladera)', () => {
+    for (const b of ['LA LUZ', 'REBOLO', 'LA CHINITA', 'LAS FLORES', 'PRIMERO DE MAYO', 'BARLOVENTO']) expect(tipoPorBarrio(b), b).not.toContain('deslizamiento')
+  })
+
+  it('la ladera suroccidental sí tiene deslizamiento', () => {
+    for (const b of ['EL BOSQUE', 'NUEVA COLOMBIA', 'CARLOS MEISEL']) expect(tipoPorBarrio(b), b).toContain('deslizamiento')
+  })
+})
+
 describe('trazabilidad', () => {
   it('el adapter conserva las fuentes de cada manzana', () => {
     const leidos = desdeGeoJSON(real as never)

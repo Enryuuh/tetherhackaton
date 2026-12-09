@@ -19,6 +19,21 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-08 23:15 · Fidelidad: la licuefacción del POT ya no se cuenta como deslizamiento
+- **Qué:** en `build_data.py`, la categoría «Licuefacción» de la capa oficial U-10 (remoción en masa) pesaba 0.60 como deslizamiento. Ahora vale 0. Se regeneraron los datos reales.
+- **Por qué:** unas 305 manzanas planas de la ribera (La Luz, Rebolo, La Chinita, Las Flores, Primero de Mayo, Villanueva) salían como «deslizamiento en ladera», y el panel recomendaba muros de contención en zonas sin ladera. La licuefacción es una amenaza sísmica del suelo, no de ladera, y el reto no pide sismo.
+- **Resultado:**
+  - El deslizamiento queda solo en la ladera suroccidental: El Bosque, Me Quejo, La Esmeralda, Nueva Colombia, Carlos Meisel y 7 de Abril.
+  - La ribera conserva la inundación oficial U-11 donde la tiene: La Chinita, La Luz, Rebolo y Villanueva.
+  - Distribución de amenaza dominante: ninguna 84,5 %, incendio 9,9 %, deslizamiento 2,8 %, inundación 2,8 %.
+- **Archivos:** `scripts/build_data.py`, `public/data/real/inmuebles.geojson`, `public/data/real/FUENTES.md`, `README.md`, `src/data/datos.test.ts`.
+- **Cómo probarlo:** `python scripts/build_data.py` (con caché, unos 30 s) y `npm test` (61/61). Hay dos pruebas nuevas: la ribera sin deslizamiento y la ladera con deslizamiento. En la app, filtra por «Deslizamiento»: solo debe aparecer la franja suroccidental.
+- **README actualizado:** «Estado de los datos reales» (distribución).
+- **Pendiente / avisos:**
+  - Ronaldo: el cambio está en tu archivo. Te lo explico para que lo revises en tu PR.
+  - Revisar el incendio en Rebolo y Villanueva, zonas urbanas de ribera.
+- **PR:** pendiente.
+
 ## 2026-12-08 23:05 · Trazabilidad por manzana y panel que no tapa los botones del mapa
 - **Qué:**
   - El adapter ya no descarta los campos `fuente_*`: los guarda en `Inmueble.fuentes`, un campo opcional, así que el esquema sigue igual para otros datasets.

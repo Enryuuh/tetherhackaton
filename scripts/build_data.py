@@ -364,7 +364,10 @@ NIVEL_INUNDACION = {
 NIVEL_REMOCION = {
     "bajo": 0.10, "baja": 0.10, "media": 0.10, "medio": 0.10, "moderada": 0.10,
     "alta": 0.60, "alto": 0.60, "muy alta": 0.85, "muy alto": 0.85,
-    "licuefaccion": 0.60, "licuacion": 0.60,
+    # Licuefaccion: suelo arenoso de ribera que pierde firmeza con un sismo. Es amenaza
+    # sismica, no deslizamiento de ladera: no entra como deslizamiento (antes marcaba
+    # ~300 manzanas planas de La Luz, Rebolo, La Chinita, Las Flores... como ladera).
+    "licuefaccion": 0.0, "licuacion": 0.0,
 }
 
 

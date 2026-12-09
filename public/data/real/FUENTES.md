@@ -37,9 +37,10 @@ Mapeo de etiquetas oficiales a 0–1 (`scripts/build_data.py` → `NIVEL_INUNDAC
 | Tipo | Bajo/Baja | Medio/Media | Alto/Alta | Muy Alto/Alta | Licuefacción |
 |---|---|---|---|---|---|
 | Inundación (U-11) | 0.25 | 0.50 | 0.75 | 0.95 | — |
-| Remoción en masa (U-10) | 0.10 | 0.10 (fondo) | 0.60 | 0.85 | 0.60 |
+| Remoción en masa (U-10) | 0.10 | 0.10 (fondo) | 0.60 | 0.85 | 0 (no es deslizamiento) |
 
-- En remoción, **Media/Baja** es el fondo de susceptibilidad de casi toda el área urbana; por eso pesa 0.10 (por debajo del umbral 0.15) y no se considera amenaza accionable. Solo **Alta/Muy Alta/Licuefacción** cuentan.
+- En remoción, **Media/Baja** es el fondo de susceptibilidad de casi toda el área urbana; por eso pesa 0.10 (por debajo del umbral 0.15) y no se considera amenaza accionable. Solo **Alta/Muy Alta** cuentan.
+- **Licuefacción no cuenta como deslizamiento.** Es la pérdida de firmeza de un suelo arenoso y saturado durante un sismo: una amenaza sísmica, no de ladera. Hasta el 8 dic. 2026 pesaba 0.60, y por eso unas 300 manzanas planas de la ribera (La Luz, Rebolo, La Chinita, Las Flores, Primero de Mayo, Villanueva) salían como «deslizamiento en ladera». Ahora vale 0, y esas manzanas conservan solo la inundación oficial (U-11) donde la tengan. El reto no incluye la amenaza sísmica, así que no se ingiere.
 - **Asignación:** inundación por **intersección de polígonos** (los corredores de arroyo son estrechos y el centroide de la manzana los pierde); remoción por **centroide** de la manzana (zonas amplias; evita inflar por bordes).
 
 - **Antes de todo, el DEM se suaviza.** Copernicus GLO-30 es un modelo de superficie (DSM), así que incluye edificios y árboles. Para reducir ese ruido se le aplica un filtro gaussiano (σ = 2 px ≈ 60 m) antes de derivar pendiente y cotas.
@@ -101,7 +102,7 @@ El CNPV integrado a manzana **no publica el material de paredes**, así que `mat
 
 ## Supuestos y limitaciones
 
-- **Distribución resultante y control:** en la última corrida, el 82,5 % de las manzanas no queda en ninguna zona oficial (ni inundación ni remoción Alta/Muy Alta, y con incendio atenuado), el 9,3 % tiene incendio como amenaza dominante, el 6,3 % deslizamiento y el 1,9 % inundación. La inundación oficial es localizada (corredores de arroyo) y no cubre todo el casco urbano. Como control, las manzanas de mayor pendiente caen en Las Terrazas y la ladera suroccidental, y la mayor amenaza de inundación en Brisas del Río, Villanueva y Barlovento.
+- **Distribución resultante y control:** en la última corrida, el 84,5 % de las manzanas no queda en ninguna zona oficial (ni inundación ni remoción Alta/Muy Alta, y con incendio atenuado), el 9,9 % tiene incendio como amenaza dominante, el 2,8 % deslizamiento y el 2,8 % inundación. La inundación oficial es localizada (corredores de arroyo y ribera) y no cubre todo el casco urbano. Como control, el deslizamiento cae en la ladera suroccidental (El Bosque, Me Quejo, La Esmeralda, Nueva Colombia, Carlos Meisel) y la inundación en la ribera (La Chinita, La Luz, Rebolo) y en Santo Domingo de Guzmán.
 
 - **Datos de 2018:** el censo es de 2018 y el IPM por manzana se construyó con el CNPV 2018. Los barrios nuevos posteriores a 2018 no aparecen.
 - **Amenazas: oficiales + un proxy.** `inundacion` y `deslizamiento` vienen de los mapas oficiales del POT (`miciudad`, Decreto 0893/2024); `incendio` sigue siendo un indicador de susceptibilidad (FIRMS + WorldCover) y se documenta como tal. Si aparece una capa oficial de incendio, reemplaza al raster sin cambiar el esquema.

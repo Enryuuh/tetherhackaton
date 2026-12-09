@@ -252,7 +252,7 @@ La app carga `public/data/real/inmuebles.geojson` si existe y, si no, la semilla
 - **Incendio** sigue saliendo del raster FIRMS + WorldCover, **atenuado**: solo cuenta con señal ≥ 0,25.
 - **Barrios** desde el POT (capa 91, U-17); **localidad** desde el DANE (`NMB_LC_CM`). Respaldo: OSM.
 - **Semilla** (`scripts/seed.mjs`) usa el centroide real de **25 de 30 barrios**, leído de `barrios.geojson`.
-- **Distribución de amenaza (manzanas):** ninguna 82,5 % · incendio 9,3 % · deslizamiento 6,3 % · inundación 1,9 %.
+- **Distribución de amenaza (manzanas):** ninguna 84,5 % · incendio 9,9 % · deslizamiento 2,8 % · inundación 2,8 %. La licuefacción del U-10 no cuenta como deslizamiento, porque es una amenaza sísmica de los suelos de ribera, no de ladera.
 - **No disponibles como dato abierto:** microzonificación sísmica de Barranquilla y estudio geotécnico por lote. Se documentan como límite; no se ingieren.
 - Verificado con `npm test` (15/15) y `npm run build`.
 
