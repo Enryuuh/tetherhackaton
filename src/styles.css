@@ -54,7 +54,7 @@ h1 { margin: 0; font-size: 34px; font-weight: 800; font-stretch: 66%; letter-spa
 .orden { font-weight: 800; font-stretch: 75%; color: var(--teal); min-width: 22px; font-size: 18px; line-height: 1.15; }
 .big-row { display: flex; gap: 18px; align-items: center; margin: 6px 0; }
 .big .num { font-size: 52px; font-weight: 900; font-stretch: 70%; color: var(--teal); line-height: 0.9; }
-.big .num.pendiente { color: #2b4766; line-height: 1; }
+.big .num.pendiente { color: #4a6b8f; line-height: 1; } /* 3,3:1 sobre el fondo: legible en el proyector sin competir con el resultado */
 /* Regla de nivel: la pieza memorable. Franjas amarillas como las reglas de los arroyos; el agua son las críticas que quedan */
 .regla { position: relative; width: 30px; align-self: stretch; min-height: 76px; flex-shrink: 0; border-radius: 2px; overflow: hidden;
   background: repeating-linear-gradient(to bottom, transparent 0 9px, var(--bg) 9px 12px) right top / 55% 100% no-repeat, var(--yellow); }
@@ -82,7 +82,7 @@ h1 { margin: 0; font-size: 34px; font-weight: 800; font-stretch: 66%; letter-spa
 .ranking li.fuera { opacity: 0.45; }
 .ranking .orden { font-size: 12.5px; }
 .ranking .nombre small { display: block; color: var(--muted); font-size: 11px; }
-.crit { color: #ef4444; font-weight: 800; text-align: right; font-size: 13px; }
+.crit { color: #f87171; font-weight: 800; text-align: right; font-size: 13px; }
 .btn { border: 1px solid var(--line); background: var(--card2); border-radius: 4px; padding: 6px 10px; font-size: 12px; cursor: pointer; }
 .btn:hover { border-color: var(--teal); }
 .supuestos { font-size: 12px; color: var(--muted); }
@@ -119,7 +119,7 @@ h1 { margin: 0; font-size: 34px; font-weight: 800; font-stretch: 66%; letter-spa
 @keyframes girar { to { transform: rotate(360deg); } }
 
 /* Foco visible para teclado */
-button:focus-visible, .ranking li:focus-visible, input:focus-visible, .btn:focus-within { outline: 2px solid var(--yellow); outline-offset: 2px; }
+button:focus-visible, .ranking li:focus-visible, .top li:focus-visible, input:focus-visible, .btn:focus-within { outline: 2px solid var(--yellow); outline-offset: 2px; }
 
 /* Proyector y pantallas bajas: compactar cabecera y tarjetas */
 @media (max-height: 820px) and (min-width: 901px) {
@@ -136,7 +136,7 @@ button:focus-visible, .ranking li:focus-visible, input:focus-visible, .btn:focus
 }
 
 /* Panel de zona */
-.panel { position: absolute; top: 12px; right: 52px; width: 380px; max-height: calc(100% - 24px); overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); background: rgba(12, 26, 43, 0.96); backdrop-filter: blur(6px); }
+.panel { position: absolute; top: 12px; right: 52px; width: 380px; max-height: calc(100% - 52px); overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); background: rgba(12, 26, 43, 0.96); backdrop-filter: blur(6px); }
 .panel h2 { margin: 0; font-size: 32px; font-weight: 800; font-stretch: 66%; line-height: 1; }
 .close { position: absolute; right: 10px; top: 6px; background: none; border: 0; font-size: 22px; color: var(--muted); }
 .razon { margin: 0; font-size: 13px; line-height: 1.45; padding: 2px 0 2px 12px; border-left: 2px solid var(--yellow); }
@@ -173,7 +173,7 @@ button:focus-visible, .ranking li:focus-visible, input:focus-visible, .btn:focus
 .clima-card { background: var(--card2); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; border-left: 3px solid #38bdf8; }
 .clima-fila { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; font-size: 12px; }
 .clima-det { grid-column: 1 / -1; font-size: 11px; }
-.mult { font-weight: 800; }
+.mult { font-weight: 800; white-space: nowrap; }
 .mult.sube { color: #ef4444; }
 .mult.baja { color: var(--teal); }
 
@@ -205,9 +205,10 @@ button:focus-visible, .ranking li:focus-visible, input:focus-visible, .btn:focus
 /* Botón principal sobre el mapa */
 .acciones-mapa { position: absolute; top: 12px; left: 12px; z-index: 2; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; max-width: calc(100% - 80px); }
 .acciones-mapa .run { padding: 12px 20px; font-size: 16px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); }
-.leyenda { flex-wrap: wrap; max-width: calc(100% - 24px); row-gap: 4px; }
+.leyenda { flex-wrap: wrap; max-width: calc(100% - 112px); /* deja libre la escala del mapa, abajo a la derecha */ row-gap: 4px; }
 .lv.nodata::before { background: transparent; border: 1px dashed #8ea3b8; border-radius: 2px; width: 8px; height: 8px; }
 .ley-nota { font-size: 11px; flex-basis: 100%; }
+@media (min-width: 901px) { .leyenda:not(.con-panel) .ley-nota { padding-right: 185px; } } /* no queda bajo los créditos de OSM */
 .dot.aviso { background: var(--yellow); }
 .big .de small { display: block; font-size: 12px; }
 .fuente .tag { margin-left: 4px; }
@@ -248,7 +249,7 @@ button:focus-visible, .ranking li:focus-visible, input:focus-visible, .btn:focus
 @media (prefers-reduced-motion: reduce) { .btn-mapa.alarma { animation: none; } }
 
 /* Panel de alertas (a la izquierda; el de zona va a la derecha) */
-.panel.alertas { left: 12px; right: auto; top: 64px; width: 340px; max-height: calc(100% - 76px); }
+.panel.alertas { left: 12px; right: auto; top: 64px; width: 340px; max-height: calc(100% - 124px); } /* deja libre la leyenda plegada, abajo a la izquierda */
 .alerta { border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; background: var(--card2); border-left: 4px solid #fb923c; }
 .alerta.roja { border-left-color: #ef4444; }
 .alerta-kpi { display: flex; gap: 14px; font-size: 13px; color: var(--muted); }
@@ -302,6 +303,8 @@ button:focus-visible, .ranking li:focus-visible, input:focus-visible, .btn:focus
 .ley-grupo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12px; }
 .ley-t { font-size: 12px; color: var(--muted); font-weight: 700; min-width: 60px; }
 .ley-i { display: inline-flex; align-items: center; gap: 5px; }
+.ley-inund-pot { display: inline-block; width: 14px; height: 9px; border-radius: 2px; background: linear-gradient(90deg, #1d4ed8, #3b82f6 55%, #93c5fd); opacity: 0.8; }
+.ley-sin-canalizar { display: inline-block; width: 16px; height: 0; border-top: 2px dashed #e2e8f0; opacity: 0.8; }
 .ley-arroyo { display: inline-block; width: 16px; height: 3px; border-radius: 2px; background: #38bdf8; opacity: 0.75; }
 .lv.critico::before { box-shadow: 0 0 6px 2px rgba(239, 68, 68, 0.6); }
 @media (max-width: 900px) { .ley-t { min-width: 0; } .ley-nota { display: none; } .leyenda { bottom: 40px; } }
@@ -355,3 +358,42 @@ body {
   .fuente { font-size: 10.5px; }
 }
 .panel .eyebrow { font-size: 14px; color: var(--muted); font-weight: 600; }
+
+/* Trazabilidad de la manzana */
+.traza { border-top: 1px solid var(--regla); padding-top: 6px; font-size: 12px; }
+.traza summary { cursor: pointer; font-weight: 700; list-style-position: outside; }
+.traza dl { margin: 6px 0 4px; display: grid; gap: 0; }
+.traza dl > div { display: grid; grid-template-columns: 92px 1fr; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--regla); }
+.traza dt { color: var(--muted); }
+.traza dd { margin: 0; line-height: 1.35; }
+.tipo-fuente { display: inline-block; font-size: 10px; font-weight: 700; padding: 0 5px; border-radius: 3px; margin-right: 2px; border: 1px solid currentColor; }
+.tipo-fuente.oficial { color: var(--teal); }
+.tipo-fuente.abierto { color: #8fb4d9; }
+.tipo-fuente.estimado { color: var(--yellow); }
+.traza code { font-size: 11px; }
+.traza a { color: var(--teal); }
+
+/* Con el panel de zona abierto y el mapa angosto, el panel baja para no tapar los botones del mapa */
+.map-wrap { container-type: inline-size; }
+@container (max-width: 980px) {
+  .panel:not(.alertas) { top: 110px; max-height: calc(100% - 150px); }
+}
+/* En celular el panel de zona flota dentro del mapa, debajo de los botones (antes quedaba debajo de ellos y les tapaba el título) */
+@media (max-width: 900px) {
+  .panel:not(.alertas) { position: absolute; top: 152px; left: 8px; right: 8px; width: auto; max-height: calc(100% - 200px); }
+}
+/* En tableta el panel no ocupa todo el ancho: así se sigue viendo la zona en el mapa */
+@media (min-width: 600px) and (max-width: 900px) {
+  .panel:not(.alertas) { left: auto; right: 52px; width: 360px; }
+}
+
+.top .cifra { color: var(--text, #e2e8f0); font-weight: 600; }
+
+.contraste-pot { border-left: 2px solid var(--line); padding-left: 8px; }
+.eyebrow-nota { white-space: nowrap; font-weight: 400; color: var(--muted); font-size: 0.85em; }
+.notas-fuente { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.notas-fuente .eyebrow { margin-bottom: 4px; }
+.nota-fuente { margin: 0 0 6px; line-height: 1.35; }
+
+/* Antes de «Ejecutar plan», la barra de después no debe leerse como «el plan no cambia nada» */
+.barra-sin-ejecutar { opacity: 0.25; filter: grayscale(1); }

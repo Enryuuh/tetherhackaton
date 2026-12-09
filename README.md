@@ -26,8 +26,8 @@ Una herramienta web que cruza datos de **amenaza, inmuebles y hogares** y arma u
 
 | Requisito | Cómo lo resolvemos |
 |---|---|
-| **01 · Mapa interactivo** | Los 212 barrios de Barranquilla se pintan según su riesgo promedio, así que ninguna zona queda en blanco: los que no tienen datos se marcan como «sin datos». Encima va cada manzana expuesta, coloreada por nivel y con tamaño según sus personas. Las zonas se rotulan con su orden de prioridad. |
-| **02 · Riesgo explicable** | Puntaje de 0 a 100 por inmueble: **Riesgo = 100 × Amenaza × (peso · Vul. física + peso · Vul. social)**. Al hacer clic en un inmueble se ve su fórmula con números reales y qué factor pesa más. |
+| **01 · Mapa interactivo** | Los 179 barrios oficiales del POT (capa U-17) se pintan según su riesgo promedio, así que ninguna zona queda en blanco: el único sin manzanas censadas (Villa San Carlos II) se marca como «sin datos». Encima va cada manzana expuesta, coloreada por nivel y con tamaño según sus personas. Las zonas se rotulan con su orden de prioridad. |
+| **02 · Riesgo explicable** | Puntaje de 0 a 100 por inmueble: **Riesgo = 100 × Amenaza × (peso · Vul. física + peso · Vul. social)**. Al hacer clic en un inmueble se ve su fórmula con números reales, qué factor pesa más y **de dónde sale cada dato** (oficial, dato abierto o estimado, con el código DANE de la manzana). Además se **contrasta con el mapa oficial de «Áreas en riesgo» del Distrito**: 22 de las 31 manzanas críticas caen en un área en riesgo oficial, 16 de ellas en riesgo alto o muy alto. |
 | **03 · Plan por zona** | Cada barrio recibe una medida, un orden de intervención, su costo y cuánto bajaría el riesgo. |
 
 **Qué entra en cada factor del riesgo:**
@@ -46,9 +46,9 @@ El riesgo es **explicable**: la herramienta no solo dice «este inmueble es crí
 | Medida | Cuándo se elige |
 |---|---|
 | **Reubicar** | Deslizamiento muy alto con ocupación informal, o viviendas informales sobre el cauce. Se reubican solo los críticos y el resto se mitiga. |
-| **Mitigar** | Amenaza alta. Se baja en la fuente: canalización de arroyos, muros de contención, limpieza de lotes y franjas cortafuego. |
+| **Mitigar** | Amenaza alta. Se baja en la fuente: canalización de arroyos, muros de contención, limpieza de lotes y franjas cortafuego. Si el arroyo de la zona ya está canalizado según el Distrito, se propone mantenimiento del canal y no una canalización nueva. |
 | **Comunicar** | Amenaza media con hogares muy vulnerables: alerta temprana, simulacros y plan comunitario. |
-| **Vigilar** | Amenaza baja: monitoreo. |
+| **Vigilar** | Amenaza baja: monitoreo comunitario, sin costo para el plan (la app lo marca «Monitoreo sin costo»). |
 
 **Por qué.** Cada zona trae su razón escrita en lenguaje simple, sin fórmulas. Por ejemplo: *«Ladera muy inestable y 54% de las viviendas son informales: una obra no garantiza la seguridad. Se reubican los hogares en riesgo crítico y el resto de la zona se protege con obras»*. Los números de cada factor están en el panel de la zona.
 
@@ -59,16 +59,16 @@ El riesgo es **explicable**: la herramienta no solo dice «este inmueble es crí
 3. Al pulsar **«Ejecutar plan»** aplica a cada inmueble el efecto de su medida y recalcula el riesgo. Por ejemplo, mitigar una inundación baja la amenaza 55% y comunicar baja la vulnerabilidad social 40%.
 4. Muestra cuántos críticos bajan de nivel, la inversión, el porcentaje de personas en riesgo que se reduce y el mapa antes y después.
 
-Con los **datos reales** (7.812 manzanas del censo DANE 2018) hay **270 manzanas críticas, con 29.107 personas**. Atender todo costaría ≈ $1,1 billones (costos referenciales):
+Con los **datos reales** (7.812 manzanas del censo DANE 2018, amenazas oficiales del POT) hay **31 manzanas críticas, con 4.254 personas**. Atender todo costaría ≈ $120,6 mil M (costos referenciales). La primera zona, Villas de San Pablo, cuesta $35,3 mil M; por eso con 10 % o 25 % no se financia ninguna, y la app arranca en el primer atajo que sí la cubre (50 %). La Pregunta 1 muestra igual las 3 zonas prioritarias, porque el orden no depende del presupuesto.
 
 | Presupuesto | Zonas | Críticas que bajan de nivel | Personas que salen de crítico | Personas en riesgo |
 |---|---|---|---|---|
-| 10% ($84 mil M) | 2 | 25 de 270 | 2.921 | −5% |
-| **25% ($205 mil M)** | **8** | **56 de 270** | **6.339** | **−14%** |
-| 50% ($539 mil M) | 16 | 124 de 270 | 14.339 | −24% |
-| 100% ($1,1 billones) | 119 | 270 de 270 | 29.107 | −50% |
+| 10% ($12,1 mil M) | 0 | 0 de 31 | 0 | 0% |
+| 25% ($30,1 mil M) | 0 | 0 de 31 | 0 | 0% |
+| **50% ($60,3 mil M)** | **6** | **11 de 31** | **1.218** | **−15%** |
+| 100% ($120,6 mil M) | 51 | 31 de 31 | 4.254 | −37% |
 
-Con la semilla sintética (si no está el GeoJSON real) y 25% del presupuesto: 3 zonas, 40 de 89 críticos bajan de nivel y −14% de personas en riesgo.
+Con la semilla sintética (si no está el GeoJSON real) y 25% del presupuesto: 3 zonas, 40 de 89 críticos bajan de nivel y −14% de personas en riesgo. Cifras calculadas el 9 dic. 2026 con los pesos por defecto, año normal y todas las amenazas.
 
 ### El clima real cambia el plan (NASA POWER)
 La amenaza de cada inmueble es **estructural** (dónde está). El **clima es el detonante**: con 25 años de datos diarios de NASA POWER para Barranquilla (lluvia, temperatura, humedad y viento, 2001–2026), la herramienta ajusta la amenaza según la fecha:
@@ -79,7 +79,7 @@ La amenaza de cada inmueble es **estructural** (dónde está). El **clima es el 
 Se elige la temporada con tres botones: **Año normal**, **Lluvias** (el mes más lluvioso, octubre típico, 233 mm) y **Sequía** (el mes más seco, marzo típico). En «Elegir otro mes o una fecha real» están las barras de lluvia mensual, una fecha exacta y los atajos «Peor aguacero» y «Más reciente». El plan y el ranking se recalculan solos.
 
 ### Alertas y reportes ciudadanos (prototipos)
-- **¿A quién avisar?** Cuando el clima real supera lo normal, la app dice qué barrios y cuántas personas hay que alertar, y deja listo el mensaje para la comunidad. Con el peor aguacero registrado (30 de abril de 2026, 316 mm en 3 días): alerta roja por inundación en 92 barrios, con 212.160 personas en manzanas de riesgo alto o crítico.
+- **¿A quién avisar?** Cuando el clima real supera lo normal, la app dice qué barrios y cuántas personas hay que alertar, y deja listo el mensaje para la comunidad. Con el peor aguacero registrado (30 de abril de 2026, 316 mm en 3 días): la amenaza sube 39 %. Hay alerta roja por inundación en 15 barrios (5.356 personas en manzanas de riesgo alto o crítico) y por deslizamiento en 22 barrios (25.979 personas), porque el suelo queda saturado tras 375 mm en 30 días.
 - **Reportes ciudadanos.** Cualquiera marca en el mapa un arroyo creciendo, una grieta o humo. El reporte aparece en la zona para que se inspeccione. Es una demostración: se guarda solo en el navegador.
 
 ### ¿Quién paga? Financiamiento mixto
@@ -129,10 +129,10 @@ Una SPA con tres piezas:
 ### 01 · Mapa interactivo
 - **Barrios:** cada polígono se pinta con el nivel de su riesgo promedio (manzanas expuestas), antes o después del plan. Gris = sin amenaza registrada; borde punteado = sin datos del censo. Así ninguna parte de la ciudad queda en blanco.
 - **Puntos:** cada manzana (o inmueble) expuesta se colorea por nivel: bajo, medio, alto o crítico. El tamaño depende de las personas. Las de riesgo bajo quedan semitransparentes y los críticos tienen un resplandor rojo, que se apaga al ejecutar el plan. Al acercarse, cada punto muestra el icono de su amenaza.
-- **Iconos de zona:** cada zona lleva una insignia con el icono y el color de su medida (reubicar, mitigar, comunicar, vigilar) y una mini-insignia de su amenaza dominante (inundación, deslizamiento, incendio), más «orden. barrio». Las zonas del plan se ven más grandes. A zoom bajo solo aparecen las zonas del plan y las 12 primeras; al acercarse, todas.
+- **Iconos de zona:** cada zona lleva una insignia con el icono y el color de su medida (reubicar, mitigar, comunicar, vigilar) y una mini-insignia de su amenaza dominante (inundación, deslizamiento, incendio), más «orden. barrio». Las zonas del plan se ven más grandes. Con la ciudad entera a la vista se rotulan las zonas del plan y las 6 primeras; desde zoom 12,5, las 12 primeras, y desde zoom 14, todas. El rótulo cambia de lado si choca con otro, para que ninguna de las 3 primeras desaparezca.
 - **Alertas y reportes:** los barrios en alerta llevan un triángulo rojo o naranja y un contorno que late unos segundos y luego queda fijo (sin animación si el sistema pide menos movimiento). Los reportes ciudadanos son pines violetas con el icono del tipo de reporte.
-- **Mapa base** en los colores del hackathon: fondo navy, agua azul y **arroyos y caños de OSM resaltados** sobre los barrios, con su nombre al acercarse (los arroyos chicos solo aparecen de cerca). Son el contexto de la amenaza de inundación.
-- **Leyenda** con los mismos iconos del mapa (riesgo, medida, amenaza, alertas, reportes). Se pliega sola cuando se abre el panel de zona o el de alertas, y en el celular arranca plegada.
+- **Mapa base** en los colores del hackathon: fondo navy, agua azul y **arroyos y caños de OSM resaltados** sobre los barrios, con su nombre al acercarse (los arroyos chicos solo aparecen de cerca). Encima van las **zonas que se inundan según el POT** (U-11), en azul por nivel. Al pasar el cursor se ve el nivel, la lámina de agua y la fuente. En Barranquilla el arroyo corre por la calle, y OSM casi no tiene esos tramos. Una línea blanca punteada marca la zona de **arroyos sin canalizar** según la zonificación por influencia de arroyos del Distrito (`arroyos_estado.geojson`). El tooltip dice si el arroyo de esa franja ya está canalizado.
+- **Leyenda** con los mismos iconos del mapa (riesgo, medida, amenaza, alertas, reportes). Se pliega sola cuando se abre el panel de zona o el de alertas, y arranca plegada en el celular y en pantallas de poca altura (proyector de 1280×720). El encuadre inicial mide los botones y la leyenda para que no tapen la ciudad.
 - **Vista 3D:** cada barrio se levanta según sus personas-equivalentes en riesgo (Σ riesgo/100 × personas, el criterio de prioridad), coloreado por su riesgo promedio. Al ejecutar el plan, las columnas bajan en ~1 s y la cámara se acerca a las zonas atendidas.
 - **Resultado del plan en el mapa:** al ejecutarlo, las zonas del plan se encienden con un contorno verde y su rótulo suma «−X % en riesgo» (cuánto bajan sus personas-equivalentes en riesgo).
 - **Zona seleccionada:** el mapa encuadra el barrio completo en el espacio libre a la izquierda del panel de zona, para que el panel no lo tape.
@@ -201,13 +201,13 @@ multiplicador    = 0,6 + 0,8 × índice      (índice 0,5 = año típico = ×1)
 | Medida | Cuándo | Efecto declarado |
 |---|---|---|
 | **Reubicar** | Deslizamiento con A ≥ 0.7 y ≥ 35% de informalidad (o ≥ 30% de críticos), o viviendas informales sobre el cauce (A ≥ 0.85). Solo se reubican los inmuebles **críticos**; el resto de la zona se mitiga. | −95% de exposición |
-| **Mitigar** | Amenaza alta (A ≥ 0.55): canalización de arroyos, muros de contención, limpieza de lotes y franjas cortafuego | Amenaza −55% (inundación), −45% (deslizamiento), −60% (incendio); Vf −15% |
+| **Mitigar** | Amenaza alta (A ≥ 0.55): canalización de arroyos (o mantenimiento del canal si ya está canalizado: campo opcional `arroyo` de cada manzana), muros de contención, limpieza de lotes y franjas cortafuego | Amenaza −55% (inundación), −45% (deslizamiento), −60% (incendio); Vf −15% |
 | **Comunicar** | Amenaza media con vulnerabilidad social alta: alerta temprana, simulacros, plan comunitario | Vs −40% |
 | **Vigilar** | Amenaza baja | Solo monitoreo |
 
 **Orden de intervención.** Las zonas se ordenan por *personas-equivalentes en riesgo* = Σ (riesgo/100 × personas). Primero va donde más gente está en más peligro.
 
-**Presupuesto.** Con un slider se fija el presupuesto. Las zonas se financian en orden estricto de prioridad hasta que la siguiente no alcance (no se salta a zonas menos prioritarias más baratas; así más presupuesto nunca da peor resultado), con costos referenciales **por hogar**: reubicar $180 M, mitigar $6 M, comunicar $0,15 M COP. En los datos reales cada punto es una manzana (≈ 39 hogares en promedio), así que el costo se multiplica por sus hogares. Las zonas en vigilar sin críticos no consumen presupuesto. En el ranking, una línea marca «Hasta aquí alcanza el presupuesto».
+**Presupuesto.** Con un slider se fija el presupuesto. Las zonas se financian en orden estricto de prioridad hasta que la siguiente no alcance (no se salta a zonas menos prioritarias más baratas; así más presupuesto nunca da peor resultado), con costos referenciales **por hogar**: reubicar $180 M, mitigar $6 M, comunicar $0,15 M COP. Son supuestos del equipo, **por verificar** (`docs/investigacion/costos.md`); como referencia, el tope de la VIS en Barranquilla es 150 SMMLV (Decreto 1467 de 2019), ≈ $263 M con el mínimo de 2026. En los datos reales cada punto es una manzana (≈ 39 hogares en promedio), así que el costo se multiplica por sus hogares. Las zonas en vigilar sin críticos no consumen presupuesto. En el ranking, una línea marca «Hasta aquí alcanza el presupuesto».
 
 **Ningún crítico queda solo vigilado.** Si una zona recibe vigilar o comunicar pero tiene inmuebles críticos, esos críticos reciben **mitigación puntual**, y su costo suma al de la zona.
 
@@ -237,7 +237,9 @@ Las pérdidas evitadas se estiman con la referencia internacional de 4:1.
 | Hogares y vulnerabilidad social | DANE CNPV 2018 por manzana (MGN) + IPM por manzana | ✅ Generado |
 | Inundación | **Mapa oficial de amenaza del POT** (U-11, Decreto 0893/2024) vía `miciudad` | ✅ Oficial (localizada en corredores de arroyo) |
 | Deslizamiento | **Mapa oficial de remoción en masa del POT** (U-10); pendiente del DEM como respaldo | ✅ Oficial |
-| Incendio | Focos de calor NASA FIRMS + cobertura vegetal (ESA WorldCover), atenuado | ✅ Indicativa |
+| Incendio | Focos de calor NASA FIRMS + cobertura vegetal (ESA WorldCover), atenuado. No hay mapa oficial de incendio: la app lo dice en el panel de cada zona de incendio | ✅ Indicativa |
+| Arroyos canalizados y sin canalizar | Distrito: zonificación por influencia de arroyos (`riesgos/influencia`) → `arroyos_estado.geojson` y campo opcional `arroyo` por manzana | ✅ Oficial (contexto: cambia la razón de la medida, no la fórmula) |
+| Áreas en riesgo | Distrito: «Áreas en riesgo» del POT vigente (`riesgos/riesgos`) → campo opcional `riesgo_pot` por manzana | ✅ Oficial (contraste: se muestra al lado del nivel del modelo, no entra en la fórmula) |
 | Barrios y localidades | **POT** (U-17, 179 barrios); localidad DANE `NMB_LC_CM` | ✅ Oficial |
 | Clima (lluvia, temperatura, humedad, viento) | NASA POWER, diario 2001–2026, punto 10,96 N −74,80 O | ✅ Listo (`scripts/clima_nasa_power.mjs`) |
 | **Semilla de demostración** | `scripts/seed.mjs`: 2.780 inmuebles sintéticos en 30 barrios (25 con coordenadas reales del POT) | ✅ Listo |
@@ -246,15 +248,17 @@ La app carga `public/data/real/inmuebles.geojson` si existe y, si no, la semilla
 
 ### Estado de los datos reales (actualizado)
 
-`scripts/build_data.py` corre de punta a punta y genera `public/data/real/inmuebles.geojson` (**7.812 manzanas habitadas, 1.114.754 personas, 5,7 MB**, bajo el límite de 15 MB) y `public/data/real/barrios.geojson` (**179 barrios oficiales del POT**). Se validó contra `src/data/schema.ts` con `python scripts/build_data.py --validate`; el detalle de fuentes, mapeos y licencias está en [`public/data/real/FUENTES.md`](public/data/real/FUENTES.md).
+`scripts/build_data.py` corre de punta a punta y genera `public/data/real/inmuebles.geojson` (**7.812 manzanas habitadas, 1.114.754 personas, 5,7 MB**, bajo el límite de 15 MB) y `public/data/real/barrios.geojson` (**179 barrios oficiales del POT**). También genera `public/data/real/inundacion_pot.geojson` (2.301 zonas oficiales de inundación del U-11, 0,9 MB), que el mapa dibuja como «Zonas que se inundan (POT)» (corredores de arroyo por las calles y ribera): en Barranquilla el arroyo corre por la calle y OSM casi no tiene esos tramos. Se validó contra `src/data/schema.ts` con `python scripts/build_data.py --validate`; el detalle de fuentes, mapeos y licencias está en [`public/data/real/FUENTES.md`](public/data/real/FUENTES.md).
 
-- **Amenazas oficiales del Distrito (POT, Decreto 0893 de 2024).** Inundación (U-11) y remoción en masa (U-10) se toman del servicio `riesgos/amenazas` (`miciudad`), que es la autoridad: una manzana fuera de zona oficial queda con amenaza 0 y **no** se rellena con el proxy raster (que sobre-clasificaba). Inundación por intersección de polígonos (los corredores de arroyo son estrechos); deslizamiento por centroide.
+- **Amenazas oficiales del Distrito (POT, Decreto 0893 de 2024).** Inundación (U-11) y remoción en masa (U-10) se toman del servicio `riesgos/amenazas` (`miciudad`), que es la autoridad: una manzana fuera de zona oficial queda con amenaza 0 y **no** se rellena con el proxy raster (que sobre-clasificaba). Inundación por intersección de polígonos con la manzana ampliada 10 m hacia la calle (los corredores de arroyo miden unos 7 m y corren por la vía); deslizamiento por centroide.
 - **Incendio** sigue saliendo del raster FIRMS + WorldCover, **atenuado**: solo cuenta con señal ≥ 0,25.
 - **Barrios** desde el POT (capa 91, U-17); **localidad** desde el DANE (`NMB_LC_CM`). Respaldo: OSM.
 - **Semilla** (`scripts/seed.mjs`) usa el centroide real de **25 de 30 barrios**, leído de `barrios.geojson`.
-- **Distribución de amenaza (manzanas):** ninguna 82,5 % · incendio 9,3 % · deslizamiento 6,3 % · inundación 1,9 %.
+- **Distribución de amenaza (manzanas):** ninguna 83,5 % · incendio 9,8 % · inundación 3,9 % · deslizamiento 2,8 %. La licuefacción del U-10 no cuenta como deslizamiento, porque es una amenaza sísmica de los suelos de ribera, no de ladera.
 - **No disponibles como dato abierto:** microzonificación sísmica de Barranquilla y estudio geotécnico por lote. Se documentan como límite; no se ingieren.
-- Verificado con `npm test` (15/15) y `npm run build`.
+- **Barrio por cercanía:** 177 manzanas (26.326 personas) no caen dentro de ningún polígono de barrio del POT y se asignan al más cercano (`fuente_barrio = POT-U17-cercano`). El panel de zona lo avisa cuando pasa en el 10 % o más de sus manzanas: Villas de San Pablo (71 de 98, 18.552 personas), Las Granjas (38 de 54), Juan Mina, El Pueblo, Siape, Los Ángeles I y El Golfo.
+- **Contraste con el Distrito:** 22 de las 31 manzanas críticas caen en «Áreas en riesgo» oficiales, 16 de ellas en riesgo alto o muy alto. Las 9 restantes son de incendio, que el mapa oficial no cubre.
+- Verificado con `npm test` (67/67) y `npm run build`.
 
 **Funciona con cualquier dataset.** [`src/data/adapter.ts`](src/data/adapter.ts) normaliza GeoJSON o CSV con nombres de columna distintos, por ejemplo `NOMBRE_BARRIO`, `NIVEL_AMENAZA = "Alta"` o `AMENAZA = "Remoción en masa"`. Desde la UI se puede cargar un archivo nuevo en «Ajustes avanzados» → «⬆ Cargar otros datos».
 
@@ -384,15 +388,15 @@ git push origin pulido/<tu-nombre>
 
 **Tests** (`src/model/model.test.ts`, `npm test`)
 - [x] Ampliar los tests del modelo: cada regla de `decidirMedida`, cada efecto de medida y los umbrales de nivel.
-- [ ] Tests del adapter con archivos reales: GeoJSON de Ronaldo, CSV con `;` y comas decimales, columnas faltantes o vacías. *(CSV, columnas faltantes y polígonos listos; falta el GeoJSON real.)*
-- [ ] Test de invariantes del plan con los datos reales: los conteos cuadran, el riesgo nunca sube, presupuesto 0 → nada cambia, más presupuesto → nunca menos críticos que bajan. *(Listos con datos sintéticos; la monotonía encontró y corrigió un fallo de presupuesto.)*
-- [ ] Prueba completa en el navegador antes de cada PR grande: cargar app → «Ejecutar plan» → seleccionar zona → clic en inmueble → mover sliders → exportar CSV → cargar archivo.
+- [x] Tests del adapter con archivos reales: GeoJSON de Ronaldo, CSV con `;` y comas decimales, columnas faltantes o vacías. *(El GeoJSON real se prueba en `src/data/datos.test.ts`: esquema exacto, tipos, rangos, fuentes y campos opcionales `arroyo` y `riesgo_pot`.)*
+- [x] Test de invariantes del plan con los datos reales: los conteos cuadran, el riesgo nunca sube, presupuesto 0 → nada cambia, más presupuesto → nunca menos críticos que bajan, y el gasto nunca supera el presupuesto. *(En `src/data/datos.test.ts`, con 0 %, 10 %, 25 %, 50 %, 75 % y 100 % del costo total.)*
+- [x] Prueba completa en el navegador antes de cada PR grande: cargar app → «Ejecutar plan» → seleccionar zona → clic en inmueble → mover sliders → exportar CSV → cargar archivo. *(9 dic.: todo verificado. El CSV, capturado en el navegador, da 178 zonas y 15 columnas con totales iguales al plan. «Cargar otros datos» acepta el GeoJSON semilla y un CSV con `;` y coma decimal; un JSON roto o vacío muestra error y conserva los datos anteriores.)*
 - [ ] Probar el deploy de Vercel en otro computador y en celular el 10 de diciembre en la mañana.
 
 **Diseño visual y UX** (`src/components/*`, `src/styles.css`)
 - [x] Sistema visual: paleta, tipografía, espaciados y jerarquía coherentes con la marca del hackathon (navy, verde, amarillo). *(Archivo como única familia, minúscula de oración, regla de nivel en la Pregunta 2.)*
 - [x] Tarjetas de las dos preguntas: que se lean en 3 segundos desde el fondo de la sala.
-- [ ] Ranking, panel de zona y controles (presupuesto, pesos, amenazas): claridad, estados hover y selección, microinteracciones.
+- [x] Ranking, panel de zona y controles (presupuesto, pesos, amenazas): claridad, estados hover y selección, microinteracciones. *(Más la fuente de cada amenaza en el panel y el contraste con el mapa oficial del Distrito.)*
 - [x] Flujo de la demo: que el recorrido «ver ranking → elegir zona → clic en inmueble → Ejecutar plan» sea obvio sin explicarlo.
 - [x] Responsive: proyector (1280×720), laptop y celular. Que el panel de zona no tape el mapa. *(Proyector y celular listos: en celular el mapa va antes del panel.)*
 - [x] Estados de carga, vacío y error con diseño propio.
@@ -471,10 +475,10 @@ git push origin pulido/<tu-nombre>
 ### Guion del pitch (5 min)
 1. **(45 s) Problema:** las tres amenazas, con un dato real verificado por cada una.
 2. **(2 min 30 s) Demo:**
-   - Pregunta 1: el ranking y la razón de la zona #1.
-   - Clic en un inmueble: «este 72 sale de…».
-   - **Ejecutar plan:** «con $20 mil M, 32 de 49 críticos bajan de nivel».
-   - **Clima:** clic en octubre → «en temporada de lluvias los críticos se multiplican por 4; el plan se reordena solo».
+   - Pregunta 1: el top 3 (Villas de San Pablo, El Bosque, Villanueva) y la razón de cada una.
+   - Clic en una manzana crítica de Me Quejo: «este 75,5 sale de amenaza 0,85 × vulnerabilidad…, y el mapa oficial del Distrito también la pone en riesgo alto».
+   - **Ejecutar plan:** «con $60,3 mil M (el 50 %), 11 de 31 manzanas críticas bajan de nivel y las personas en riesgo bajan 15 %».
+   - **Clima:** clic en «Lluvias» → «en temporada de lluvias las manzanas críticas pasan de 31 a 53 (de 4.254 a 8.259 personas); el plan se reordena solo».
    - Mover el presupuesto y el peso social para mostrar que la herramienta sirve para decidir.
 3. **(1 min) Cómo funciona:** fórmula, datos abiertos y que acepta cualquier dataset.
 4. **(45 s) Impacto y siguiente paso:** integración con la Oficina de Gestión del Riesgo, datos catastrales oficiales y alertas.

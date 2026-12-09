@@ -54,6 +54,7 @@ CACHE = ROOT / "scripts" / ".cache"
 OUT = ROOT / "public" / "data" / "real"
 UTM = "EPSG:32618"  # UTM 18N
 RES = 30.0  # metros, resolucion de la grilla de amenaza
+FRENTE_CALLE_M = 10.0  # margen de la manzana hacia la calle para cruzar corredores de arroyo (U-11)
 MAX_MB = 15.0
 UA = {"User-Agent": "barranquilla-previene-hackathon/0.1 (datos abiertos)"}
 
@@ -352,6 +353,10 @@ POT_UA = {
 POT_URBANO = ("https://geopendata.barranquilla.gov.co/arcgis/rest/services/"
               "SDP_Plan_Ordenamiento_Territorial/POT_Componente_Urbano/MapServer")
 POT_AMENAZAS = "https://miciudad.barranquilla.gov.co/gis/rest/services/riesgos/amenazas/MapServer"
+# Zonificacion por influencia de arroyos (Distrito): canalizado / no canalizado / sin influencia
+POT_INFLUENCIA = "https://miciudad.barranquilla.gov.co/gis/rest/services/riesgos/influencia/MapServer/1"
+# Areas en riesgo del Distrito (bajo a muy alto): contraste independiente del nivel del modelo
+POT_RIESGO = "https://miciudad.barranquilla.gov.co/gis/rest/services/riesgos/riesgos/MapServer/1"
 
 # Etiquetas oficiales de amenaza -> valor 0-1 (compatible con el modelo de riesgo).
 # La capa de remocion usa "Media/Baja" como fondo de susceptibilidad (no amenaza
@@ -364,7 +369,10 @@ NIVEL_INUNDACION = {
 NIVEL_REMOCION = {
     "bajo": 0.10, "baja": 0.10, "media": 0.10, "medio": 0.10, "moderada": 0.10,
     "alta": 0.60, "alto": 0.60, "muy alta": 0.85, "muy alto": 0.85,
-    "licuefaccion": 0.60, "licuacion": 0.60,
+    # Licuefaccion: suelo arenoso de ribera que pierde firmeza con un sismo. Es amenaza
+    # sismica, no deslizamiento de ladera: no entra como deslizamiento (antes marcaba
+    # ~300 manzanas planas de La Luz, Rebolo, La Chinita, Las Flores... como ladera).
+    "licuefaccion": 0.0, "licuacion": 0.0,
 }
 
 
@@ -445,6 +453,40 @@ def load_pot_hazards():
     return out
 
 
+# Nombres del POT vienen en MAYUSCULAS y sin tildes ("SIMON BOLIVAR"). Para mostrarlos
+# se pasan a mayuscula inicial, conectores en minuscula, numerales romanos intactos y
+# tildes restituidas con un diccionario de palabras (verificado contra los nombres OSM).
+TILDES = {
+    "LOPEZ": "López", "SIMON": "Simón", "BOLIVAR": "Bolívar", "ANDALUCIA": "Andalucía", "ATLANTICO": "Atlántico",
+    "BOYACA": "Boyacá", "CHIQUINQUIRA": "Chiquinquirá", "JARDIN": "Jardín", "CONCEPCION": "Concepción",
+    "UNION": "Unión", "JOSE": "José", "GALAN": "Galán", "EDEN": "Edén", "RUBI": "Rubí", "RIO": "Río",
+    "LIMON": "Limón", "AMERICA": "América", "AMERICAS": "Américas", "MARIAS": "Marías", "MARIA": "María",
+    "MONICA": "Mónica", "GUZMAN": "Guzmán", "PARAISO": "Paraíso", "ANGELES": "Ángeles", "CAMPIÑA": "Campiña",
+    "SANTODOMINGO": "Santodomingo", "TAYRONA": "Tayrona", "ALBORAYA": "Alboraya",
+}
+CONECTORES = {"DE", "DEL", "Y", "E"}
+ROMANOS = {"I", "II", "III", "IV", "V"}
+ARTICULOS = {"LA", "LAS", "LOS", "EL"}
+
+
+def nombre_legible(nombre: str) -> str:
+    palabras = str(nombre).strip().split()
+    if not palabras or any(c.islower() for c in str(nombre)):
+        return str(nombre).strip()  # ya viene con mayusculas y minusculas
+    out = []
+    for k, w in enumerate(palabras):
+        W = w.upper()
+        if W in ROMANOS or W.isdigit():
+            out.append(W)
+        elif k > 0 and W in CONECTORES:
+            out.append(W.lower())
+        elif k > 0 and W in ARTICULOS and palabras[k - 1].upper() in CONECTORES:
+            out.append(W.lower())  # "Paseo de la Castellana", "Ciudadela de la Salud"
+        else:
+            out.append(TILDES.get(W, W.capitalize()))
+    return " ".join(out)
+
+
 def load_pot_barrios():
     """Barrios oficiales del POT (U-17, capa 91)."""
     try:
@@ -453,7 +495,7 @@ def load_pot_barrios():
         g["geometry"] = g.geometry.apply(lambda x: make_valid(x) if x is not None else x)
         g = g[g.geometry.notna() & ~g.geometry.is_empty].copy()
         g = g.rename(columns={"nombre": "barrio"})
-        g["barrio"] = g["barrio"].astype(str).str.strip()
+        g["barrio"] = g["barrio"].astype(str).str.strip().map(nombre_legible)
         g["localidad"] = g["localidad"].astype(str).str.strip()
         g = g[~g.barrio.str.lower().isin(["", "nan", "none"])].copy()
         log(f"  POT barrios oficiales: {len(g)}")
@@ -680,7 +722,13 @@ def build():
         gu = g.to_crs(UTM)
         # Inundacion: corredores de arroyo muy estrechos -> interseccion de poligonos.
         # Deslizamiento: zonas amplias -> centroide (evita inflar por bordes de manzana).
-        left = mz_utm[["geometry"]] if tipo == "inundacion" else rp_hz
+        # Los corredores de arroyo del U-11 miden ~7 m (el arroyo corre por la calle) y la
+        # manzana DANE no incluye la calle: se amplia la manzana 10 m (media calzada) para
+        # contar las casas con frente al corredor (+~90 manzanas frente a 0 m).
+        if tipo == "inundacion":
+            left = gpd.GeoDataFrame(geometry=mz_utm.geometry.buffer(FRENTE_CALLE_M), crs=UTM)
+        else:
+            left = rp_hz
         j = gpd.sjoin(left, gu[["nivel", "geometry"]], how="left", predicate="intersects")
         lvl = j.groupby(j.index)["nivel"].max().reindex(mz.index)
         m = lvl.notna()
@@ -882,6 +930,8 @@ def write_outputs(mz, bar, pot_bar=None):
         },
         "features": feats,
     }
+    marcar_arroyo(feats)
+    marcar_riesgo_pot(feats)
     p = OUT / "inmuebles.geojson"
     p.write_text(json.dumps(fc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
@@ -929,12 +979,103 @@ def write_outputs(mz, bar, pot_bar=None):
     b[["barrio", "localidad", "manzanas", "personas", "hogares", "fuente", "geometry"]].to_file(
         OUT / "barrios.geojson", driver="GeoJSON", COORDINATE_PRECISION=6)
 
+    write_inundacion_pot()
+    write_arroyos_estado()
     validate()
+
+
+def marcar_arroyo(feats):
+    """Campo opcional `arroyo` ("canalizado" / "sin canalizar") en las manzanas que caen en la
+    zonificacion por influencia de arroyos del Distrito. Lo usa la medida: donde el arroyo ya esta
+    canalizado, mitigar es mantener el canal, no construirlo."""
+    try:
+        fc = arcgis_fetch(POT_INFLUENCIA, ["estado"], "pot_influencia_arroyos")
+    except Exception as ex:  # noqa: BLE001
+        log(f"  arroyo por manzana: servicio no disponible ({ex})")
+        return
+    g = gpd.GeoDataFrame.from_features(fc["features"], crs="EPSG:4326")
+    g["estado"] = g["estado"].astype(str).str.strip().str.lower()
+    g = g[g.estado.isin(["canalizado", "no canalizado"])]
+    g["geometry"] = g.geometry.apply(make_valid)
+    pts = gpd.GeoDataFrame(geometry=gpd.points_from_xy([f["geometry"]["coordinates"][0] for f in feats],
+                                                       [f["geometry"]["coordinates"][1] for f in feats]), crs="EPSG:4326")
+    j = gpd.sjoin(pts, g[["estado", "geometry"]], how="left", predicate="within")
+    j = j[~j.index.duplicated()]
+    n = 0
+    for k, est in j.estado.items():
+        if isinstance(est, str):
+            feats[k]["properties"]["arroyo"] = "canalizado" if est == "canalizado" else "sin canalizar"
+            n += 1
+    log(f"  arroyo por manzana: {n} manzanas en zona de influencia de arroyos")
+
+
+def marcar_riesgo_pot(feats):
+    """Campo opcional `riesgo_pot`: nivel de las "Areas en riesgo" oficiales donde cae el
+    centroide de la manzana ("bajo".."muy alto", o "ninguna" si no cae en ninguna). No entra en
+    la formula: la app lo muestra junto al nivel del modelo para contrastarlo."""
+    try:
+        fc = arcgis_fetch(POT_RIESGO, ["nivelderiesgo", "clasesuelo"], "pot_areas_riesgo")
+    except Exception as ex:  # noqa: BLE001
+        log(f"  riesgo_pot por manzana: servicio no disponible ({ex})")
+        return
+    orden = {"bajo": 1, "medio": 2, "alto": 3, "muy alto": 4}
+    g = gpd.GeoDataFrame.from_features(fc["features"], crs="EPSG:4326")
+    g["nivel"] = g["nivelderiesgo"].astype(str).str.strip().str.lower()
+    g = g[g.nivel.isin(orden)].copy()
+    g["r"] = g.nivel.map(orden)
+    g["geometry"] = g.geometry.apply(make_valid)
+    pts = gpd.GeoDataFrame(geometry=gpd.points_from_xy([f["geometry"]["coordinates"][0] for f in feats],
+                                                       [f["geometry"]["coordinates"][1] for f in feats]), crs="EPSG:4326")
+    j = gpd.sjoin(pts, g[["r", "nivel", "geometry"]], how="left", predicate="within").sort_values("r", ascending=False)
+    j = j[~j.index.duplicated()]
+    for k, niv in j.nivel.items():
+        feats[k]["properties"]["riesgo_pot"] = niv if isinstance(niv, str) else "ninguna"
+    log(f"  riesgo_pot por manzana: {j.nivel.notna().sum()} manzanas en areas en riesgo oficiales")
+
+
+def write_arroyos_estado():
+    """Capa de contexto: zonas bajo influencia de arroyos canalizados y NO canalizados
+    (servicio riesgos/influencia del Distrito). Dice si la canalizacion ya se hizo."""
+    try:
+        fc = arcgis_fetch(POT_INFLUENCIA, ["estado"], "pot_influencia_arroyos")
+    except Exception as ex:  # noqa: BLE001
+        log(f"  arroyos_estado.geojson: servicio no disponible ({ex})")
+        return
+    g = gpd.GeoDataFrame.from_features(fc["features"], crs="EPSG:4326")
+    g["estado"] = g["estado"].astype(str).str.strip().str.lower()
+    g = g[g.estado.isin(["canalizado", "no canalizado"])].copy()
+    u = g.to_crs(UTM)
+    u["geometry"] = u.geometry.apply(lambda x: make_valid(x)).simplify(3.0, preserve_topology=True)
+    g = u.to_crs("EPSG:4326")
+    g["fuente"] = "Distrito-influencia-arroyos"
+    g[["estado", "fuente", "geometry"]].to_file(OUT / "arroyos_estado.geojson", driver="GeoJSON", COORDINATE_PRECISION=5)
+    log(f"  arroyos_estado.geojson: {len(g)} zonas, {(OUT / 'arroyos_estado.geojson').stat().st_size / 1e6:.2f} MB")
+
+
+def write_inundacion_pot():
+    """Capa de contexto para el mapa: zonas oficiales de inundacion (POT U-11) tal como las
+    publica el Distrito, simplificadas a 2 m (~0.8 MB). Muestra por que calles corre el agua."""
+    cache = CACHE / "pot_inundacion.geojson"
+    if not cache.exists():
+        log("  inundacion_pot.geojson: sin cache del U-11, no se escribe")
+        return
+    g = gpd.read_file(cache)
+    g = g[g.geometry.notna() & ~g.geometry.is_empty].copy()
+    u = g.to_crs(UTM)
+    u["geometry"] = u.geometry.simplify(2.0, preserve_topology=True)
+    g = u.to_crs("EPSG:4326")
+    g["nivel"] = g["niveldeamenaza"].astype(str).str.strip().str.lower()
+    g["profundidad"] = g["profundidad"].astype(str).str.strip()
+    g["fuente"] = "POT-U11-miciudad"
+    g[["nivel", "profundidad", "fuente", "geometry"]].to_file(
+        OUT / "inundacion_pot.geojson", driver="GeoJSON", COORDINATE_PRECISION=5)
+    log(f"  inundacion_pot.geojson: {len(g)} poligonos, {(OUT / 'inundacion_pot.geojson').stat().st_size / 1e6:.2f} MB")
 
 
 # --------------------------------------------------------------------------- #
 # 6. Validacion del esquema
 # --------------------------------------------------------------------------- #
+OPCIONALES = ["arroyo", "riesgo_pot"]  # contexto: estado del arroyo (zonificacion del Distrito)
 SCHEMA = ["id", "barrio", "localidad", "amenaza_tipo", "amenaza_nivel", "material", "pisos", "informal",
           "estrato", "hogares", "personas", "ipm", "dependientes"]
 
@@ -950,8 +1091,9 @@ def validate():
         pr = f["properties"]
         keys = set(pr)
         assert set(SCHEMA) <= keys, f"faltan claves {set(SCHEMA) - keys}"
-        extra = keys - set(SCHEMA)
+        extra = keys - set(SCHEMA) - set(OPCIONALES)
         assert all(k.startswith("fuente_") for k in extra), f"claves extra {extra}"
+        assert pr.get("arroyo", "canalizado") in ("canalizado", "sin canalizar")
         assert pr["amenaza_tipo"] in ("inundacion", "deslizamiento", "incendio", "ninguna")
         for k in ("amenaza_nivel", "material", "ipm", "dependientes"):
             assert isinstance(pr[k], (int, float)) and 0 <= pr[k] <= 1, (k, pr[k])

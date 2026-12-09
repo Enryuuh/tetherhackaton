@@ -2,10 +2,11 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import type { FeatureCollection } from 'geojson'
 import { AMENAZAS, AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_LABEL, type Amenaza, type Inmueble, type Medida } from './data/schema'
 import { cargarArchivo, cargarDatos } from './data/adapter'
-import { evaluar, type ResultadoPlan, type Zona } from './model/prioritize'
+import { evaluar, soloMonitoreo, type ResultadoPlan, type Zona } from './model/prioritize'
 import { PESOS_DEFAULT } from './model/risk'
 import { COSTO_UNITARIO, REDUCCION_AMENAZA_MITIGAR, REDUCCION_REUBICAR, REDUCCION_VS_COMUNICAR } from './model/measures'
 import MapView, { type VistaMapa } from './components/Map'
+import { plural } from './components/plural'
 import KeyAnswers from './components/KeyAnswers'
 import ZonePanel from './components/ZonePanel'
 import ClimaPanel, { peorAguacero, resolverClima, type ModoClima } from './components/ClimaPanel'
@@ -34,7 +35,7 @@ function exportarCSV(r: ResultadoPlan) {
 }
 
 /** Zonas que consumen presupuesto (vigilar sin críticos no cuesta nada al plan). */
-const cuesta = (z: Zona) => !(z.medida === 'vigilar' && z.puntuales === 0)
+const cuesta = (z: Zona) => !soloMonitoreo(z)
 
 export default function App() {
   const [data, setData] = useState<Inmueble[]>([])
@@ -52,8 +53,8 @@ export default function App() {
   const [buscar, setBuscar] = useState('')
   const [localidad, setLocalidad] = useState('')
   const [verAlertas, setVerAlertas] = useState(false)
-  // En el celular la leyenda arranca plegada para dejar ver el mapa
-  const [movil] = useState(() => window.matchMedia('(max-width: 900px)').matches)
+  // En el celular y en el proyector (720 px de alto) la leyenda arranca plegada para dejar ver la ciudad entera
+  const [movil] = useState(() => window.matchMedia('(max-width: 900px), (max-height: 760px)').matches)
   // Cómo se ve el mapa: color de los puntos y vista 3D por barrio
   const [vista, setVista] = useState<VistaMapa>('riesgo')
   const [tresD, setTresD] = useState(false)
@@ -88,6 +89,17 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [data, pesos, amenazas, clima],
   )
+  // Al cargar un dataset: si el 25 % no financia ni la primera zona, arrancar en el primer atajo que sí
+  const primeraZona = useMemo(() => {
+    const zs = evaluar(data, { ...base, presupuesto: Infinity }).zonas
+    return zs.length ? Math.min(...zs.filter((z) => z.orden === 1).map((z) => z.costo)) : 0
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data])
+  useEffect(() => {
+    if (!costoTotal || !primeraZona) return
+    setPct((p) => (p === 25 && (costoTotal * 25) / 100 < primeraZona ? ([50, 100].find((x) => (costoTotal * x) / 100 >= primeraZona) ?? 100) : p))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data])
   const presupuesto = (costoTotal * pct) / 100
   const r = useMemo(
     () => evaluar(data, { ...base, presupuesto }),
@@ -229,7 +241,7 @@ export default function App() {
               ))}
             </div>
             <div className="alcanza small">
-              Alcanza para <b>{r.totales.zonasEnPlan}</b> zona(s) con <b>{criticosAtendidos}</b> {fem ? 'manzana(s) crítica(s)' : 'inmueble(s) crítico(s)'}.
+              Alcanza para <b>{plural(r.totales.zonasEnPlan, 'zona')}</b> con <b>{fem ? plural(criticosAtendidos, 'manzana crítica', 'manzanas críticas') : plural(criticosAtendidos, 'inmueble crítico', 'inmuebles críticos')}</b>.
               {siguiente && (
                 <span className="muted">
                   {' '}
@@ -310,8 +322,16 @@ export default function App() {
               escala use todo el rango aunque los datos vengan agregados por manzana. Con temporada, la amenaza se multiplica por 0,6 a 1,4 según el percentil
               histórico de lluvia, calor y días secos (NASA POWER, 2001–2026). Niveles: bajo &lt;25, medio 25–50, alto 50–75, crítico ≥75.
             </p>
+            {fuente === 'real' && (
+              <p>
+                <b>Datos</b>: inundación y deslizamiento salen de los mapas oficiales del POT (U-11 y U-10, Decreto 0893 de 2024). El incendio es un indicador
+                hecho con focos satelitales (NASA FIRMS) y vegetación (ESA WorldCover), porque no hay mapa oficial. Personas y hogares vienen del censo DANE 2018 por
+                manzana; el estado de la vivienda y la informalidad son estimados a partir del censo (servicios, pobreza) y OpenStreetMap. Las «Áreas en riesgo» y los arroyos canalizados del Distrito solo se usan como contraste y contexto: no entran en la fórmula.
+                Detalle y licencias en <code>public/data/real/FUENTES.md</code>.
+              </p>
+            )}
             <p>
-              <b>Prioridad</b>: Σ riesgo × personas (personas-equivalentes en riesgo). Se financian zonas en ese orden estricto hasta que la siguiente no alcance
+              <b>Prioridad</b>: primero va la zona con más gente en más peligro (suma de riesgo × personas de sus manzanas). Se financian zonas en ese orden estricto hasta que la siguiente no alcance
               (más presupuesto nunca da peor resultado). Los críticos de zonas en vigilar o comunicar reciben mitigación puntual.
             </p>
             <p>
@@ -321,7 +341,9 @@ export default function App() {
             </p>
             <p>
               <b>Costos referenciales por hogar</b>: reubicar {fmtCOP(COSTO_UNITARIO.reubicar)}, mitigar {fmtCOP(COSTO_UNITARIO.mitigar)}, comunicar{' '}
-              {fmtCOP(COSTO_UNITARIO.comunicar)}.
+              ${Math.round(COSTO_UNITARIO.comunicar * 1e6).toLocaleString('es-CO')}. Son supuestos del equipo para ordenar las zonas, no presupuesto oficial: ninguno está verificado todavía
+              (<code>docs/investigacion/costos.md</code>). Como referencia, el tope de la vivienda de interés social en Barranquilla es 150 salarios mínimos
+              (Decreto 1467 de 2019), unos {fmtCOP(150 * 1.750905)} con el mínimo de 2026 ($1.750.905, Decreto 1469 de 2025).
             </p>
           </details>
         </aside>
@@ -409,8 +431,8 @@ export default function App() {
               <span className="small muted">Demostración: se guarda solo en este navegador. No cambia el puntaje; marca la zona para inspección.</span>
             </div>
           )}
-          {/* Con el panel de zona o de alertas abierto, o en 3D, la leyenda se pliega para no tapar el mapa */}
-          <details className={`leyenda card ${zona ? 'con-panel' : ''}`} open={!zona && !verAlertas && !movil && !tresD}>
+          {/* Con el panel de zona, de alertas o el reporte abierto, o en 3D, la leyenda se pliega para no tapar el mapa */}
+          <details className={`leyenda card ${zona ? 'con-panel' : ''}`} open={!zona && !verAlertas && !pendiente && !movil && !tresD}>
             <summary>
               <b>{despues ? 'Después del plan' : 'Situación actual'}</b>
               <span className="muted">Leyenda</span>
@@ -443,6 +465,14 @@ export default function App() {
                     {AMENAZA_LABEL[a]}
                   </span>
                 ))}
+                <span className="ley-i" title="Zonas de amenaza por inundación del POT de Barranquilla (Decreto 0893 de 2024, capa U-11). Tono más oscuro: amenaza alta, más de 3 m de lámina de agua.">
+                  <i className="ley-inund-pot" />
+                  Zonas que se inundan (POT)
+                </span>
+                <span className="ley-i" title="Zonificación por influencia de arroyos del Distrito de Barranquilla (servicio riesgos/influencia): zona de arroyos que aún no están canalizados.">
+                  <i className="ley-sin-canalizar" />
+                  Arroyo sin canalizar
+                </span>
                 <span className="ley-i">
                   <i className="ley-arroyo" />
                   Arroyos y caños (OSM)
@@ -467,7 +497,7 @@ export default function App() {
               )}
               <span className="muted ley-nota">
                 {tresD
-                  ? 'Altura: personas-equivalentes en riesgo del barrio (Σ riesgo × personas) · color: riesgo promedio'
+                  ? 'Altura: cuánta gente hay en riesgo en el barrio (más personas y más riesgo, columna más alta) · color: riesgo promedio · al ejecutar el plan, las columnas bajan'
                   : `${barrios ? 'Relleno: riesgo promedio del barrio · ' : ''}punto: ${fuente === 'real' ? 'manzana' : 'inmueble'} (tamaño = personas)${vista === 'riesgo' ? ' · resplandor rojo: crítico' : ` · color del punto: ${vista}`}`}
               </span>
             </div>

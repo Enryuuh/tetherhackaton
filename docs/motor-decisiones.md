@@ -497,8 +497,8 @@ Ninguno afecta la decisión (que usa `personasRiesgo` y `niveles.critico`), pero
 | 2 | `A < 0,30` | **vigilar** | "La amenaza de {tipo} es baja: basta con monitoreo periódico y revisarla en la próxima temporada de lluvias." |
 | 3 | `deslizamiento` ∧ `A ≥ 0,70` ∧ (`informal ≥ 0,35` ∨ `fraccionCritica ≥ 0,30`) | **reubicar** | "Ladera muy inestable y {X}% de las viviendas son informales: una obra no garantiza la seguridad…" |
 | 4 | `inundación` ∧ `A ≥ 0,85` ∧ `informal ≥ 0,50` | **reubicar** | "Viviendas informales ({X}%) en la orilla del arroyo o del río: se reubican los hogares en riesgo crítico…" |
-| 5 | `A ≥ 0,55` | **mitigar** | "Amenaza {palabra} de {tipo} sobre {quién}: hay que bajar el peligro en la fuente con {acción}." |
-| 6 | `Vs ≥ Vf` ∨ `Vs ≥ 0,45` | **comunicar** | "Amenaza media de {tipo} sobre hogares vulnerables: una obra no se justifica, pero sí alerta temprana, simulacros…" |
+| 5 | `A ≥ 0,55` | **mitigar** | "Amenaza {palabra} de {tipo} y {quién}. La obra ataca la causa: {acción}." |
+| 6 | `Vs ≥ Vf` ∨ `Vs ≥ 0,45` | **comunicar** | "Amenaza media de {tipo} y hogares vulnerables. Una obra no se justifica; sí alerta temprana, simulacros…" |
 | 7 | (resto) | **vigilar** | "Amenaza media y viviendas y hogares poco vulnerables: seguimiento y revisión." |
 
 ### 12.2 Observaciones sobre el diseño del árbol
@@ -555,7 +555,7 @@ medidaInmueble(e, z):
 
 **Excepción 2 — mitigación puntual.** Un crítico nunca queda solo vigilado. Si la zona es `vigilar` o `comunicar` pero hay críticos dentro, esos críticos reciben mitigación. Se cuentan en `z.puntuales` y se añaden a la razón:
 
-> "Además, los N casos críticos reciben mitigación puntual: ningún crítico queda solo vigilado."
+> "Además, los N casos críticos reciben mitigación puntual, para que ninguno quede solo vigilado."
 
 **Esta excepción es la que impide que el motor produzca el resultado absurdo de "zona en vigilancia con 5 manzanas críticas".**
 

@@ -30,7 +30,7 @@ export default function QuienPaga({ f }: { f: Financiamiento }) {
       </div>
       <div className="small">
         Pérdidas evitadas estimadas: <b className="ok">≈ {fmtCOP(f.perdidasEvitadas)}</b>{' '}
-        <span className="muted">({BENEFICIO_POR_PESO} por cada $1)</span>
+        <span className="muted">({BENEFICIO_POR_PESO} por cada $1 invertido, referencia internacional, no un estudio local)</span>
       </div>
       <details className="mas">
         <summary>Ver fuentes y supuestos</summary>

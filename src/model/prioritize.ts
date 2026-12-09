@@ -39,6 +39,10 @@ export interface Zona extends Decision {
   puntuales: number
   /** Reducción de personas-riesgo por cada 1.000 millones invertidos */
   eficiencia: number
+  /** Manzanas que no caen dentro del polígono oficial de ningún barrio y se asignaron al más cercano (trazabilidad) */
+  fueraDeBarrio: number
+  /** Personas de esas manzanas */
+  personasFueraDeBarrio: number
 }
 
 export interface ResultadoPlan {
@@ -80,6 +84,19 @@ export interface OpcionesPlan {
   vulnerabilidad?: 'absoluta' | 'relativa'
 }
 
+/** Vigilar sin casos críticos puntuales es monitoreo comunitario: no consume presupuesto ni entra al plan. */
+/** Localidad donde vive la mayoría de la gente de la zona (un barrio puede cruzar el límite entre dos localidades). */
+const localidadPrincipal = (items: { inmueble: Inmueble }[]) => {
+  const personas = new Map<string, number>()
+  for (const e of items) personas.set(e.inmueble.localidad, (personas.get(e.inmueble.localidad) ?? 0) + e.inmueble.personas + 1e-6)
+  return [...personas].sort((a, b) => b[1] - a[1])[0][0]
+}
+
+/** El barrio se asignó por cercanía (la manzana no cae dentro de ningún polígono de barrio). */
+const porCercania = (f?: string) => !!f && (f.endsWith('-cercano') || f === 'OSM-place-nodo')
+
+export const soloMonitoreo = (z: Pick<Zona, 'medida' | 'puntuales'>) => z.medida === 'vigilar' && z.puntuales === 0
+
 export function evaluar(data: Inmueble[], opts: OpcionesPlan): ResultadoPlan {
   const filtrados = opts.amenazas
     ? data.filter((i) => i.amenaza_tipo === 'ninguna' || opts.amenazas!.has(i.amenaza_tipo))
@@ -113,7 +130,10 @@ export function evaluar(data: Inmueble[], opts: OpcionesPlan): ResultadoPlan {
     const Vf = mean(exp.map((e) => e.riesgo.Vf))
     const Vs = mean(exp.map((e) => e.riesgo.Vs))
     const informal = mean(exp.map((e) => (e.inmueble.informal ? 1 : 0)))
+    const inund = exp.filter((e) => e.inmueble.amenaza_tipo === 'inundacion')
     const decision = decidirMedida({
+      canalizado: inund.length ? inund.filter((e) => e.inmueble.arroyo === 'canalizado').length / inund.length : 0,
+      sinCanalizar: inund.length ? inund.filter((e) => e.inmueble.arroyo === 'sin canalizar').length / inund.length : 0,
       amenazaDominante,
       A,
       Vf,
@@ -125,11 +145,13 @@ export function evaluar(data: Inmueble[], opts: OpcionesPlan): ResultadoPlan {
     zonas.push({
       ...decision,
       barrio,
-      localidad: items[0].inmueble.localidad,
+      localidad: localidadPrincipal(items),
       n: items.length,
       expuestos: exp.length,
       personas: items.reduce((a, e) => a + e.inmueble.personas, 0),
       personasExpuestas: exp.reduce((a, e) => a + e.inmueble.personas, 0),
+      fueraDeBarrio: items.filter((e) => porCercania(e.inmueble.fuentes?.barrio)).length,
+      personasFueraDeBarrio: items.filter((e) => porCercania(e.inmueble.fuentes?.barrio)).reduce((a, e) => a + e.inmueble.personas, 0),
       amenazaDominante,
       A,
       Vf,
@@ -178,7 +200,7 @@ export function evaluar(data: Inmueble[], opts: OpcionesPlan): ResultadoPlan {
     if (z.medida === 'reubicar' && z.reubicados === 0)
       z.razon += ' Hoy ningún caso cumple el criterio de reubicación (crítico e informal o en amenaza muy alta), así que se protege toda la zona con obras.'
     if (z.puntuales > 0)
-      z.razon += ` Además, ${z.puntuales === 1 ? 'el caso crítico recibe' : `los ${z.puntuales} casos críticos reciben`} mitigación puntual: ningún crítico queda solo vigilado.`
+      z.razon += ` Además, ${z.puntuales === 1 ? 'el caso crítico recibe' : `los ${z.puntuales} casos críticos reciben`} mitigación puntual, para que ninguno quede solo vigilado.`
   }
 
   // 5. Se financian zonas en orden ESTRICTO de prioridad hasta que la siguiente no alcance.
@@ -186,7 +208,7 @@ export function evaluar(data: Inmueble[], opts: OpcionesPlan): ResultadoPlan {
   //    y el orden de intervención se respeta. (Vigilar no consume presupuesto del plan.)
   let gastado = 0
   for (const z of zonas) {
-    if (z.medida === 'vigilar' && z.puntuales === 0) continue
+    if (soloMonitoreo(z)) continue
     if (gastado + z.costo > opts.presupuesto) break
     z.enPlan = true
     gastado += z.costo

@@ -19,6 +19,592 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 12:55 · Alertas: cifras del README al día y multiplicador en palabras
+- **Hallazgo:** el README decía que con el peor aguacero (30 abr. 2026, 316 mm en 3 días) había alerta roja por inundación en **92 barrios, 212.160 personas**. La app hoy muestra **15 barrios y 5.356 personas** por inundación, y **22 barrios y 25.979 personas** por deslizamiento: el suelo queda saturado tras 375 mm en 30 días. La cifra vieja venía de los datos anteriores al POT.
+- **Qué:**
+  - README (pregunta «¿A quién avisar?») con las cifras actuales.
+  - En el panel de alertas, «×1.39» pasa a decir «amenaza +39 %», sin partir la línea y con explicación al pasar el cursor.
+  - El aviso sin alerta dice «ninguna amenaza sube más de X % sobre lo normal».
+  - En el panel de clima, los multiplicadores usan coma decimal (×1,39).
+- **Para Steven:** si el pitch o `jurado.md` citan 92 barrios o 212.160 personas en el peor aguacero, cambiar por «alerta roja por inundación en 15 barrios (5.356 personas) y por deslizamiento en 22 (25.979 personas)».
+- **Probado:** en el navegador, con «Simular el peor aguacero registrado». Build OK, 76/76.
+- **Archivos:** `src/components/AlertasPanel.tsx`, `src/components/ClimaPanel.tsx`, `src/styles.css`, `README.md` (sección 1, ¿A quién avisar?), esta bitácora.
+- **PR:** pendiente.
+
+## 2026-12-09 12:40 · Texto: las razones de cada medida, más directas
+- **Problema:** las razones del top 3 encadenaban dos puntos y repetían «con» («…hay que bajar el peligro en la fuente con limpieza de lotes con vegetación…»), y sonaban a plantilla.
+- **Qué (sin cambiar ninguna regla):**
+  - **Mitigar:** «Amenaza alta de incendio de vegetación y viviendas frágiles (material precario, pocos pisos). La obra ataca la causa: limpieza de lotes con vegetación y franjas cortafuego.»
+  - **Mitigar con arroyo canalizado:** «…El arroyo ya está canalizado (zonificación del Distrito): toca mantener y limpiar el canal, destapar sumideros y elevar viviendas.»
+  - **Comunicar:** «Amenaza media de … y hogares vulnerables. Una obra no se justifica; sí alerta temprana, simulacros y un plan comunitario.»
+  - **Casos puntuales:** «…reciben mitigación puntual, para que ninguno quede solo vigilado.»
+- **También:** se actualizaron las plantillas citadas en `docs/motor-decisiones.md`.
+- **Probado:** top 3 en el navegador. Build OK, 76/76 (las pruebas de canalización siguen pasando).
+- **Archivos:** `src/model/measures.ts`, `src/model/prioritize.ts`, `docs/motor-decisiones.md`, esta bitácora.
+- **PR:** pendiente.
+
+## 2026-12-09 12:25 · Tests: coherencia de los datos reales
+- **Revisión:** las 7.812 manzanas no tienen valores imposibles. No hay IDs ni coordenadas repetidos, ni hogares sin personas, y el promedio va de 1 a 8 personas por hogar (rango real: 5–3.551 personas y 3–860 hogares por manzana; pisos de 1 a 25).
+- **Qué:** 3 pruebas nuevas en `src/data/datos.test.ts` para que una regeneración del pipeline no rompa esto sin aviso:
+  - en cada manzana, personas ≥ hogares y como mucho 8 personas por hogar;
+  - los totales de manzanas y personas de cada barrio en `barrios.geojson` cuadran con las manzanas;
+  - la población total es la del README: 1.114.754 personas en 7.812 manzanas.
+- **Resultado:** 76/76.
+- **Para Ronaldo:** si regeneras los datos y cambia la población total, actualiza el README y esta prueba.
+- **Archivos:** `src/data/datos.test.ts`, esta bitácora.
+- **PR:** pendiente.
+
+## 2026-12-09 12:10 · Modelo: la localidad de cada zona es la de la mayoría de su gente
+- **Hallazgo:**
+  - 273 manzanas tienen una localidad distinta a la de su barrio, porque 22 barrios cruzan el límite entre dos localidades.
+  - El modelo tomaba la localidad de la **primera manzana del archivo** (`items[0]`), así que era arbitraria. Ejemplos: el barrio **Riomar** salía en «Norte - Centro Histórico», y Alto Prado, El Recreo, Cevillar y Chiquinquirá en una localidad distinta a la de `barrios.geojson`.
+  - Los totales de manzanas y personas por barrio sí cuadran con `barrios.geojson` (0 diferencias).
+- **Qué:** `localidadPrincipal()` en `prioritize.ts` elige la localidad donde vive la mayoría de las personas de la zona. Cambian 9 zonas (Juan Mina, La Alboraya, Zona Franca, Riomar, Alto Prado, El Recreo, Chiquinquirá, San José y Cevillar), y todas quedan como en `barrios.geojson`. No cambia ningún puntaje, costo ni orden: solo la etiqueta y el filtro «Todas las localidades».
+- **Prueba nueva:** en un barrio limítrofe gana la localidad con más gente, no la del primer inmueble (73/73).
+- **Archivos:** `src/model/prioritize.ts`, `src/model/model.test.ts`, esta bitácora.
+- **PR:** pendiente.
+
+## 2026-12-09 11:55 · Rendimiento: el GeoJSON pesa 5,8 MB sin comprimir y 225 KB con gzip
+- **Medición (build de producción, `vite preview`):** HTML listo en 130 ms. Lo que más pesa:
+
+| Archivo | Sin comprimir | Con gzip -9 |
+|---|---|---|
+| `data/real/inmuebles.geojson` | 5.770 KB | 225 KB |
+| `data/real/inundacion_pot.geojson` | 869 KB | 61 KB |
+| `data/real/arroyos_estado.geojson` | 806 KB | 145 KB |
+| `data/real/barrios.geojson` | 157 KB | 30 KB |
+| JS (`index-*.js`) | 1.368 KB | 385 KB (transferido) |
+
+- **Riesgo para la demo:** si el servidor no comprime los `.geojson`, en la red del evento se bajan 5,8 MB antes de ver el mapa, 25 veces más que comprimido. `vite preview` no los comprime y el repo no tiene `vercel.json`.
+- **Para Maxy (deploy):** en el deploy de Vercel, revisar que `/data/real/inmuebles.geojson` llegue comprimido: en las DevTools del navegador, pestaña Red, columna «Content-Encoding» = `br` o `gzip`. Si llega sin comprimir, servirlo como `.json` (Vercel siempre comprime `application/json`) o fijar en `vercel.json` el encabezado `Content-Type: application/json` para `/data/(.*).geojson`. Por verificar el día del deploy.
+- **Archivos:** solo esta bitácora.
+- **PR:** pendiente.
+
+## 2026-12-09 11:40 · Contraste: todo el texto pasa WCAG AA
+- **Cómo:** script en el navegador que calcula la relación de contraste de cada texto visible contra su fondo real (incluye el panel de zona abierto y los desplegables abiertos), con umbral AA: 4,5:1 para texto normal y 3:1 para grande.
+- **Fallaban 2:**
+  - el «¿?» de la pregunta 2 (`#2b4766`, 1,97:1) pasa a `#4a6b8f`, 3,3:1;
+  - el número de críticas de la fila seleccionada del ranking (`.crit`, `#ef4444` sobre la fila resaltada, 4,18:1, 13 px) pasa a `#f87171`, más de 5:1.
+- **Resultado:** 0 textos por debajo de AA. Build OK, 72/72.
+- **Archivos:** `src/styles.css`, esta bitácora.
+- **PR:** pendiente.
+
+## 2026-12-09 11:25 · Prueba de «Cargar otros datos»: funciona y conserva los datos si el archivo falla
+- **Cómo:** en el navegador se entregaron archivos al `input[type=file]` sin usar el selector.
+- **Resultado:**
+  - GeoJSON semilla (`prueba.geojson`): el encabezado dice «Archivo prueba.geojson: 2.780 inmuebles» y el plan se recalcula (89 críticos; top 3: Nueva Colombia, Rebolo y La Chinita).
+  - CSV con `;` y coma decimal (2 filas): carga bien, «Archivo mini.csv: 2 inmuebles».
+  - JSON roto y GeoJSON vacío: aviso «No se pudo leer el archivo…» y se conservan los datos anteriores.
+- **Detalle menor (para Maxy, lógica de carga en `src/App.tsx`):** con un JSON roto el aviso muestra el texto técnico del navegador en inglés («Expected property name or '}' in JSON at position 1…»). Debería decir «No se pudo leer el archivo: no es un GeoJSON, JSON o CSV válido».
+- **README:** la tarea «Prueba completa en el navegador» queda marcada.
+- **Archivos:** `README.md` (sección 5), esta bitácora.
+- **PR:** pendiente.
+
+## 2026-12-09 11:10 · Prueba del CSV del plan: cuadra con la app, salvo las zonas de monitoreo
+- **Cómo:** en el navegador se capturó el archivo que genera «⬇ CSV» (`plan-barranquilla-previene.csv`, `text/csv;charset=utf-8`), sin descargarlo.
+- **Resultado:** 178 zonas, 15 columnas. Con el 50 %: 6 zonas con `en_plan = si`, costo $54.269 M (la app dice $54,3 mil M) y críticas de 31 a 20 (bajan 11). Todo cuadra con la pregunta 2.
+- **Inconsistencia encontrada:** 126 de las 127 zonas «vigilar» traen `costo_millones` mayor que 0 (3.730 M en total) y `en_plan = no`, pero la app las marca como «Monitoreo sin costo» y las deja fuera del costo total ($120,6 mil M). Quien sume la columna en Excel obtiene $124,3 mil M y cree que esas zonas quedaron fuera del plan por falta de dinero.
+- **Para Maxy (lógica del CSV en `src/App.tsx`, función que arma `cab`):** en las zonas donde `soloMonitoreo(z)` es verdadero, escribir `en_plan = monitoreo` y `costo_millones = 0`, para que el CSV cuadre con la app. Así la suma de la columna da $120,6 mil M.
+- **README:** la tarea de prueba completa queda con el CSV verificado; solo falta «Cargar otros datos», a mano.
+- **Archivos:** `README.md` (sección 5), esta bitácora.
+- **PR:** pendiente.
+
+## 2026-12-09 10:55 · Accesibilidad: el top 3 de la pregunta 1 se usa con teclado
+- **Problema:** las tres zonas de «¿Qué zonas atiendo primero?» solo respondían al clic: no se podía llegar a ellas con Tab ni abrirlas con Enter. La lista «Orden de intervención» ya era accesible.
+- **Qué:** cada zona del top 3 recibe `tabIndex=0`, se abre con Enter o Espacio y muestra el contorno amarillo de foco (`.top li:focus-visible`), igual que el ranking.
+- **Probado:** con foco en El Bosque, Enter abre su panel («Prioridad 2…»). Build OK, 72/72.
+- **Archivos:** `src/components/KeyAnswers.tsx`, `src/styles.css`, esta bitácora.
+- **PR:** pendiente.
+
+## 2026-12-09 10:40 · Pregunta 2: la barra «Después del plan» no aparenta un resultado antes de ejecutar
+- **Problema:** antes de pulsar «Ejecutar plan», la barra «Después del plan» mostraba los mismos colores que «Antes», lo que se leía como «el plan no cambia nada».
+- **Qué:** hasta que se ejecuta el plan, la barra sale en gris tenue (`.barra-sin-ejecutar`) y la etiqueta dice «Después del plan · sin ejecutar». Al ejecutarlo vuelve a sus colores.
+- **Probado:** en el navegador, antes y después de «Ejecutar plan». Build OK, 72/72.
+- **Archivos:** `src/components/KeyAnswers.tsx`, `src/styles.css`, esta bitácora.
+- **PR:** pendiente.
+
+## 2026-12-09 10:25 · README: el mapa muestra 179 barrios oficiales, no 212
+- **Qué:** el README (funcionalidad «01 · Mapa interactivo») decía «212 barrios», la cifra de la capa OSM anterior. Desde que el pipeline usa el POT (capa U-17) son **179 barrios oficiales**. 178 tienen manzanas censadas y el único sin datos es Villa San Carlos II, por eso el encabezado de la app dice «en 178 barrios».
+- **Para Pimienta:** `docs/arquitectura-demo.md` (líneas 47, 170 y 576) y `docs/investigacion/respaldo.md` (líneas 35, 89 y 150) siguen diciendo «212 barrios». Debe decir «179 barrios oficiales del POT (178 con manzanas censadas)». Además, la fuente de `barrios.geojson` ya no es «OSM admin9» sino el «POT, capa 91 (U-17)».
+- **Para Steven:** si el pitch o `jurado.md` mencionan 212 barrios, aplica la misma corrección (hoy no aparece).
+- **Archivos:** `README.md` (sección 2), esta bitácora.
+- **PR:** pendiente.
+
+## 2026-12-09 10:10 · Mapa: en tableta la zona se encuadra en el espacio libre
+- **Problema:** el encuadre al elegir una zona solo dejaba lugar al panel con el mapa a 760 px o más. En tableta (mapa de unos 720 px) la zona quedaba centrada y la tapaba el panel de 360 px.
+- **Qué:** con el mapa entre 560 y 760 px se reservan 420 px a la derecha para el panel. En celular sigue igual: allí el panel ocupa todo el ancho.
+- **Probado:** tableta con El Bosque: la zona queda en la mitad izquierda, a la vista. Build OK, 72/72.
+- **Archivos:** `src/components/Map.tsx`, esta bitácora.
+- **PR:** pendiente.
+
+## 2026-12-09 09:55 · Tableta: el panel de zona deja ver el mapa
+- **Problema (768×1024):** con la regla de celular, el panel ocupaba todo el ancho del mapa y tapaba la zona seleccionada.
+- **Qué:** entre 600 y 900 px de ancho, el panel mide 360 px y queda a la derecha, y la mitad izquierda del mapa queda libre. En celular (< 600 px) sigue a todo el ancho.
+- **Probado:** tableta con Villanueva (se ven Barlovento, el Centro y la zona), celular sin cambios. Build OK, 72/72.
+- **Archivos:** `src/styles.css`, esta bitácora.
+- **PR:** pendiente.
+
+## 2026-12-09 09:40 · Celular: el panel de zona aparece a la vista y sin tapar los botones
+- **Problema (375×812):**
+  - Al tocar una zona de la lista «¿Qué zonas atiendo primero?», el panel se abría dentro del mapa, que quedaba más arriba fuera de la vista (borde superior en −247 px): parecía que no pasaba nada.
+  - Además, los botones del mapa («Ejecutar plan», «Reportar», «Colorear por») tapaban el título del panel.
+- **Qué:**
+  - En celular el panel flota dentro del mapa debajo de esos botones (`top: 152px`, ancho completo, con desplazamiento interno).
+  - Al elegir una zona, la página se desplaza hasta el panel (`scrollIntoView`, solo con ancho ≤ 900 px y si el panel está fuera de la vista).
+- **Probado:** en celular, al tocar El Bosque en la lista se ve el panel completo («Prioridad 2…», título y cifras). Escritorio sin cambios. Build OK, 72/72.
+- **Archivos:** `src/components/ZonePanel.tsx`, `src/styles.css`, esta bitácora.
+- **PR:** pendiente.
+
+## 2026-12-09 09:20 · Panel de zona: en el proyector las cifras se ven sin desplazar
+- **Problema:** a 1280×720 el panel de zona mide unos 300 px. Las notas de fuente (barrio por cercanía, POT o FIRMS) iban justo después de la razón y empujaban las cifras clave (manzanas, personas, críticas, costo) fuera de la vista.
+- **Qué:** las notas pasan al final del panel, después de las barras de riesgo antes/después, bajo un título «De dónde sale» con una línea separadora. El texto no cambia.
+- **Probado:** a 1280×720 en Villas de San Pablo, las cifras se ven sin desplazar y las notas aparecen al bajar. Build OK, 72/72.
+- **Archivos:** `src/components/ZonePanel.tsx`, `src/styles.css`, esta bitácora.
+- **PR:** pendiente.
+
+## 2026-12-09 09:05 · Simulación: cómo cambiaría el plan con la asignación de barrio POT → OSM
+- **Qué:** simulación sobre una copia temporal fuera del repo; no se tocaron los datos. Las 81 manzanas asignadas por cercanía que caen en un polígono de barrio OSM (`admin_level=9`) se reasignaron a ese barrio, y se corrió el plan con los parámetros por defecto.
+- **Resultado:**
+
+| | Actual | Con POT → OSM |
+|---|---|---|
+| Top 3 | Villas de San Pablo, El Bosque, Villanueva | **igual** |
+| Villas de San Pablo | 20.428 personas expuestas, 3 críticas | 9.628 personas, 1 crítica |
+| 25 % del costo total | 0 de 31 críticas bajan | 6 de 31 (890 personas), −9 % |
+| 50 % del costo total | 6 zonas, 11 de 31 (1.218 personas), −15 % | 13 zonas, 15 de 31 (2.020 personas), −21 % |
+| 100 % | 31 de 31, −37 % | 31 de 31, −37 % |
+
+- **Lectura:** el orden de las zonas prioritarias no cambia. Las cifras del plan con presupuesto parcial mejoran, porque las zonas quedan más pequeñas y homogéneas y el presupuesto alcanza para más. Si se aplica, hay que actualizar el README, el guion del pitch (Steven) y el pipeline (Ronaldo).
+- **Archivos:** solo esta bitácora.
+- **PR:** pendiente.
+
+## 2026-12-09 08:45 · Datos: la zona #1 «Villas de San Pablo» mezcla varias urbanizaciones (verificado con OSM)
+- **Qué se revisó:** las manzanas que el pipeline asigna al barrio del POT más cercano, porque no caen en ningún polígono U-17. Se contrastaron con OpenStreetMap (Overpass, consultado el 9 dic. 2026): la relación `boundary=administrative`, `admin_level=9` «Villas de San Pablo», de 0,57 km², y los polígonos de barrio de OSM que el pipeline ya tiene en caché (`osm_admin.json`, 120 barrios).
+- **Resultado:**
+  - El límite OSM de Villas de San Pablo contiene **53 de las 98 manzanas** de la zona, con 6.090 de sus 20.428 personas.
+  - **Las 3 manzanas críticas de la zona #1 quedan fuera** de ese límite.
+  - Las manzanas asignadas por cercanía que sí caen en un polígono OSM se reparten así: Villas de San Pablo 26 (4.214 personas), **Caribe Verde 3 (7.123 personas)**, **Villas de la Cordialidad 1 (3.246)**, Ciudad Caribe 2 (331) y Ciudadela de Paz 5 (100). De Las Granjas salen Urbanización Sevilla Real 17 (819) y Sinaí Etapa II 7 (485); de 7 de Abril, Villa Valery 9 (449).
+  - En total, los polígonos OSM resolverían **81 de las 176** manzanas asignadas por cercanía.
+- **Propuesta (no aplicada):** en `build_data.py`, asignar el barrio en este orden: polígono POT → **polígono de barrio OSM** → POT más cercano. La zona #1 perdería unas 11.000 personas a favor de barrios nuevos (Caribe Verde, Villas de la Cordialidad…). Probablemente cambie el top 3 y las cifras del plan.
+- **Por qué no se aplicó:** cambia el ranking y las cifras del pitch la noche antes del congelamiento, y toca el pipeline de Ronaldo. Queda para que Luis decida. Mientras tanto, el panel de zona ya avisa que 71 de 98 manzanas se asignaron por cercanía (entrada de las 08:20).
+- **Archivos:** solo esta bitácora.
+- **PR:** pendiente.
+
+## 2026-12-09 08:20 · Trazabilidad: la zona avisa cuántas manzanas se asignaron al barrio por cercanía
+- **Hallazgo:** 177 manzanas (26.326 personas) no caen dentro de ningún polígono de barrio del POT (U-17), y el pipeline les asigna el más cercano (`POT-U17-cercano`). Estaba documentado en FUENTES y en la trazabilidad de cada manzana, pero no a nivel de zona.
+  - En la **zona #1, Villas de San Pablo**, son 71 de 98 manzanas y 18.552 de sus 20.428 personas. Su polígono oficial mide 0,13 km², y las manzanas asignadas quedan a una mediana de 476 m (máximo 1,9 km).
+  - Es probable que sea la expansión de la urbanización, que el mapa de barrios no incluye, pero el jurado debe saber que el nombre es una asignación.
+- **Qué:** `Zona` gana los campos `fueraDeBarrio` y `personasFueraDeBarrio` (conteo; no cambia ningún puntaje ni el orden). Cuando afecta al 10 % o más de las manzanas, el panel de zona dice: «71 manzanas de 98 (18.552 personas) quedan fuera del polígono oficial del barrio (POT, U-17) y se asignaron al barrio más cercano…». Zonas afectadas: Villas de San Pablo, Juan Mina, Las Granjas, El Pueblo, Siape, Los Ángeles I y El Golfo.
+- **Prueba nueva:** la suma por zona cuadra con las manzanas marcadas en el GeoJSON (72/72).
+- **Para Ronaldo (opcional):** revisar si hay una capa más reciente de barrios o de urbanizaciones (por ejemplo el catastro) que cubra la expansión de Villas de San Pablo.
+- **Archivos:** `src/model/prioritize.ts`, `src/components/ZonePanel.tsx`, `src/data/datos.test.ts`, `README.md` (estado de los datos), esta bitácora.
+- **PR:** pendiente.
+
+## 2026-12-09 08:00 · Prueba completa de la demo en el navegador (build de producción)
+- **Recorrido:** cargar → «Ejecutar plan» → atajos de presupuesto → pesos → zona y manzana (iteraciones anteriores) → clima, alertas, reporte y 3D (iteraciones anteriores). Sin errores en la consola.
+  - **Presupuesto:** con 10 % y 25 %, 0 de 31; con 50 %, 11 de 31, 1.218 de 4.254 personas y −15 %; con 100 %, 31 de 31. Coincide con la tabla del README.
+  - **Pesos:** con 80 % para la condición del hogar, el puesto 2 pasa de El Bosque a Las Gardenias. Al volver al 50 %, el orden se restablece.
+- **Falta probar a mano:** «⬇ CSV» y «Cargar otros datos», porque abren una descarga o un selector de archivos.
+- **Archivos:** `README.md` (nota en la tarea de prueba completa), esta bitácora.
+- **PR:** pendiente.
+
+## 2026-12-09 07:45 · Tests: invariantes del plan con los datos reales
+- **Qué:** en `src/data/datos.test.ts` hay 4 pruebas nuevas que corren el plan con los datos reales (7.812 manzanas) al 0 %, 10 %, 25 %, 50 %, 75 % y 100 % del costo total:
+  - con presupuesto 0 no cambia nada;
+  - más presupuesto nunca deja más críticos ni más personas en riesgo;
+  - el riesgo de ninguna manzana sube, y los conteos por nivel suman el total;
+  - el gasto nunca supera el presupuesto.
+  - Antes solo estaban probados con datos sintéticos.
+- **Resultado:** todas pasan, 71/71.
+- **README:** quedan marcadas tres tareas de Luis: invariantes con datos reales, adapter con el GeoJSON real, y ranking y panel.
+- **Archivos:** `src/data/datos.test.ts`, `README.md` (sección 5), esta bitácora.
+- **PR:** pendiente.
+
+## 2026-12-09 07:25 · Panel de zona: fuente oficial también en inundación y deslizamiento
+- **Qué:** las zonas con inundación o deslizamiento como amenaza dominante (datos reales) muestran bajo la razón: «Amenaza tomada del mapa oficial del POT de Barranquilla (U-11, inundación / U-10, remoción en masa; Decreto 0893 de 2024)». Así las tres amenazas dicen de dónde salen, y el contraste con la nota de incendio (indicador satelital) queda explícito.
+- **Pruebas:** 67/67 y build. Verificado en el navegador con El Bosque.
+- **Archivos:** `src/components/ZonePanel.tsx`, esta bitácora.
+- **PR:** pendiente.
+
+## 2026-12-09 07:10 · README: sección de datos al día con las capas del Distrito
+- **Qué:** en la tabla de capas de la sección 3 del README:
+  - se agregaron las filas «Arroyos canalizados y sin canalizar» (`riesgos/influencia`) y «Áreas en riesgo» (`riesgos/riesgos`), con el papel de cada una: contexto o contraste, ninguna entra en la fórmula;
+  - la fila de incendio dice que no hay mapa oficial y que la app lo avisa.
+- En «Estado de los datos reales» se sumó el contraste (22 de 31 críticas en áreas en riesgo oficiales; las 9 restantes son de incendio), y el conteo de pruebas pasó de 15/15, que era viejo, a 67/67.
+- **Archivos:** `README.md`, esta bitácora.
+- **PR:** pendiente.
+
+## 2026-12-09 06:55 · Tooltip de manzana con el nivel oficial del Distrito
+- **Qué:** al pasar el cursor por una manzana, el tooltip suma «Mapa oficial del Distrito: riesgo alto» (o el nivel que corresponda) cuando cae en un «Área en riesgo» oficial. Antes eso solo se veía al hacer clic. Ejemplo verificado: la manzana crítica de Villa del Rosario (75) está en riesgo alto según el Distrito.
+- **Revisado sin cambios:**
+  - La consola no muestra errores.
+  - Pesos de carga: JS 385 KB comprimido, `inmuebles.geojson` 5,8 MB sin comprimir y las capas de contexto bajo demanda.
+- **Archivos:** `src/components/Map.tsx`, esta bitácora.
+- **PR:** pendiente.
+
+## 2026-12-09 06:40 · Supuestos: párrafo «Datos» con qué es oficial y qué es estimado
+- **Qué:** en «Ajustes avanzados y supuestos», con datos reales, hay un párrafo nuevo, «Datos»:
+  - inundación y deslizamiento salen del POT (U-11 y U-10, Decreto 0893 de 2024);
+  - el incendio es un indicador (NASA FIRMS + ESA WorldCover) porque no hay mapa oficial;
+  - personas y hogares vienen del censo DANE 2018 por manzana, y el estado de la vivienda y la informalidad son estimados del censo y OSM;
+  - las «Áreas en riesgo» y los arroyos canalizados solo son contraste y contexto.
+  - Remite a `FUENTES.md`.
+- **También:** «Prioridad: Σ riesgo × personas (personas-equivalentes)» pasa a «primero va la zona con más gente en más peligro (suma de riesgo × personas de sus manzanas)».
+- **Por qué:** el reto pide trazabilidad. El jurado debe poder ver en la app, en un solo lugar, qué parte del resultado es oficial y qué parte es estimada.
+- **Archivos:** `src/App.tsx` (solo texto de supuestos), esta bitácora.
+- **PR:** pendiente.
+
+## 2026-12-09 06:25 · Vista 3D: la leyenda explica la altura en palabras
+- **Qué:** la nota de la leyenda en 3D decía «Altura: personas-equivalentes en riesgo del barrio (Σ riesgo × personas)». Ahora dice «Altura: cuánta gente hay en riesgo en el barrio (más personas y más riesgo, columna más alta) · color: riesgo promedio · al ejecutar el plan, las columnas bajan». El cálculo no cambia.
+- **Revisado sin cambios:**
+  - Los modos «Amenaza» y «Medida» del mapa coinciden con su leyenda.
+  - En 3D, la columna más alta es Villas de San Pablo (20.428 personas expuestas), lo que cuadra con el ranking.
+- **Archivos:** `src/App.tsx` (solo el texto de la leyenda), esta bitácora.
+- **PR:** pendiente.
+
+## 2026-12-09 06:10 · Reportar: la leyenda se pliega mientras se llena el reporte
+- **Qué:** el formulario «Nuevo reporte ciudadano» aparecía encima de la leyenda desplegada y la tapaba a medias. Ahora la leyenda se pliega mientras el formulario está abierto, igual que con el panel de zona o el de alertas, y vuelve a abrirse al cerrarlo.
+- **Revisado sin cambios:** el flujo de reporte. Se toca el mapa, se elige el tipo, el texto es opcional y la nota dice que es una demostración que no cambia el puntaje.
+- **Archivos:** `src/App.tsx` (solo la condición visual `open` de la leyenda, una línea; parte visual de Luis), esta bitácora.
+- **PR:** pendiente.
+
+## 2026-12-09 05:55 · Alertas: el panel ya no queda bajo la leyenda
+- **Qué:** con «Simular el peor aguacero registrado», el panel de alertas (a la izquierda del mapa) llegaba hasta abajo, y la barra plegada «Situación actual» de la leyenda tapaba su última tarjeta. Ahora el panel deja libre esa franja (`max-height: calc(100% - 124px)`). Se desplaza por dentro como antes.
+- **Revisado sin cambios:** el contenido de las alertas del 30 abr. 2026, que coincide con las fuentes:
+  - roja por inundación: ×1,39, 5.356 personas en 15 barrios;
+  - roja por deslizamiento: 25.979 personas en 22 barrios.
+- **Archivos:** `src/styles.css`.
+- **PR:** pendiente.
+
+## 2026-12-09 05:40 · «¿Quién paga?»: la relación 4:1 se marca como referencia junto a la cifra
+- **Qué:** la línea «Pérdidas evitadas estimadas: ≈ $217,1 mil M» ahora dice al lado «4 por cada $1 invertido, referencia internacional, no un estudio local». Antes esa aclaración solo estaba dentro del desplegable «Ver fuentes y supuestos».
+- **Por qué:** es la cifra más llamativa del panel y viene de una referencia externa (NIBS 2019; Banco Mundial, *Lifelines* 2019), no de un cálculo con datos de Barranquilla. Debe leerse así sin abrir nada.
+- **Revisado sin cambios:** los demás bloques del panel izquierdo (temporada, amenaza, presupuesto y orden de intervención).
+- **No tocado:** el CSV del plan no trae la fuente de la amenaza de cada zona, pero `exportarCSV` es lógica de `App.tsx` (Maxy). Propuesta para Maxy: agregar una columna `fuente_amenaza` («POT U-11/U-10» para inundación y deslizamiento, «indicador NASA FIRMS + ESA WorldCover» para incendio).
+- **Archivos:** `src/components/QuienPaga.tsx`.
+- **PR:** pendiente.
+
+## 2026-12-09 05:20 · README: guion de la demo con las cifras que muestra la app hoy
+- **Qué:** el guion del pitch en el README (sección 6) decía «con $20 mil M, 32 de 49 críticos bajan» y «en lluvias los críticos se multiplican por 4». Se comprobó en la app con datos reales:
+  - en año normal hay 31 manzanas críticas (4.254 personas);
+  - con «Lluvias», 53 (8.259 personas), es decir ×1,7, no ×4;
+  - con «Sequía», 34.
+- El guion ahora usa el top 3 actual, el ejemplo de la manzana de Me Quejo (75,5, que el Distrito también pone en riesgo alto), «50 % = $60,3 mil M → 11 de 31, −15 %» y «lluvias: de 31 a 53».
+- **Aviso a Steven:** si `docs/pitch.md` usa el «×4» de lluvias, cambiarlo por «de 31 a 53 manzanas críticas».
+- **Archivos:** `README.md` (sección 6, guion).
+- **PR:** pendiente.
+
+## 2026-12-09 05:05 · Panel de zona: el incendio se presenta como indicador satelital, no como mapa oficial
+- **Qué:** en las zonas con incendio como amenaza dominante (datos reales), el panel agrega una nota bajo la razón: Barranquilla no publica un mapa oficial de amenaza por incendio. El nivel es un indicador hecho con focos de calor satelitales (NASA FIRMS, 2001–2025) y vegetación de ESA WorldCover; cada foco tiene ~375 m de precisión y puede ser una quema de lote o de basura.
+- **Por qué:** dos de las tres primeras zonas son de incendio (Villas de San Pablo y Villanueva). El jurado debe ver en la app, no solo en `FUENTES.md`, qué tan firme es esa amenaza frente a las de inundación y deslizamiento, que sí son oficiales (POT).
+- **También:** la aclaración «contados por manzana del censo» del título de la Pregunta 2 ahora fluye con el texto del título; en pantallas medianas se partía en pedazos al lado.
+- **Pruebas:** 67/67 y build. Verificado en el navegador con el panel de Villanueva, y el título a 1133 px y a 1280×720.
+- **Archivos:** `src/components/ZonePanel.tsx`, `src/components/KeyAnswers.tsx`, `src/styles.css`.
+- **PR:** pendiente.
+
+## 2026-12-09 04:45 · Datos: revisión de las críticas por incendio que el mapa oficial no cubre
+- **Qué:** se revisaron una por una las 31 manzanas críticas (fuente de la amenaza, nivel oficial y vulnerabilidad).
+  - Las 22 que caen en áreas en riesgo oficiales son de deslizamiento (POT U-10) o incendio.
+  - Las **9 que quedan fuera son todas de incendio** (FIRMS + WorldCover): Villanueva (4), Juan Mina (4) y Barlovento (1). El mapa oficial no cubre incendios. Esto corrige la entrada de las 03:40, que solo daba los barrios.
+- **Comprobación en Villanueva:** 55 focos FIRMS a menos de 1 km y 15 a menos de 300 m de la manzana de muestra. Se repiten cada año (15 en 2025) y la mayoría está a unos 100 m de manzanas habitadas, sobre vegetación. La señal es real.
+- **Cambio:** `FUENTES.md` documenta los dos límites de esta fuente: la precisión de ~375 m de VIIRS, y que «incendio presunto de vegetación» puede incluir quemas de basura o de lotes.
+- **Aviso a Steven (pitch y jurado):** dos de las tres primeras zonas (Villas de San Pablo y Villanueva) son de incendio. Si el jurado pregunta, decir que es un indicador de susceptibilidad hecho con focos satelitales de la NASA y cobertura vegetal de la ESA, no un mapa oficial de amenaza, y que Barranquilla no publica ese mapa (servidor del Distrito revisado el 9 dic. 2026).
+- **Archivos:** `public/data/real/FUENTES.md`, esta bitácora.
+- **PR:** pendiente.
+
+## 2026-12-09 04:25 · Revisión en celular y proyector; aclaración de unidad en la Pregunta 2
+- **Revisado:**
+  - Celular (375×812): la leyenda abierta, con los elementos nuevos (zonas que se inundan y arroyo sin canalizar), queda por encima de los créditos, sin taparse.
+  - Proyector (1280×720): con el plan ejecutado se leen el «11 de 31», el −15 % y los rótulos de cambio por zona.
+- **Cambio:** el título de la Pregunta 2 conserva la redacción del reto («¿Cuántos inmuebles críticos…?») y, con datos reales, agrega «· contados por manzana del censo». Al pasar el cursor explica que el DANE publica por manzana, no por inmueble. Antes el título decía «inmuebles» y la cifra, «manzanas», sin explicar la diferencia.
+- **Archivos:** `src/components/KeyAnswers.tsx`, `src/styles.css`.
+- **PR:** pendiente.
+
+## 2026-12-09 04:05 · Trazabilidad: cada manzana se contrasta con el mapa oficial de riesgo
+- **Qué:**
+  - `build_data.py` agrega a cada manzana el campo opcional `riesgo_pot`, con el nivel de las «Áreas en riesgo» del Distrito (servicio `riesgos/riesgos`): bajo, medio, alto, muy alto o «ninguna». 663 manzanas caen en un área en riesgo oficial.
+  - El esquema (`Inmueble.riesgo_pot?`), el adapter y la prueba de contrato aceptan el campo.
+  - Al hacer clic en una manzana, debajo de la fórmula aparece: «Contraste: el mapa oficial de riesgo del Distrito la pone en riesgo alto», con la fuente. Si cae fuera, lo dice, y aclara si su amenaza es incendio, que ese mapa no cubre.
+- **Por qué:** el jurado puede comparar en cada punto el nivel del modelo con el de la autoridad, sin que el dato oficial entre en la fórmula. Los números del plan no cambian. La validación completa está en la entrada de las 03:40.
+- **Pruebas:** 67/67 y build sin errores. Verificado en el navegador: en Me Quejo, una manzana crítica (75,5) aparece en riesgo **alto** según el Distrito.
+- **Archivos:** `scripts/build_data.py`, `public/data/real/inmuebles.geojson` (5,9 MB), `src/data/schema.ts`, `src/data/adapter.ts`, `src/data/datos.test.ts`, `src/components/ZonePanel.tsx`, `src/styles.css`, `public/data/real/FUENTES.md`, `README.md` (fila «02 · Riesgo explicable»).
+- **Avisos:** Ronaldo: tu pipeline tiene una nueva función, `marcar_riesgo_pot()`, y `OPCIONALES` ganó `riesgo_pot`.
+- **PR:** pendiente.
+
+## 2026-12-09 03:40 · Validación: el modelo contra las «Áreas en riesgo» oficiales del Distrito
+- **Qué:** se cruzaron los niveles del modelo (pesos por defecto, año normal y todas las amenazas) con la capa oficial «Áreas en riesgo» del Distrito: servicio `riesgos/riesgos`, 1.568 polígonos de riesgo bajo a muy alto, consultado el 9 dic. 2026.
+  - URL: https://miciudad.barranquilla.gov.co/gis/rest/services/riesgos/riesgos/MapServer/1
+  - Asignación por centroide de la manzana. Si caen varios polígonos, se toma el nivel más alto.
+- **Resultado (manzanas):**
+
+| Modelo \ POT | Muy alto | Alto | Medio | Bajo | Fuera |
+|---|---|---|---|---|---|
+| Crítico | 7 | 9 | 6 | 0 | 9 |
+| Alto | 25 | 46 | 20 | 3 | 39 |
+| Medio | 43 | 82 | 37 | 14 | 243 |
+| Bajo | 92 | 169 | 72 | 38 | 6.858 |
+
+  - **Para el jurado:** 22 de las 31 manzanas críticas caen en un área de riesgo oficial, 16 de ellas en riesgo alto o muy alto, y ninguna en riesgo bajo.
+  - De las 9 que quedan fuera, 4 son de Villanueva (incendio de vegetación, que el mapa oficial no cubre), 4 del corregimiento Juan Mina y 1 de Barlovento.
+- **Discrepancia encontrada:** 92 manzanas que el Distrito pone en riesgo muy alto salen «bajo» en el modelo. 74 de ellas no tienen ninguna amenaza en nuestros datos. Están en La Esmeralda, Carlos Meisel, El Bosque, Me Quejo y Cuchilla de Villate. La causa:
+  - el pipeline puntúa remoción «Media» igual que «Baja» (0,10), por debajo del umbral, porque `FUENTES.md` la trata como «fondo de susceptibilidad»;
+  - pero el fondo es «Baja» (6.570 manzanas): «Media» son solo 245, y las 245 caen en áreas de riesgo oficiales, 187 de ellas en riesgo alto o muy alto.
+- **Aviso a Ronaldo (no aplicado):** se probó subir «Media» a 0,35.
+  - Las 245 manzanas pasan a tener deslizamiento.
+  - El costo total baja de $120,6 a $100,6 mil M.
+  - El top 3 cambia: Villanueva sale y entra Las Gardenias.
+  - El Bosque pasa de «mitigar» a «comunicar». Esto último es menos fiel, no más: la amenaza de la zona es el promedio de sus manzanas expuestas, y las de amenaza media lo diluyen.
+  - No se aplicó: contradice una decisión documentada de Ronaldo y cambiaría las cifras del pitch la noche antes. Si se aplica, hay que cambiar a la vez la forma de agregar la amenaza por zona (tarea de Luis), recalcular la tabla del README y rehacer las notas para Steven.
+- **Archivos:** solo esta bitácora.
+- **PR:** pendiente.
+
+## 2026-12-09 03:10 · Modelo: la razón de la medida sabe si el arroyo ya está canalizado
+- **Qué:**
+  - `build_data.py` marca cada manzana con el campo opcional `arroyo` («canalizado» o «sin canalizar») según la zonificación por influencia de arroyos del Distrito: 1.580 canalizadas, 306 sin canalizar y 5.926 sin el campo.
+  - El esquema (`Inmueble.arroyo?`), el adapter y la prueba de contrato aceptan el campo.
+  - `decidirMedida` recibe qué fracción de la zona tiene el arroyo canalizado o sin canalizar:
+    - en **mitigar** por inundación, si ≥ 50 % está canalizado, propone mantenimiento del canal y sumideros en vez de «canalización»;
+    - en **comunicar**, agrega «parte del arroyo sigue sin canalizar: esa es la obra pendiente» (≥ 25 %) o «el arroyo ya está canalizado: el peligro que queda es el agua por las calles» (≥ 50 %).
+- **Efecto con datos reales:** ninguna zona de inundación llega hoy a mitigar (amenaza media), así que el cambio se ve en comunicar:
+  - «ya está canalizado» en La Chinita, Santo Domingo de Guzmán, Evaristo Sourdis, 7 de Agosto, Siape, Los Rosales y La Alboraya;
+  - «sin canalizar» en Los Olivos I.
+  - Los números del plan no cambian: el campo no entra en la fórmula.
+- **También:** la leyenda deja libre la escala del mapa, y la última línea ya no queda bajo los créditos de OSM. Ambas se tapaban en pantalla ancha.
+- **Pruebas:** 67/67, con 3 pruebas nuevas en `model.test.ts`. Verificado en el navegador con el panel de La Chinita.
+- **Archivos:** `scripts/build_data.py`, `public/data/real/inmuebles.geojson`, `src/data/schema.ts`, `src/data/adapter.ts`, `src/data/datos.test.ts`, `src/model/measures.ts`, `src/model/prioritize.ts`, `src/model/model.test.ts`, `src/styles.css`, `public/data/real/FUENTES.md`, `README.md`.
+- **Avisos:**
+  - Ronaldo: tu pipeline tiene una nueva función, `marcar_arroyo()`, y `validate()` acepta la clave opcional `arroyo`.
+  - El esquema ganó un campo opcional; decisión de Luis.
+- **PR:** pendiente.
+
+## 2026-12-09 02:45 · Datos: arroyos canalizados y sin canalizar (zonificación oficial del Distrito)
+- **Qué:**
+  - En el servidor GIS del Distrito (`miciudad`, carpeta `riesgos`) apareció la capa «Zonificación por influencia de arroyos», con tres clases: canalizado, no canalizado y sin influencia.
+  - `build_data.py` exporta `public/data/real/arroyos_estado.geojson` (0,8 MB) con las zonas canalizada y no canalizada.
+  - El mapa marca con línea blanca punteada la zona de arroyos sin canalizar, y el tooltip de cada zona que se inunda dice si su arroyo ya está canalizado.
+  - Hay leyenda nueva, prueba nueva (64/64), y quedaron actualizados FUENTES y el README.
+- **Por qué:** la app recomienda «canalización del arroyo» sin saber si ya se hizo. Cruce con las 305 manzanas de inundación: 123 bajo arroyo canalizado, 32 bajo arroyo sin canalizar y 150 fuera de la zonificación (ribera y corregimientos).
+  - Sin canalizar: Las Américas (9), Por Fin (5), Evaristo Sourdis (3).
+  - Canalizado: La Chinita (26), Santo Domingo de Guzmán (24).
+- **También revisado:**
+  - `riesgos/riesgos` («Áreas en riesgo», 1.568 polígonos, bajo a muy alto) queda para una próxima iteración.
+  - El servidor no tiene una capa oficial de amenaza por incendio: solo inundación y remoción en masa. El incendio sigue saliendo de FIRMS y WorldCover.
+- **Siguiente:** usar el estado en la medida. Donde el arroyo ya está canalizado, mitigar debería decir «mantenimiento y limpieza del canal» en vez de «canalización».
+- **Archivos:** `scripts/build_data.py`, `public/data/real/arroyos_estado.geojson` (nuevo), `src/components/Map.tsx`, `src/App.tsx` (leyenda), `src/styles.css`, `src/data/datos.test.ts`, `public/data/real/FUENTES.md`, `README.md`.
+- **Pendiente / avisos:** Ronaldo: nueva función `write_arroyos_estado()` en tu pipeline.
+- **PR:** pendiente.
+
+## 2026-12-09 02:25 · Aviso para Steven: el guion del pitch no coincide con la app actual
+No se editó `docs/pitch.md`, porque es de Steven. Correcciones sugeridas, con los datos reales que carga la app por defecto (9 dic. 2026):
+- **Línea 51.** Dice: «El Top 3 es Nueva Colombia, Rebolo y La Chinita. Nueva Colombia recibe reubicar…». Debe decir: «El Top 3 es Villas de San Pablo (mitigar, incendio de vegetación), El Bosque (mitigar, deslizamiento en ladera) y Villanueva (comunicar, incendio de vegetación)». Ninguna de las tres es «reubicar»: la única zona con reubicación es El Valle, en el puesto 44.
+- **Línea 54.** Dice: «Con $20.000 millones… 32 de 49 inmuebles críticos bajan de nivel, 30 zonas, −28 %». Debe decir: «Con $60,3 mil M (el 50 %, el presupuesto con que arranca la app) bajan de nivel 11 de 31 manzanas críticas, entran 6 zonas y las personas en riesgo bajan 15 %».
+- **Líneas 103, 105 y 131.** Cambiar «32 de 49» por «11 de 31 manzanas críticas con $60,3 mil M» y la fuente «datos semilla» por «datos reales: censo DANE 2018 y POT».
+- La tabla completa por presupuesto está en el README, Pregunta 2.
+- **`docs/jurado.md` (Steven):**
+  - Respuesta 1: ya no se usa la semilla por defecto. El encabezado dice «Datos reales: 7.812 manzanas del censo DANE 2018».
+  - Respuestas 3 y 9 (líneas 37 y 105): «$20.000 M, 30 zonas, 32 de 49, Top 3 Nueva Colombia, Rebolo y La Chinita» → «50 % = $60,3 mil M, 6 zonas, 11 de 31; Top 3 Villas de San Pablo, El Bosque y Villanueva».
+  - Línea 109: el ranking ya sale de datos reales (DANE y POT), no solo de la semilla.
+- **`docs/arquitectura-demo.md` y `docs/motor-decisiones.md` (Pimienta):** cambiar «270 críticas / 29.107 personas / 25 % → 8 zonas, 56 de 270» por «31 críticas / 4.254 personas / 50 % → 6 zonas, 11 de 31». La baja de 270 a 31 viene de usar las amenazas oficiales del POT en vez del proxy raster, de excluir la licuefacción y de cruzar la inundación con margen de calle (bitácora de Luis, 8 dic.).
+
+## 2026-12-09 02:15 · README al día con los cambios del 8 y 9 de diciembre
+- **Qué:** se actualizaron en el README:
+  - la tabla de la Pregunta 2, recalculada con los datos actuales: 31 manzanas críticas, total $120,6 mil M y 50 % → 6 zonas, 11 de 31, −15 %. La tabla anterior decía 270 críticas.
+  - el texto de por qué 10 % y 25 % no financian ninguna zona;
+  - los rótulos por escalones de zoom;
+  - la capa «Zonas que se inundan (POT)»;
+  - la leyenda plegada en el proyector;
+  - «Vigilar» como monitoreo sin costo;
+  - los costos marcados «por verificar», con el tope VIS.
+- **Por qué:** el README debe describir la app tal como queda. La tabla vieja contradecía lo que el jurado ve en pantalla.
+- **Cómo se calculó:** `evaluar` con `PESOS_DEFAULT`, `SIN_CLIMA`, todas las amenazas y vulnerabilidad relativa, igual que la app (script temporal de vitest, borrado después).
+- **Archivos:** `README.md`.
+- **PR:** pendiente.
+
+## 2026-12-09 02:00 · Alertas: la lluvia se compara con la historia en vez de decir «percentil 100»
+- **Qué:** en el detalle del clima y de las alertas, «(percentil 100)» pasa a «(el mayor desde 2001)». Los demás casos dicen «mayor que el 87 % de los días desde 2001», y el mínimo dice «el menor desde 2001». El año sale de la primera fecha de la serie NASA POWER.
+- **Por qué:** «percentil 100» es jerga y se lee como texto generado. El jurado entiende de inmediato «el mayor desde 2001».
+- **Verificado:** panel de Alertas → «Simular el peor aguacero registrado» (30 abr. 2026): «Lluvia de 3 días 316 mm (el mayor desde 2001)», con alerta roja por inundación en 15 barrios.
+- **Archivos:** `src/model/clima.ts` (solo el texto: índices y multiplicadores sin cambios, 63/63 pruebas).
+- **README actualizado:** no aplica.
+- **PR:** pendiente.
+
+## 2026-12-09 01:50 · Supuestos: los costos por hogar dicen que no están verificados y citan el tope VIS oficial
+- **Qué:** en «Ajustes avanzados y supuestos»:
+  - los costos por hogar se presentan como supuestos del equipo, no presupuesto oficial, con enlace a `docs/investigacion/costos.md` (0 de 7 verificados);
+  - se cita como referencia el tope de la VIS en Barranquilla: 150 SMMLV, Decreto 1467 de 2019, que con el mínimo de 2026 ($1.750.905, Decreto 1469 de 2025) son unos $263 M;
+  - «comunicar $0 M», que salía así por redondeo, se muestra como «$150.000».
+- **Por qué:** el AGENTS pide fuente y fecha para toda cifra, o marcarla «por verificar». El costo de reubicar ($180 M) quedó por debajo del tope VIS 2026.
+- **Fuentes:**
+  - Decreto 1469 de 2025 (salario mínimo 2026); Decreto 0159 de 2026 lo ratificó: https://normograma.mintic.gov.co/mintic/compilacion/docs/decreto_0159_2026.htm
+  - Decreto 1467 de 2019 (VIS 150 SMMLV en la aglomeración de Barranquilla): https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=99353
+  - Decreto 1607 de 2022 (lo condiciona a demostrar presión del suelo): https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=192813
+  - Consultadas el 9 dic. 2026.
+- **Archivos:** `src/App.tsx` (texto de supuestos), `src/model/measures.ts` (comentario de `COSTO_UNITARIO`; el valor no cambia).
+- **Pendiente / decisión de Luis:** subir `reubicar` de 180 a unos 263 cambia los costos del plan. Pimienta puede añadir la fila a `docs/investigacion/costos.md`.
+- **README actualizado:** no aplica (no cambió ningún valor del modelo).
+- **PR:** pendiente.
+
+## 2026-12-09 01:35 · Flujo de la demo verificado; el panel ya no queda bajo el crédito del mapa
+- **Qué:** el panel de zona y de manzana deja 40 px abajo (`max-height` en `.panel` y en la regla de contenedor ≤ 980 px).
+- **Por qué:** la última línea de la trazabilidad, el enlace a `FUENTES.md` y el código DANE, quedaba tapada por el crédito de OpenStreetMap/CARTO.
+- **Verificado a 1280×720 con datos reales:**
+  - ranking → Nueva Colombia → clic en una manzana: el panel muestra la fórmula y la sección «De dónde sale cada dato» (7 medidos, 3 estimados) se despliega;
+  - «Ejecutar plan» en El Bosque: 11 de 31 manzanas críticas bajan de nivel, −15 % de personas en riesgo y $54,3 mil M.
+- **Archivos:** `src/styles.css`.
+- **README actualizado:** no aplica.
+- **PR:** pendiente.
+
+## 2026-12-09 01:20 · Mapa: margen lateral para que los rótulos de zona no se corten en el celular
+- **Qué:** el encuadre deja a cada lado el 26 % del ancho del mapa, con un máximo de 90 px, para los rótulos de zona.
+- **Por qué:** en el celular (375 px), «3. Villanueva», en la ribera este, quedaba cortado en el borde.
+- **Revisado sin cambios:**
+  - La poca amenaza de Centro, Modelo, Zona Franca y Barrio Abajo viene de manzanas junto al caño o al río (U-11 bajo, vegetación de orilla). Es coherente con las fuentes.
+  - El panel de El Bosque se ve correcto a 1280×720.
+- **Archivos:** `src/components/Map.tsx` (`margenesOcupados`).
+- **Cómo probarlo:** en vista de celular, al abrir se lee completo «3. Villanueva».
+- **README actualizado:** no aplica.
+- **PR:** pendiente.
+
+## 2026-12-09 01:05 · Pregunta 1: el «por qué» abre con la cifra que fija el orden
+- **Qué:** cada zona de la Pregunta 1 empieza su razón con las personas expuestas y las manzanas críticas, en negrita. Por ejemplo: «20.428 personas expuestas, 3 manzanas críticas. Amenaza alta de incendio…».
+- **Por qué:** la razón era solo texto de plantilla y no decía por qué esa zona va antes que otra. El orden sale de las personas en riesgo, y ahora la cifra se ve.
+- **Archivos:** `src/components/KeyAnswers.tsx`, `src/styles.css` (`.top .cifra`).
+- **Cómo probarlo:** al abrir la app, las 3 zonas de la Pregunta 1 empiezan con su cifra en negrita.
+- **README actualizado:** no aplica.
+- **PR:** pendiente.
+
+## 2026-12-09 00:55 · Textos: concordancia real en vez de «zona(s)», «hogar(es)», «piso(s)»
+- **Qué:** nueva función `plural()` en `src/components/plural.ts`. Cambia estos textos:
+  - presupuesto: «Alcanza para 6 zona(s) con 11 manzana(s) crítica(s)» → «Alcanza para 6 zonas con 11 manzanas críticas»;
+  - tooltip: «N crítico(s)» → «1 crítico» o «3 críticos»;
+  - detalle de manzana: «hogar(es)», «piso(s)» → la forma correcta en cada caso.
+- **Por qué:** los paréntesis de plural se leen como texto generado automáticamente.
+- **Archivos:** `src/components/plural.ts` (nuevo), `src/App.tsx` (un texto), `src/components/Map.tsx`, `src/components/ZonePanel.tsx`.
+- **Cómo probarlo:** el texto bajo el presupuesto dice «Alcanza para 6 zonas con 11 manzanas críticas».
+- **README actualizado:** no aplica.
+- **PR:** pendiente.
+
+## 2026-12-09 00:45 · Mapa: insignias de zona por escalones de zoom, sin amontonarse
+- **Qué:** con la ciudad entera a la vista (zoom < 12,5) se rotulan solo las zonas del plan y las 6 primeras. Desde 12,5 se ven las 12 primeras, y desde zoom 14 todas.
+- **Por qué:** desde que las insignias se dibujan siempre (para que «2. El Bosque» no desapareciera), a zoom bajo se amontonaban unas sobre otras.
+- **Archivos:** `src/components/Map.tsx` (filtro de `zonas-label`).
+- **Cómo probarlo:** a 1280×720 se ven las zonas 1 a 7 con su rótulo y sin superponerse; al acercar aparecen las demás.
+- **Medido:** con el panel visible, el mapa carga en menos de 8 s. Los 30–40 s que se vieron antes eran del navegador de pruebas oculto, que frena el dibujado.
+- **README actualizado:** no aplica.
+- **PR:** pendiente.
+
+## 2026-12-09 00:35 · Mapa: tooltip con nivel, lámina de agua y fuente en cada zona que se inunda
+- **Qué:**
+  - Al pasar el cursor por una franja del U-11, el tooltip muestra «Zona que se inunda», el nivel de amenaza, la lámina de agua (por ejemplo, 1,5–3 m), el barrio y la fuente: POT de Barranquilla, mapa U-11, Decreto 0893 de 2024.
+  - La leyenda pasa de «Calles que se inundan» a «Zonas que se inundan (POT)», porque la capa incluye la ribera además de los corredores de arroyo.
+- **Por qué:** trazabilidad. El jurado puede ver de dónde sale cada franja azul y cuánta agua llega, sin abrir `FUENTES.md`.
+- **Archivos:** `src/components/Map.tsx`, `src/App.tsx` (texto de la leyenda), `README.md`.
+- **Cómo probarlo:** `npm run build && npm run preview`. Acerca el mapa a La Chinita y pasa el cursor sobre lo azul.
+- **README actualizado:** «Estado de los datos reales» (nombre de la capa).
+- **PR:** pendiente.
+
+## 2026-12-09 00:25 · Mapa: «Calles que se inundan», capa oficial del POT (U-11)
+- **Qué:**
+  - `build_data.py` exporta `public/data/real/inundacion_pot.geojson`: las 2.301 zonas oficiales de inundación del U-11, simplificadas a 2 m (0,9 MB), con nivel, profundidad y código de fuente.
+  - El mapa las dibuja con relleno azul por nivel y un borde claro, desde zoom 11, bajo los puntos. En la leyenda aparecen como «Calles que se inundan (POT)», con la fuente en el título.
+- **Por qué:**
+  - En Barranquilla el arroyo corre por la calle, y OSM casi no tiene esos tramos: la capa de arroyos de OSM mostraba muy poco.
+  - Ahora se ve por qué calle pasa el agua y por qué una manzana sale con inundación. Es la misma capa que usa el modelo, así que el mapa coincide con el dato.
+- **Archivos:** `scripts/build_data.py`, `public/data/real/inundacion_pot.geojson` (nuevo), `src/components/Map.tsx`, `src/App.tsx` (leyenda), `src/styles.css`, `src/data/datos.test.ts` (prueba nueva), `README.md`, `public/data/real/FUENTES.md`.
+- **Cómo probarlo:** `npm test` (63/63). En la app, acerca el mapa a La Luz, La Chinita o Villanueva: se ven las franjas azules de la ribera y de los arroyos.
+- **README actualizado:** «Estado de los datos reales».
+- **Pendiente / avisos:** Ronaldo: nueva función `write_inundacion_pot()` en tu pipeline.
+- **PR:** pendiente.
+
+## 2026-12-09 00:10 · Mapa: vista inicial más cerca y las 3 zonas prioritarias siempre rotuladas
+- **Qué:**
+  - El encuadre inicial usa el núcleo urbano (`nucleo(…, 0.02)`) más las manzanas de las 3 zonas prioritarias, en vez de todas las manzanas. Las rurales sueltas del oeste ya no alejan la vista: la escala pasa de 5 km a 3 km a 1280×720.
+  - Los rótulos de zona usan anclaje variable (`text-variable-anchor`) y la insignia siempre se dibuja (`icon-allow-overlap`).
+- **Por qué:** a zoom bajo, el rótulo «1. Villas de San Pablo» tapaba la insignia de «2. El Bosque», que desaparecía del mapa aunque era la respuesta #2 de la Pregunta 1.
+- **Archivos:** `src/components/Map.tsx`.
+- **Cómo probarlo:** `npm run build && npm run preview` a 1280×720. Al cargar deben verse rotuladas las zonas 1, 2 y 3, y la ciudad más grande.
+- **README actualizado:** no aplica.
+- **PR:** pendiente.
+
+## 2026-12-08 23:55 · Proyector: el mapa encuadra la ciudad entera sin que la tapen los controles
+- **Qué:**
+  - El encuadre inicial y la vuelta a 2D del mapa miden en pantalla los botones de arriba y la leyenda de abajo (`margenesOcupados` en `Map.tsx`), en vez de usar márgenes fijos.
+  - En pantallas de poca altura (≤ 760 px, como el proyector de 1280×720), la leyenda arranca plegada, igual que en el celular. Se abre con «Leyenda».
+- **Por qué:** a 1280×720 la leyenda abierta ocupaba cerca del 25 % del alto del mapa y tapaba la ladera suroccidental, donde está El Bosque, la zona #2 de la Pregunta 1.
+- **Archivos:** `src/components/Map.tsx`, `src/App.tsx` (estado inicial de la leyenda).
+- **Cómo probarlo:** `npm run build && npm run preview`. Con la ventana a 1280×720, debe verse la ciudad completa de norte a sur y la leyenda plegada.
+- **README actualizado:** no aplica.
+- **PR:** pendiente.
+
+## 2026-12-08 23:45 · Las zonas «Vigilar» ya no salen como «Sin presupuesto»
+- **Qué:**
+  - Nueva función `soloMonitoreo(z)` en `src/model/prioritize.ts`. La usan el modelo, `App.tsx`, la Pregunta 1 y el panel de zona.
+  - Una zona «Vigilar» sin casos críticos puntuales ahora muestra «Monitoreo sin costo», en vez de «Sin presupuesto» o «Fuera de presupuesto».
+- **Por qué:** «Vigilar» es monitoreo comunitario y nunca consume presupuesto del plan. Con el filtro Inundación, el Corregimiento La Playa aparecía «Sin presupuesto» mientras zonas más caras sí entraban. Parecía un error del plan, cuando era solo una etiqueta mal puesta.
+- **Archivos:** `src/model/prioritize.ts`, `src/model/model.test.ts` (prueba nueva), `src/App.tsx`, `src/components/KeyAnswers.tsx`, `src/components/ZonePanel.tsx`.
+- **Cómo probarlo:** `npm test` (62/62). Filtra por «Inundación»: La Playa debe mostrar «Vigilar · Monitoreo sin costo».
+- **README actualizado:** no aplica, porque la regla de financiación ya estaba descrita.
+- **PR:** pendiente.
+
+## 2026-12-08 23:35 · Fidelidad: las casas con frente a un arroyo cuentan como inundación
+- **Qué:** en `build_data.py`, la inundación oficial (U-11) se cruza ahora con la manzana ampliada 10 m hacia la calle (`FRENTE_CALLE_M`), en vez de con el polígono exacto de la manzana.
+- **Por qué:** los corredores de arroyo del U-11 miden unos 7 m de ancho (mediana) porque el arroyo corre por la calle, y la manzana DANE termina en el andén. Sin el margen, las casas con frente al arroyo quedaban sin amenaza. Se usa media calzada (10 m) para no contar la manzana del otro lado de una avenida ancha.
+- **Resultado:**
+  - Inundación como amenaza dominante: de 222 a 305 manzanas.
+  - Aparecen los arroyos del suroccidente: Evaristo Sourdis, Por Fin, La Manga, Las Américas, Santo Domingo de Guzmán.
+  - Distribución: ninguna 83,5 %, incendio 9,8 %, inundación 3,9 %, deslizamiento 2,8 %.
+- **Archivos:** `scripts/build_data.py`, `public/data/real/inmuebles.geojson`, `public/data/real/FUENTES.md`, `README.md`.
+- **Cómo probarlo:** `python scripts/build_data.py` y `npm test` (61/61). En la app, filtra por «Inundación»: deben verse 305 manzanas a lo largo de los arroyos del suroccidente y la ribera.
+- **README actualizado:** «Estado de los datos reales» (método de asignación y distribución).
+- **Pendiente / avisos:** Ronaldo: el cambio está en tu pipeline.
+- **PR:** pendiente.
+
+## 2026-12-08 23:25 · Nombres de barrio legibles y Pregunta 1 que no queda vacía
+- **Qué:**
+  - Los nombres del POT llegaban en MAYÚSCULAS y sin tildes («SIMON BOLIVAR»). `build_data.py` ahora los escribe con mayúscula inicial, los conectores en minúscula y las tildes restituidas: «Simón Bolívar», «Villas de San Pablo», «Paseo de la Castellana», «Los Ángeles II». Se regeneraron los datos; las amenazas no cambian.
+  - La Pregunta 1 muestra siempre las 3 zonas de mayor prioridad y marca «Sin presupuesto» en las que no alcanzan. Antes, si el presupuesto no cubría la primera zona, la respuesta quedaba vacía.
+  - Si el 25 % inicial no financia ni la primera zona, la app arranca en el primer atajo que sí la cubre (50 % con los datos actuales).
+- **Por qué:**
+  - Tras corregir la licuefacción bajó el costo total, y el 25 % ($30,8 mil M) ya no cubría la primera zona ($35,3 mil M), así que la demo arrancaba sin plan.
+  - Los nombres en mayúsculas se leían como datos crudos.
+- **Archivos:** `scripts/build_data.py`, `public/data/real/*.geojson`, `src/components/KeyAnswers.tsx`, `src/App.tsx` (efecto del presupuesto inicial).
+- **Cómo probarlo:** `npm test` (61/61). Al abrir la app, la Pregunta 1 muestra 3 zonas y el presupuesto arranca en 50 %. Con el atajo 10 %, las zonas aparecen con «Sin presupuesto».
+- **README actualizado:** no aplica.
+- **Pendiente / avisos:**
+  - Maxy: se tocó la lógica de `App.tsx`, solo el efecto del presupuesto inicial.
+  - Ronaldo: `nombre_legible()` en tu pipeline.
+  - Revisado y descartado: el incendio en Rebolo y Villanueva viene de focos FIRMS en la vegetación de la orilla y de las islas del Magdalena. Los focos más persistentes de la ciudad son lotes del suroccidente que arden casi cada temporada seca, que es justo la amenaza del reto, así que no se filtran por persistencia.
+- **PR:** pendiente.
+
+## 2026-12-08 23:15 · Fidelidad: la licuefacción del POT ya no se cuenta como deslizamiento
+- **Qué:** en `build_data.py`, la categoría «Licuefacción» de la capa oficial U-10 (remoción en masa) pesaba 0.60 como deslizamiento. Ahora vale 0. Se regeneraron los datos reales.
+- **Por qué:** unas 305 manzanas planas de la ribera (La Luz, Rebolo, La Chinita, Las Flores, Primero de Mayo, Villanueva) salían como «deslizamiento en ladera», y el panel recomendaba muros de contención en zonas sin ladera. La licuefacción es una amenaza sísmica del suelo, no de ladera, y el reto no pide sismo.
+- **Resultado:**
+  - El deslizamiento queda solo en la ladera suroccidental: El Bosque, Me Quejo, La Esmeralda, Nueva Colombia, Carlos Meisel y 7 de Abril.
+  - La ribera conserva la inundación oficial U-11 donde la tiene: La Chinita, La Luz, Rebolo y Villanueva.
+  - Distribución de amenaza dominante: ninguna 84,5 %, incendio 9,9 %, deslizamiento 2,8 %, inundación 2,8 %.
+- **Archivos:** `scripts/build_data.py`, `public/data/real/inmuebles.geojson`, `public/data/real/FUENTES.md`, `README.md`, `src/data/datos.test.ts`.
+- **Cómo probarlo:** `python scripts/build_data.py` (con caché, unos 30 s) y `npm test` (61/61). Hay dos pruebas nuevas: la ribera sin deslizamiento y la ladera con deslizamiento. En la app, filtra por «Deslizamiento»: solo debe aparecer la franja suroccidental.
+- **README actualizado:** «Estado de los datos reales» (distribución).
+- **Pendiente / avisos:**
+  - Ronaldo: el cambio está en tu archivo. Te lo explico para que lo revises en tu PR.
+  - Revisar el incendio en Rebolo y Villanueva, zonas urbanas de ribera.
+- **PR:** pendiente.
+
+## 2026-12-08 23:05 · Trazabilidad por manzana y panel que no tapa los botones del mapa
+- **Qué:**
+  - El adapter ya no descarta los campos `fuente_*`: los guarda en `Inmueble.fuentes`, un campo opcional, así que el esquema sigue igual para otros datasets.
+  - El desglose de cada manzana trae «De dónde sale cada dato». Muestra las 10 variables con su origen en lenguaje simple, etiquetado como Oficial, Dato abierto o Estimado, junto con el código DANE de la manzana y un enlace a `FUENTES.md`.
+  - Con el mapa angosto (menos de 980 px, por container query), el panel de zona baja y deja visibles los botones del mapa, que antes lo tapaban.
+- **Por qué:** el reto pide un riesgo explicable y trazable. Antes la app no mostraba de dónde salía cada dato ni cuáles eran estimados.
+- **Archivos:** `src/data/fuentes.ts` (nuevo), `src/data/adapter.ts`, `src/data/schema.ts`, `src/components/ZonePanel.tsx`, `src/styles.css`, `src/data/datos.test.ts`, `README.md`.
+- **Cómo probarlo:** abre una zona, haz clic en una manzana y despliega «De dónde sale cada dato». `npm test` (59/59), `npm run build`.
+- **README actualizado:** fila «02 · Riesgo explicable» de la tabla de requisitos.
+- **Pendiente / avisos:**
+  - Ronaldo: si agregas un código `fuente_*` nuevo, tradúcelo en `src/data/fuentes.ts`. La prueba falla si queda sin texto.
+  - La Luz, Rebolo y La Chinita salen con «deslizamiento» dominante aunque son zonas planas de ribera. Hay que revisar el cruce con el POT U-10.
+- **PR:** pendiente.
+
 ## 2026-12-08 22:45 · Integración en main y prueba de contrato de datos
 - **Qué:**
   - Se unieron en `main` las ramas `pulido/luis` (PR #1), `pulido/ronaldo` (datos reales), `pulido/steven` (PR #3) y `pulido/pimienta` (PR #2). Único conflicto: el README (datos), resuelto con la versión POT de Ronaldo, conservando la fila de clima NASA POWER y el texto de la UI de Luis.

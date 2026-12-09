@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Inmueble } from '../data/schema'
 import { calcularRiesgo, nivelDe, normalizadorRelativo } from './risk'
 import { aplicarMedida, COSTO_UNITARIO, decidirMedida } from './measures'
-import { evaluar } from './prioritize'
+import { evaluar, soloMonitoreo } from './prioritize'
 import { calcularAlertas, nivelAlerta } from './alertas'
 import { financiar, MEZCLA } from './financiamiento'
 import { desdeCSV, desdeGeoJSON, normalizarAmenaza, normalizarNivel } from '../data/adapter'
@@ -319,5 +319,46 @@ describe('financiamiento mixto', () => {
   it('presupuesto 0 => nada que financiar', () => {
     const f = financiar(evaluar(data, { pesos: { fisica: 0.5 }, presupuesto: 0 }))
     expect(f.total).toBe(0)
+  })
+})
+
+describe('soloMonitoreo', () => {
+  it('vigilar sin críticos puntuales no cuesta; con puntuales o con otra medida sí', () => {
+    expect(soloMonitoreo({ medida: 'vigilar', puntuales: 0 })).toBe(true)
+    expect(soloMonitoreo({ medida: 'vigilar', puntuales: 2 })).toBe(false)
+    expect(soloMonitoreo({ medida: 'comunicar', puntuales: 0 })).toBe(false)
+  })
+})
+
+describe('decidirMedida con arroyo canalizado', () => {
+  const base = { amenazaDominante: 'inundacion' as const, A: 0.7, Vf: 0.6, Vs: 0.4, informal: 0.1, fraccionCritica: 0.1, pesoFisica: 0.5 }
+  it('si el arroyo ya está canalizado, mitigar habla de mantenimiento del canal', () => {
+    const d = decidirMedida({ ...base, canalizado: 0.8 })
+    expect(d.medida).toBe('mitigar')
+    expect(d.razon).toContain('ya está canalizado')
+    expect(d.razon).not.toContain('canalización')
+  })
+  it('en comunicar, dice si el arroyo sigue sin canalizar o ya lo está', () => {
+    const c = { ...base, A: 0.45, Vf: 0.3, Vs: 0.6 }
+    expect(decidirMedida(c).medida).toBe('comunicar')
+    expect(decidirMedida({ ...c, sinCanalizar: 0.4 }).razon).toContain('sin canalizar')
+    expect(decidirMedida({ ...c, canalizado: 0.7 }).razon).toContain('ya está canalizado')
+    expect(decidirMedida(c).razon).not.toContain('canaliza')
+  })
+  it('sin dato o sin canalizar, propone canalización', () => {
+    expect(decidirMedida(base).razon).toContain('canalización')
+    expect(decidirMedida({ ...base, canalizado: 0.2 }).razon).toContain('canalización')
+  })
+})
+
+describe('localidad de la zona', () => {
+  it('es la localidad donde vive la mayoría de la gente, no la del primer inmueble', () => {
+    const datos: Inmueble[] = [
+      { ...base, id: 'a', barrio: 'Limítrofe', localidad: 'Riomar', personas: 10 },
+      { ...base, id: 'b', barrio: 'Limítrofe', localidad: 'Metropolitana', personas: 200 },
+      { ...base, id: 'c', barrio: 'Limítrofe', localidad: 'Metropolitana', personas: 50 },
+    ]
+    const r = evaluar(datos, { pesos: { fisica: 0.5 }, presupuesto: 0 })
+    expect(r.zonas[0].localidad).toBe('Metropolitana')
   })
 })

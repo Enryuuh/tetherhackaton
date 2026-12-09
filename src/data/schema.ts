@@ -31,6 +31,12 @@ export interface Inmueble {
   ipm: number
   /** Fracción de personas dependientes (niños + adultos mayores) 0-1 */
   dependientes: number
+  /** Trazabilidad: origen de cada variable (campos fuente_* del dataset, sin el prefijo) */
+  fuentes?: Record<string, string>
+  /** Contexto opcional: estado del arroyo que influye la manzana (zonificación del Distrito) */
+  arroyo?: 'canalizado' | 'sin canalizar'
+  /** Contraste opcional: nivel de las «Áreas en riesgo» oficiales del Distrito donde cae la manzana */
+  riesgo_pot?: 'bajo' | 'medio' | 'alto' | 'muy alto' | 'ninguna'
 }
 
 export type Nivel = 'bajo' | 'medio' | 'alto' | 'critico'

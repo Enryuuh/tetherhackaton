@@ -1,10 +1,13 @@
+import { useEffect, useRef } from 'react'
 import { AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_COLOR, NIVEL_LABEL } from '../data/schema'
 import { COLOR_AMENAZA, Icono } from './iconos'
-import type { InmuebleEvaluado, Zona } from '../model/prioritize'
+import { plural } from './plural'
+import { soloMonitoreo, type InmuebleEvaluado, type Zona } from '../model/prioritize'
 import type { Pesos } from '../model/risk'
 import { BarraNiveles } from './KeyAnswers'
 import { fmt1, fmt2, fmtCOP } from './format'
 import { TIPO_REPORTE_LABEL, type Reporte } from '../data/reportes'
+import { codigoDane, fuenteLegible, TIPO_FUENTE_LABEL, VARIABLES_FUENTE } from '../data/fuentes'
 
 interface Props {
   zona: Zona
@@ -26,6 +29,43 @@ const ETIQ: Record<string, string> = {
   dependientes: 'Niños y adultos mayores',
   hacinamiento: 'Hacinamiento',
   estrato: 'Estrato bajo',
+}
+
+/** De dónde sale cada dato de la manzana: oficial, dato abierto o estimado. */
+function Trazabilidad({ fuentes, id }: { fuentes: Record<string, string>; id: string }) {
+  const filas = VARIABLES_FUENTE.filter(([k]) => fuentes[k]).map(([k, etiqueta]) => ({ k, etiqueta, ...fuenteLegible(fuentes[k]) }))
+  const estimados = filas.filter((f) => f.tipo === 'estimado').length
+  const dane = codigoDane(id)
+  return (
+    <details className="traza">
+      <summary>
+        De dónde sale cada dato
+        <span className="muted"> · {filas.length - estimados} medidos, {estimados} estimados</span>
+      </summary>
+      <dl>
+        {filas.map((f) => (
+          <div key={f.k}>
+            <dt>{f.etiqueta}</dt>
+            <dd>
+              <span className={`tipo-fuente ${f.tipo}`}>{TIPO_FUENTE_LABEL[f.tipo]}</span> {f.texto}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="small muted">
+        {dane && (
+          <>
+            Código DANE de la manzana: <code>{dane}</code>.{' '}
+          </>
+        )}
+        Métodos, licencias y fechas en{' '}
+        <a href="/data/real/FUENTES.md" target="_blank" rel="noreferrer">
+          FUENTES.md
+        </a>
+        .
+      </p>
+    </details>
+  )
 }
 
 function Desglose({ e, pesos, unidad }: { e: InmuebleEvaluado; pesos: Pesos; unidad: string }) {
@@ -51,7 +91,7 @@ function Desglose({ e, pesos, unidad }: { e: InmuebleEvaluado; pesos: Pesos; uni
         </div>
       )}
       <div className="small muted">
-        {AMENAZA_LABEL[i.amenaza_tipo]} · {i.personas} personas en {i.hogares} hogar(es) · estrato {i.estrato} · {i.pisos} piso(s)
+        {AMENAZA_LABEL[i.amenaza_tipo]} · {plural(i.personas, 'persona')} en {plural(i.hogares, 'hogar', 'hogares')} · estrato {i.estrato} · {plural(i.pisos, 'piso')}
         {i.informal ? ' · informal' : ''}
       </div>
       <div className="cols">
@@ -78,16 +118,37 @@ function Desglose({ e, pesos, unidad }: { e: InmuebleEvaluado; pesos: Pesos; uni
             {' '}→ riesgo {fmt1(r.score)} → <b>{fmt1(e.scoreDespues)}</b> ({NIVEL_LABEL[e.nivelDespues]})
           </>
         ) : (
-          ' (zona fuera del presupuesto actual)'
+          e.medida === 'vigilar' ? ' (monitoreo comunitario, sin obra)' : ' (zona fuera del presupuesto actual)'
         )}
       </div>
+      {i.riesgo_pot && (
+        <div className="small contraste-pot">
+          {i.riesgo_pot === 'ninguna' ? (
+            <>Contraste: el mapa oficial de riesgo del Distrito no la incluye en ninguna área en riesgo{i.amenaza_tipo === 'incendio' ? ' (ese mapa no cubre el incendio de vegetación)' : ''}.</>
+          ) : (
+            <>
+              Contraste: el mapa oficial de riesgo del Distrito la pone en riesgo <b>{i.riesgo_pot}</b>.
+            </>
+          )}{' '}
+          <span className="muted">Fuente: «Áreas en riesgo» del Distrito de Barranquilla, según el POT vigente.</span>
+        </div>
+      )}
+      {i.fuentes && <Trazabilidad fuentes={i.fuentes} id={i.id} />}
     </div>
   )
 }
 
 export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmuebles', reportes = [], onBorrarReporte, alerta, onClose }: Props) {
+  const ref = useRef<HTMLElement>(null)
+  // En celular el panel vive dentro del mapa: si la zona se eligió desde la lista de abajo, quedaría fuera de la vista.
+  useEffect(() => {
+    const el = ref.current
+    if (!el || !window.matchMedia('(max-width: 900px)').matches) return
+    el.scrollTop = 0
+    if (el.getBoundingClientRect().top < 0 || el.getBoundingClientRect().top > window.innerHeight * 0.6) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [z.barrio])
   return (
-    <aside className="panel card">
+    <aside ref={ref} className="panel card">
       <button className="close" onClick={onClose} aria-label="Cerrar">
         ×
       </button>
@@ -104,7 +165,7 @@ export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmueble
           <Icono n={z.amenazaDominante} size={14} color={COLOR_AMENAZA[z.amenazaDominante]} grosor={2.4} />
           {AMENAZA_LABEL[z.amenazaDominante]} dominante
         </span>
-        {z.enPlan ? <span className="tag ok">En el plan</span> : <span className="tag">Fuera de presupuesto</span>}
+        {soloMonitoreo(z) ? <span className="tag">Monitoreo sin costo</span> : z.enPlan ? <span className="tag ok">En el plan</span> : <span className="tag">Fuera de presupuesto</span>}
       </div>
       {alerta && <div className={`alerta-zona ${alerta}`}><Icono n="alerta" size={15} /> Alerta {alerta} con el clima seleccionado: avisar a la comunidad.</div>}
       <p className="razon">{z.razon}</p>
@@ -159,6 +220,28 @@ export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmueble
       <BarraNiveles niveles={z.niveles} total={z.n} />
       <div className="small muted">Riesgo si se ejecuta · {fmt1(z.enPlan ? z.scoreMedioDespues : z.scoreMedio)}</div>
       <BarraNiveles niveles={z.enPlan ? z.nivelesDespues : z.niveles} total={z.n} />
+      {unidad === 'manzanas' && (
+        <div className="notas-fuente">
+          <div className="small eyebrow">De dónde sale</div>
+          {z.fueraDeBarrio > 0 && z.fueraDeBarrio >= 0.1 * z.n && (
+            <p className="small muted nota-fuente">
+              {plural(z.fueraDeBarrio, 'manzana')} de {z.n} ({z.personasFueraDeBarrio.toLocaleString('es-CO')} personas) quedan fuera del polígono oficial del barrio (POT, U-17) y
+              se asignaron al barrio más cercano. Puede ser una urbanización reciente que el mapa de barrios no incluye.
+            </p>
+          )}
+          {(z.amenazaDominante === 'inundacion' || z.amenazaDominante === 'deslizamiento') && (
+            <p className="small muted nota-fuente">
+              Amenaza tomada del mapa oficial del POT de Barranquilla ({z.amenazaDominante === 'inundacion' ? 'U-11, inundación' : 'U-10, remoción en masa'}; Decreto 0893 de 2024).
+            </p>
+          )}
+          {z.amenazaDominante === 'incendio' && (
+            <p className="small muted nota-fuente">
+              Barranquilla no publica un mapa oficial de amenaza por incendio. Este nivel es un indicador hecho con focos de calor satelitales
+              (NASA FIRMS, 2001–2025) y la vegetación de ESA WorldCover. Un foco se ubica con ~375 m de precisión y puede ser una quema de lote o de basura.
+            </p>
+          )}
+        </div>
+      )}
       {inmueble ? <Desglose e={inmueble} pesos={pesos} unidad={unidad} /> : <p className="small hint">Haz clic en un punto del mapa para ver por qué tiene ese riesgo.</p>}
     </aside>
   )

@@ -111,7 +111,9 @@ export function percentil(ordenado: number[], v: number): number {
 export const multDeIndice = (idx: number) => MULT_MIN + (MULT_MAX - MULT_MIN) * Math.max(0, Math.min(1, idx))
 
 const mm = (x: number) => `${Math.round(x)} mm`
-const pct = (x: number) => `percentil ${Math.round(x * 100)}`
+/** «percentil 100» no lo entiende nadie: se dice contra la historia de la serie. */
+const pct = (x: number, desde: string) =>
+  x >= 0.995 ? `el mayor desde ${desde}` : x <= 0.005 ? `el menor desde ${desde}` : `mayor que el ${Math.round(x * 100)} % de los días desde ${desde}`
 
 /** Índice indexado por la posición i de la serie. */
 export function escenarioEn(d: Derivados, i: number): EscenarioClima {
@@ -120,6 +122,7 @@ export function escenarioEn(d: Derivados, i: number): EscenarioClima {
   const pSeco = percentil(d.orden.diasSecos, d.diasSecos[i])
   const pT = percentil(d.orden.tmax, d.tmax[i])
   const pH = percentil(d.orden.hr, d.hr[i])
+  const desde = d.fechas[0]?.slice(0, 4) ?? ''
 
   const indice: Multiplicadores = {
     // Arroyos: crecientes súbitas por lluvia intensa de los últimos días
@@ -145,9 +148,9 @@ export function escenarioEn(d: Derivados, i: number): EscenarioClima {
     indice,
     mult,
     explicacion: {
-      inundacion: `Lluvia de 3 días ${mm(d.lluvia3[i])} (${pct(p3)}), de 30 días ${mm(d.lluvia30[i])}`,
-      deslizamiento: `Lluvia de 30 días ${mm(d.lluvia30[i])} (${pct(p30)}): suelo ${p30 > 0.66 ? 'saturado' : p30 > 0.33 ? 'húmedo' : 'seco'}`,
-      incendio: `${d.diasSecos[i]} días sin lluvia (${pct(pSeco)}), máx. ${d.tmax[i].toFixed(1)} °C, humedad ${Math.round(d.hr[i])}%`,
+      inundacion: `Lluvia de 3 días ${mm(d.lluvia3[i])} (${pct(p3, desde)}), de 30 días ${mm(d.lluvia30[i])}`,
+      deslizamiento: `Lluvia de 30 días ${mm(d.lluvia30[i])} (${pct(p30, desde)}): suelo ${p30 > 0.66 ? 'saturado' : p30 > 0.33 ? 'húmedo' : 'seco'}`,
+      incendio: `${d.diasSecos[i]} días sin lluvia (${pct(pSeco, desde)}), máx. ${d.tmax[i].toFixed(1)} °C, humedad ${Math.round(d.hr[i])}%`,
     },
   }
 }

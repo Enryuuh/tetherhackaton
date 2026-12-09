@@ -15,6 +15,7 @@ import type { FeatureCollection, Geometry } from 'geojson'
 import 'maplibre-gl/dist/maplibre-gl.css'
 // El worker de MapLibre 6 se resuelve con una URL relativa que el build de Vite no copia:
 // lo importamos como asset para que exista en dist/ (si no, el mapa no carga en Vercel).
+import { plural } from './plural'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 setWorkerUrl(workerUrl)
 import { AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_COLOR, NIVEL_LABEL, type Amenaza, type Medida, type Nivel } from '../data/schema'
@@ -155,6 +156,7 @@ function aGeoJSON(items: InmuebleEvaluado[]): FeatureCollection {
         score: Math.round(e.riesgo.score),
         scoreD: Math.round(e.scoreDespues),
         personas: e.inmueble.personas,
+        pot: e.inmueble.riesgo_pot ?? '',
         r: Math.max(0.7, Math.min(1.5, Math.sqrt(e.inmueble.personas / med))),
         expuesto: e.inmueble.amenaza_tipo !== 'ninguna' ? 1 : 0,
       },
@@ -260,7 +262,7 @@ function htmlBarrio(p: Record<string, unknown>, despues: boolean): string {
   const crit = despues ? p.criticosD : p.criticos
   return `<div class="tt">${head}
     <div class="tt-row"><span class="tt-chip" style="background:${NIVEL_COLOR[n]}">Riesgo promedio ${s} · ${NIVEL_LABEL[n]}</span></div>
-    <div class="tt-sub">Prioridad #${p.orden} · ${MEDIDA_LABEL[p.medida as Medida]}${p.enPlan === 1 ? ' (en el plan)' : ''} · ${crit} crítico(s)</div>
+    <div class="tt-sub">Prioridad #${p.orden} · ${MEDIDA_LABEL[p.medida as Medida]}${p.enPlan === 1 ? ' (en el plan)' : ''} · ${plural(Number(crit), 'crítico')}</div>
     <div class="tt-sub">${Number(despues ? p.personasRiesgoD : p.personasRiesgo).toLocaleString('es-CO')} personas-equivalentes en riesgo</div>
   </div>`
 }
@@ -287,6 +289,7 @@ function htmlTooltip(p: Record<string, unknown>, despues: boolean): string {
     <div class="tt-head"><b>${esc(String(p.barrio))}</b><span>${esc(String(p.id))}</span></div>
     <div class="tt-row">${chip(antes, p.score)}${cambio ? ` → ${chip(desp, p.scoreD)}` : ''}</div>
     <div class="tt-sub">${AMENAZA_LABEL[p.amenaza as Amenaza]} · ${p.personas} personas · ${MEDIDA_LABEL[p.medida as Medida]}</div>
+    ${p.pot && p.pot !== 'ninguna' ? `<div class="tt-sub">Mapa oficial del Distrito: riesgo ${esc(String(p.pot))}</div>` : ''}
   </div>`
 }
 
@@ -321,15 +324,39 @@ function tematizarBase(map: MLMap) {
 }
 
 /** Caja del núcleo urbano (percentiles 3–97 de longitud y latitud): ignora barrios sueltos lejanos. */
-function nucleo(items: InmuebleEvaluado[]): LngLatBounds {
+function nucleo(items: InmuebleEvaluado[], p = 0.03): LngLatBounds {
   const b = new LngLatBounds()
   if (!items.length) return b
   const lon = items.map((e) => e.inmueble.lon).sort((x, y) => x - y)
   const lat = items.map((e) => e.inmueble.lat).sort((x, y) => x - y)
   const q = (v: number[], p: number) => v[Math.min(v.length - 1, Math.floor(p * v.length))]
-  b.extend([q(lon, 0.03), q(lat, 0.03)])
-  b.extend([q(lon, 0.97), q(lat, 0.97)])
+  b.extend([q(lon, p), q(lat, p)])
+  b.extend([q(lon, 1 - p), q(lat, 1 - p)])
   return b
+}
+
+/**
+ * Margen real que tapan los controles flotantes: mide los botones de arriba y la leyenda abierta
+ * de abajo (en el proyector la leyenda ocupa ~25 % del alto y tapaba la ladera sur).
+ */
+function margenesOcupados(map: MLMap) {
+  const cont = map.getContainer()
+  const r = cont.getBoundingClientRect()
+  const H = r.height || 1
+  let top = 16
+  let bottom = 16
+  const wrap = cont.closest('.map-wrap')
+  if (wrap)
+    for (const el of Array.from(wrap.children) as HTMLElement[]) {
+      if (el.contains(cont) || el.classList.contains('panel')) continue
+      const e = el.getBoundingClientRect()
+      if (!e.height || !e.width) continue
+      if (e.top - r.top < H / 2) top = Math.max(top, e.bottom - r.top + 12)
+      else bottom = Math.max(bottom, r.bottom - e.top + 12)
+    }
+  // A los lados, aire para los rótulos de zona (en el celular «3. Villanueva» quedaba cortado en el borde)
+  const lado = Math.min(90, r.width * 0.26)
+  return { top: Math.min(top, H * 0.3), bottom: Math.min(bottom, H * 0.35), left: lado, right: lado }
 }
 
 /** Cámara inclinada sobre una caja: deja aire arriba (botones) y abajo (rótulos y leyenda). */
@@ -513,6 +540,49 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         layout: { 'line-join': 'round' },
         paint: { 'line-color': '#5eead4', 'line-width': 2.2, 'line-opacity': 0, 'line-opacity-transition': { duration: 900 } },
       })
+      // Zonas oficiales de inundación del Distrito (POT U-11): en Barranquilla el arroyo corre por la
+      // calle, así que estas franjas son las calles que se vuelven río. OSM casi no las tiene.
+      map.addSource('inundacion-pot', { type: 'geojson', data: '/data/real/inundacion_pot.geojson' })
+      map.addLayer({
+        id: 'inundacion-pot',
+        type: 'fill',
+        source: 'inundacion-pot',
+        minzoom: 11,
+        paint: {
+          'fill-color': ['match', ['get', 'nivel'], 'alto', '#1d4ed8', 'medio', '#3b82f6', '#93c5fd'],
+          'fill-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0.35, 14, 0.6],
+        },
+      })
+      // Borde claro: las franjas de calle miden ~7 m y sin él se pierden sobre el relleno del barrio
+      map.addLayer({
+        id: 'inundacion-pot-borde',
+        type: 'line',
+        source: 'inundacion-pot',
+        minzoom: 12,
+        paint: {
+          'line-color': ['match', ['get', 'nivel'], 'alto', '#60a5fa', 'medio', '#7dd3fc', '#bae6fd'],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.6, 15, 1.6],
+          'line-opacity': 0.85,
+        },
+      })
+      // Influencia de arroyos del Distrito: dónde el arroyo ya está canalizado y dónde no. Solo se
+      // dibuja el borde de lo NO canalizado (ahí la canalización sigue pendiente); lo canalizado va en el tooltip.
+      map.addSource('arroyos-estado', { type: 'geojson', data: '/data/real/arroyos_estado.geojson' })
+      map.addLayer({
+        id: 'arroyos-estado',
+        type: 'fill',
+        source: 'arroyos-estado',
+        minzoom: 11,
+        paint: { 'fill-color': '#000', 'fill-opacity': 0 },
+      })
+      map.addLayer({
+        id: 'arroyos-sin-canalizar',
+        type: 'line',
+        source: 'arroyos-estado',
+        minzoom: 11,
+        filter: ['==', ['get', 'estado'], 'no canalizado'],
+        paint: { 'line-color': '#e2e8f0', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.8, 15, 1.8], 'line-dasharray': [1.5, 1.5], 'line-opacity': 0.75 },
+      })
       // Arroyos y caños de OSM (vienen en las teselas de CARTO) por encima de los barrios:
       // son el contexto de la amenaza de inundación, con su nombre al acercarse
       const agua = map.getLayer('waterway')
@@ -645,8 +715,14 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         id: 'zonas-label',
         type: 'symbol',
         source: 'zonas',
-        // Con muchos barrios, a zoom bajo solo se rotulan las zonas del plan y las 12 primeras
-        filter: ['any', ['>=', ['zoom'], 14], ['==', ['get', 'enPlan'], 1], ['<=', ['get', 'orden'], 12]],
+        // Con muchos barrios, se rotula por escalones: la ciudad entera solo con el plan y las 6 primeras
+        // (las insignias siempre se dibujan y a zoom bajo se amontonaban), luego las 12 primeras, y todas de cerca
+        filter: [
+          'any',
+          ['>=', ['zoom'], 14],
+          ['==', ['get', 'enPlan'], 1],
+          ['<=', ['get', 'orden'], ['step', ['zoom'], 6, 12.5, 12]],
+        ],
         layout: {
           'icon-image': ['get', 'icono'],
           // Las zonas del plan, más grandes que las que quedan fuera del presupuesto
@@ -655,9 +731,14 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
           'text-field': ['get', 'label'],
           'text-size': ['interpolate', ['linear'], ['zoom'], 11, 10.5, 15, 14],
           'text-font': ['Open Sans Bold', 'Noto Sans Bold'],
-          'text-anchor': 'left',
-          'text-offset': ['interpolate', ['linear'], ['zoom'], 11, ['literal', [1.2, 0]], 15, ['literal', [1.5, 0]]],
+          // El rótulo prueba otro lado del icono si choca (antes, a zoom bajo, «2. El Bosque» desaparecía
+          // tapado por «1. Villas de San Pablo»)
+          'text-variable-anchor': ['left', 'right', 'top', 'bottom'],
+          'text-radial-offset': ['interpolate', ['linear'], ['zoom'], 11, 1.2, 15, 1.5],
+          'text-justify': 'auto',
           'text-optional': true,
+          // La insignia siempre se dibuja (a zoom bajo solo hay plan + 12 primeras); el texto sí evita choques
+          'icon-allow-overlap': true,
           'symbol-sort-key': ['get', 'orden'],
         },
         paint: {
@@ -728,12 +809,28 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         const etiqueta = !f && map.queryRenderedFeatures(ev.point, { layers: ['zonas-label'] }).length > 0
         const poli = !f ? map.queryRenderedFeatures(ev.point, { layers: ['barrios-fill', 'barrios-3d'] })[0] : undefined
         const bajo = poli ?? map.queryRenderedFeatures(ev.point, { layers: ['barrios-fill', 'barrios-3d'] })[0]
+        const agua = !f && map.getLayer('inundacion-pot') ? map.queryRenderedFeatures(ev.point, { layers: ['inundacion-pot'] })[0] : undefined
+        const arroyo = agua && map.getLayer('arroyos-estado') ? map.queryRenderedFeatures(ev.point, { layers: ['arroyos-estado'] })[0] : undefined
         marcarHover(bajo && bajo.properties.nivelA !== 'nodata' ? String(bajo.properties.barrio) : null)
         map.getCanvas().style.cursor = f || etiqueta || (poli && poli.properties.nivelA !== 'nodata') ? 'pointer' : ''
         if (f) {
           tooltip
             .setLngLat((f.geometry as unknown as { coordinates: [number, number] }).coordinates)
             .setHTML(htmlTooltip(f.properties, datosRef.current.despues))
+            .addTo(map)
+        } else if (agua) {
+          // Franja oficial de inundación: nivel, lámina de agua y fuente (trazabilidad del dato)
+          const n = String(agua.properties.nivel)
+          tooltip
+            .setLngLat(ev.lngLat)
+            .setHTML(
+              `<div class="tt"><div class="tt-head"><b>Zona que se inunda</b><span>Amenaza ${esc(n)}</span></div>` +
+                `<div class="tt-sub">Lámina de agua: ${esc(String(agua.properties.profundidad))}${poli ? ` · ${esc(String(poli.properties.barrio))}` : ''}</div>` +
+                (arroyo
+                  ? `<div class="tt-sub">Arroyo ${arroyo.properties.estado === 'canalizado' ? 'ya canalizado' : '<b>sin canalizar</b>'} (Distrito, influencia de arroyos)</div>`
+                  : '') +
+                `<div class="tt-sub">POT de Barranquilla, mapa U-11 (Decreto 0893 de 2024)</div></div>`,
+            )
             .addTo(map)
         } else if (poli) {
           tooltip.setLngLat(ev.lngLat).setHTML(htmlBarrio(poli.properties, datosRef.current.despues)).addTo(map)
@@ -773,11 +870,13 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       const n = inmuebles.length
       if (n && encuadrado.current === 0) {
         encuadrado.current = n
-        const b = new LngLatBounds()
-        inmuebles.forEach((e) => b.extend([e.inmueble.lon, e.inmueble.lat]))
-        // Margen para los botones de arriba y la leyenda de abajo
-        const alto = map.getContainer().clientHeight
-        map.fitBounds(b, { padding: { top: Math.min(70, alto * 0.12), bottom: Math.min(120, alto * 0.1), left: 20, right: 20 }, duration: 0 })
+        // Núcleo urbano (sin las manzanas rurales sueltas del oeste) más las 3 zonas prioritarias,
+        // para que la ciudad se vea grande y ninguna respuesta de la Pregunta 1 quede fuera
+        const b = nucleo(inmuebles, 0.02)
+        const top = new Set(zonas.filter((z) => z.orden <= 3).map((z) => z.barrio))
+        inmuebles.forEach((e) => top.has(e.inmueble.barrio) && b.extend([e.inmueble.lon, e.inmueble.lat]))
+        // Margen para los botones de arriba y la leyenda de abajo, medidos en pantalla
+        map.fitBounds(b, { padding: margenesOcupados(map), duration: 0 })
       }
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -861,7 +960,7 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         if (datosRef.current.despues && !plan.isEmpty()) encuadre3D(map, plan, 1300, 0.2)
         else encuadre3D(map, b, 1300)
       }
-      else map.fitBounds(b, { pitch: 0, bearing: 0, padding: { top: 70, bottom: 70, left: 20, right: 20 }, duration: 900 })
+      else map.fitBounds(b, { pitch: 0, bearing: 0, padding: margenesOcupados(map), duration: 900 })
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tresD])
@@ -943,7 +1042,8 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
     if (b.isEmpty()) return
     // En pantalla ancha el panel de zona tapa la derecha: se encuadra en el espacio libre de la izquierda
     const { clientWidth: ancho, clientHeight: alto } = map.getContainer()
-    const panel = ancho >= 760 ? Math.min(470, ancho * 0.48) : 30
+    // En tableta el panel mide 360 px (styles.css); en celular ocupa todo el ancho y no hay espacio libre
+    const panel = ancho >= 760 ? Math.min(470, ancho * 0.48) : ancho >= 560 ? 420 : 30
     const padding = { top: Math.min(110, alto * 0.2), bottom: Math.min(70, alto * 0.12), left: 40, right: panel }
     if (tresDRef.current) map.fitBounds(b, { padding, maxZoom: 15, pitch: 55, bearing: -20, duration: 900 })
     else map.fitBounds(b, { padding, maxZoom: 15.5, duration: 900 })
