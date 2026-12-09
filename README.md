@@ -48,7 +48,7 @@ El riesgo es **explicable**: la herramienta no solo dice «este inmueble es crí
 | **Reubicar** | Deslizamiento muy alto con ocupación informal, o viviendas informales sobre el cauce. Se reubican solo los críticos y el resto se mitiga. |
 | **Mitigar** | Amenaza alta. Se baja en la fuente: canalización de arroyos, muros de contención, limpieza de lotes y franjas cortafuego. |
 | **Comunicar** | Amenaza media con hogares muy vulnerables: alerta temprana, simulacros y plan comunitario. |
-| **Vigilar** | Amenaza baja: monitoreo. |
+| **Vigilar** | Amenaza baja: monitoreo comunitario, sin costo para el plan (la app lo marca «Monitoreo sin costo»). |
 
 **Por qué.** Cada zona trae su razón escrita en lenguaje simple, sin fórmulas. Por ejemplo: *«Ladera muy inestable y 54% de las viviendas son informales: una obra no garantiza la seguridad. Se reubican los hogares en riesgo crítico y el resto de la zona se protege con obras»*. Los números de cada factor están en el panel de la zona.
 
@@ -59,16 +59,16 @@ El riesgo es **explicable**: la herramienta no solo dice «este inmueble es crí
 3. Al pulsar **«Ejecutar plan»** aplica a cada inmueble el efecto de su medida y recalcula el riesgo. Por ejemplo, mitigar una inundación baja la amenaza 55% y comunicar baja la vulnerabilidad social 40%.
 4. Muestra cuántos críticos bajan de nivel, la inversión, el porcentaje de personas en riesgo que se reduce y el mapa antes y después.
 
-Con los **datos reales** (7.812 manzanas del censo DANE 2018) hay **270 manzanas críticas, con 29.107 personas**. Atender todo costaría ≈ $1,1 billones (costos referenciales):
+Con los **datos reales** (7.812 manzanas del censo DANE 2018, amenazas oficiales del POT) hay **31 manzanas críticas, con 4.254 personas**. Atender todo costaría ≈ $120,6 mil M (costos referenciales). La primera zona, Villas de San Pablo, cuesta $35,3 mil M; por eso con 10 % o 25 % no se financia ninguna, y la app arranca en el primer atajo que sí la cubre (50 %). La Pregunta 1 muestra igual las 3 zonas prioritarias, porque el orden no depende del presupuesto.
 
 | Presupuesto | Zonas | Críticas que bajan de nivel | Personas que salen de crítico | Personas en riesgo |
 |---|---|---|---|---|
-| 10% ($84 mil M) | 2 | 25 de 270 | 2.921 | −5% |
-| **25% ($205 mil M)** | **8** | **56 de 270** | **6.339** | **−14%** |
-| 50% ($539 mil M) | 16 | 124 de 270 | 14.339 | −24% |
-| 100% ($1,1 billones) | 119 | 270 de 270 | 29.107 | −50% |
+| 10% ($12,1 mil M) | 0 | 0 de 31 | 0 | 0% |
+| 25% ($30,1 mil M) | 0 | 0 de 31 | 0 | 0% |
+| **50% ($60,3 mil M)** | **6** | **11 de 31** | **1.218** | **−15%** |
+| 100% ($120,6 mil M) | 51 | 31 de 31 | 4.254 | −37% |
 
-Con la semilla sintética (si no está el GeoJSON real) y 25% del presupuesto: 3 zonas, 40 de 89 críticos bajan de nivel y −14% de personas en riesgo.
+Con la semilla sintética (si no está el GeoJSON real) y 25% del presupuesto: 3 zonas, 40 de 89 críticos bajan de nivel y −14% de personas en riesgo. Cifras calculadas el 9 dic. 2026 con los pesos por defecto, año normal y todas las amenazas.
 
 ### El clima real cambia el plan (NASA POWER)
 La amenaza de cada inmueble es **estructural** (dónde está). El **clima es el detonante**: con 25 años de datos diarios de NASA POWER para Barranquilla (lluvia, temperatura, humedad y viento, 2001–2026), la herramienta ajusta la amenaza según la fecha:
@@ -129,10 +129,10 @@ Una SPA con tres piezas:
 ### 01 · Mapa interactivo
 - **Barrios:** cada polígono se pinta con el nivel de su riesgo promedio (manzanas expuestas), antes o después del plan. Gris = sin amenaza registrada; borde punteado = sin datos del censo. Así ninguna parte de la ciudad queda en blanco.
 - **Puntos:** cada manzana (o inmueble) expuesta se colorea por nivel: bajo, medio, alto o crítico. El tamaño depende de las personas. Las de riesgo bajo quedan semitransparentes y los críticos tienen un resplandor rojo, que se apaga al ejecutar el plan. Al acercarse, cada punto muestra el icono de su amenaza.
-- **Iconos de zona:** cada zona lleva una insignia con el icono y el color de su medida (reubicar, mitigar, comunicar, vigilar) y una mini-insignia de su amenaza dominante (inundación, deslizamiento, incendio), más «orden. barrio». Las zonas del plan se ven más grandes. A zoom bajo solo aparecen las zonas del plan y las 12 primeras; al acercarse, todas.
+- **Iconos de zona:** cada zona lleva una insignia con el icono y el color de su medida (reubicar, mitigar, comunicar, vigilar) y una mini-insignia de su amenaza dominante (inundación, deslizamiento, incendio), más «orden. barrio». Las zonas del plan se ven más grandes. Con la ciudad entera a la vista se rotulan las zonas del plan y las 6 primeras; desde zoom 12,5, las 12 primeras, y desde zoom 14, todas. El rótulo cambia de lado si choca con otro, para que ninguna de las 3 primeras desaparezca.
 - **Alertas y reportes:** los barrios en alerta llevan un triángulo rojo o naranja y un contorno que late unos segundos y luego queda fijo (sin animación si el sistema pide menos movimiento). Los reportes ciudadanos son pines violetas con el icono del tipo de reporte.
-- **Mapa base** en los colores del hackathon: fondo navy, agua azul y **arroyos y caños de OSM resaltados** sobre los barrios, con su nombre al acercarse (los arroyos chicos solo aparecen de cerca). Son el contexto de la amenaza de inundación.
-- **Leyenda** con los mismos iconos del mapa (riesgo, medida, amenaza, alertas, reportes). Se pliega sola cuando se abre el panel de zona o el de alertas, y en el celular arranca plegada.
+- **Mapa base** en los colores del hackathon: fondo navy, agua azul y **arroyos y caños de OSM resaltados** sobre los barrios, con su nombre al acercarse (los arroyos chicos solo aparecen de cerca). Encima van las **zonas que se inundan según el POT** (U-11), en azul por nivel. Al pasar el cursor se ve el nivel, la lámina de agua y la fuente. En Barranquilla el arroyo corre por la calle, y OSM casi no tiene esos tramos.
+- **Leyenda** con los mismos iconos del mapa (riesgo, medida, amenaza, alertas, reportes). Se pliega sola cuando se abre el panel de zona o el de alertas, y arranca plegada en el celular y en pantallas de poca altura (proyector de 1280×720). El encuadre inicial mide los botones y la leyenda para que no tapen la ciudad.
 - **Vista 3D:** cada barrio se levanta según sus personas-equivalentes en riesgo (Σ riesgo/100 × personas, el criterio de prioridad), coloreado por su riesgo promedio. Al ejecutar el plan, las columnas bajan en ~1 s y la cámara se acerca a las zonas atendidas.
 - **Resultado del plan en el mapa:** al ejecutarlo, las zonas del plan se encienden con un contorno verde y su rótulo suma «−X % en riesgo» (cuánto bajan sus personas-equivalentes en riesgo).
 - **Zona seleccionada:** el mapa encuadra el barrio completo en el espacio libre a la izquierda del panel de zona, para que el panel no lo tape.
@@ -207,7 +207,7 @@ multiplicador    = 0,6 + 0,8 × índice      (índice 0,5 = año típico = ×1)
 
 **Orden de intervención.** Las zonas se ordenan por *personas-equivalentes en riesgo* = Σ (riesgo/100 × personas). Primero va donde más gente está en más peligro.
 
-**Presupuesto.** Con un slider se fija el presupuesto. Las zonas se financian en orden estricto de prioridad hasta que la siguiente no alcance (no se salta a zonas menos prioritarias más baratas; así más presupuesto nunca da peor resultado), con costos referenciales **por hogar**: reubicar $180 M, mitigar $6 M, comunicar $0,15 M COP. En los datos reales cada punto es una manzana (≈ 39 hogares en promedio), así que el costo se multiplica por sus hogares. Las zonas en vigilar sin críticos no consumen presupuesto. En el ranking, una línea marca «Hasta aquí alcanza el presupuesto».
+**Presupuesto.** Con un slider se fija el presupuesto. Las zonas se financian en orden estricto de prioridad hasta que la siguiente no alcance (no se salta a zonas menos prioritarias más baratas; así más presupuesto nunca da peor resultado), con costos referenciales **por hogar**: reubicar $180 M, mitigar $6 M, comunicar $0,15 M COP. Son supuestos del equipo, **por verificar** (`docs/investigacion/costos.md`); como referencia, el tope de la VIS en Barranquilla es 150 SMMLV (Decreto 1467 de 2019), ≈ $263 M con el mínimo de 2026. En los datos reales cada punto es una manzana (≈ 39 hogares en promedio), así que el costo se multiplica por sus hogares. Las zonas en vigilar sin críticos no consumen presupuesto. En el ranking, una línea marca «Hasta aquí alcanza el presupuesto».
 
 **Ningún crítico queda solo vigilado.** Si una zona recibe vigilar o comunicar pero tiene inmuebles críticos, esos críticos reciben **mitigación puntual**, y su costo suma al de la zona.
 

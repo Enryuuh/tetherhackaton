@@ -19,6 +19,20 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 02:15 · README al día con los cambios del 8 y 9 de diciembre
+- **Qué:** se actualizaron en el README:
+  - la tabla de la Pregunta 2, recalculada con los datos actuales: 31 manzanas críticas, total $120,6 mil M y 50 % → 6 zonas, 11 de 31, −15 %. La tabla anterior decía 270 críticas.
+  - el texto de por qué 10 % y 25 % no financian ninguna zona;
+  - los rótulos por escalones de zoom;
+  - la capa «Zonas que se inundan (POT)»;
+  - la leyenda plegada en el proyector;
+  - «Vigilar» como monitoreo sin costo;
+  - los costos marcados «por verificar», con el tope VIS.
+- **Por qué:** el README debe describir la app tal como queda. La tabla vieja contradecía lo que el jurado ve en pantalla.
+- **Cómo se calculó:** `evaluar` con `PESOS_DEFAULT`, `SIN_CLIMA`, todas las amenazas y vulnerabilidad relativa, igual que la app (script temporal de vitest, borrado después).
+- **Archivos:** `README.md`.
+- **PR:** pendiente.
+
 ## 2026-12-09 02:00 · Alertas: la lluvia se compara con la historia en vez de decir «percentil 100»
 - **Qué:** en el detalle del clima y de las alertas, «(percentil 100)» pasa a «(el mayor desde 2001)». Los demás casos dicen «mayor que el 87 % de los días desde 2001», y el mínimo dice «el menor desde 2001». El año sale de la primera fecha de la serie NASA POWER.
 - **Por qué:** «percentil 100» es jerga y se lee como texto generado. El jurado entiende de inmediato «el mayor desde 2001».
