@@ -19,6 +19,16 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 00:10 · Mapa: vista inicial más cerca y las 3 zonas prioritarias siempre rotuladas
+- **Qué:**
+  - El encuadre inicial usa el núcleo urbano (`nucleo(…, 0.02)`) más las manzanas de las 3 zonas prioritarias, en vez de todas las manzanas. Las rurales sueltas del oeste ya no alejan la vista: la escala pasa de 5 km a 3 km a 1280×720.
+  - Los rótulos de zona usan anclaje variable (`text-variable-anchor`) y la insignia siempre se dibuja (`icon-allow-overlap`).
+- **Por qué:** a zoom bajo, el rótulo «1. Villas de San Pablo» tapaba la insignia de «2. El Bosque», que desaparecía del mapa aunque era la respuesta #2 de la Pregunta 1.
+- **Archivos:** `src/components/Map.tsx`.
+- **Cómo probarlo:** `npm run build && npm run preview` a 1280×720. Al cargar deben verse rotuladas las zonas 1, 2 y 3, y la ciudad más grande.
+- **README actualizado:** no aplica.
+- **PR:** pendiente.
+
 ## 2026-12-08 23:55 · Proyector: el mapa encuadra la ciudad entera sin que la tapen los controles
 - **Qué:**
   - El encuadre inicial y la vuelta a 2D del mapa miden en pantalla los botones de arriba y la leyenda de abajo (`margenesOcupados` en `Map.tsx`), en vez de usar márgenes fijos.

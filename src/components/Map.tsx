@@ -321,14 +321,14 @@ function tematizarBase(map: MLMap) {
 }
 
 /** Caja del núcleo urbano (percentiles 3–97 de longitud y latitud): ignora barrios sueltos lejanos. */
-function nucleo(items: InmuebleEvaluado[]): LngLatBounds {
+function nucleo(items: InmuebleEvaluado[], p = 0.03): LngLatBounds {
   const b = new LngLatBounds()
   if (!items.length) return b
   const lon = items.map((e) => e.inmueble.lon).sort((x, y) => x - y)
   const lat = items.map((e) => e.inmueble.lat).sort((x, y) => x - y)
   const q = (v: number[], p: number) => v[Math.min(v.length - 1, Math.floor(p * v.length))]
-  b.extend([q(lon, 0.03), q(lat, 0.03)])
-  b.extend([q(lon, 0.97), q(lat, 0.97)])
+  b.extend([q(lon, p), q(lat, p)])
+  b.extend([q(lon, 1 - p), q(lat, 1 - p)])
   return b
 }
 
@@ -677,9 +677,14 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
           'text-field': ['get', 'label'],
           'text-size': ['interpolate', ['linear'], ['zoom'], 11, 10.5, 15, 14],
           'text-font': ['Open Sans Bold', 'Noto Sans Bold'],
-          'text-anchor': 'left',
-          'text-offset': ['interpolate', ['linear'], ['zoom'], 11, ['literal', [1.2, 0]], 15, ['literal', [1.5, 0]]],
+          // El rótulo prueba otro lado del icono si choca (antes, a zoom bajo, «2. El Bosque» desaparecía
+          // tapado por «1. Villas de San Pablo»)
+          'text-variable-anchor': ['left', 'right', 'top', 'bottom'],
+          'text-radial-offset': ['interpolate', ['linear'], ['zoom'], 11, 1.2, 15, 1.5],
+          'text-justify': 'auto',
           'text-optional': true,
+          // La insignia siempre se dibuja (a zoom bajo solo hay plan + 12 primeras); el texto sí evita choques
+          'icon-allow-overlap': true,
           'symbol-sort-key': ['get', 'orden'],
         },
         paint: {
@@ -795,8 +800,11 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       const n = inmuebles.length
       if (n && encuadrado.current === 0) {
         encuadrado.current = n
-        const b = new LngLatBounds()
-        inmuebles.forEach((e) => b.extend([e.inmueble.lon, e.inmueble.lat]))
+        // Núcleo urbano (sin las manzanas rurales sueltas del oeste) más las 3 zonas prioritarias,
+        // para que la ciudad se vea grande y ninguna respuesta de la Pregunta 1 quede fuera
+        const b = nucleo(inmuebles, 0.02)
+        const top = new Set(zonas.filter((z) => z.orden <= 3).map((z) => z.barrio))
+        inmuebles.forEach((e) => top.has(e.inmueble.barrio) && b.extend([e.inmueble.lon, e.inmueble.lat]))
         // Margen para los botones de arriba y la leyenda de abajo, medidos en pantalla
         map.fitBounds(b, { padding: margenesOcupados(map), duration: 0 })
       }
