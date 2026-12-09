@@ -19,6 +19,17 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 00:55 · Textos: concordancia real en vez de «zona(s)», «hogar(es)», «piso(s)»
+- **Qué:** nueva función `plural()` en `src/components/plural.ts`. Cambia estos textos:
+  - presupuesto: «Alcanza para 6 zona(s) con 11 manzana(s) crítica(s)» → «Alcanza para 6 zonas con 11 manzanas críticas»;
+  - tooltip: «N crítico(s)» → «1 crítico» o «3 críticos»;
+  - detalle de manzana: «hogar(es)», «piso(s)» → la forma correcta en cada caso.
+- **Por qué:** los paréntesis de plural se leen como texto generado automáticamente.
+- **Archivos:** `src/components/plural.ts` (nuevo), `src/App.tsx` (un texto), `src/components/Map.tsx`, `src/components/ZonePanel.tsx`.
+- **Cómo probarlo:** el texto bajo el presupuesto dice «Alcanza para 6 zonas con 11 manzanas críticas».
+- **README actualizado:** no aplica.
+- **PR:** pendiente.
+
 ## 2026-12-09 00:45 · Mapa: insignias de zona por escalones de zoom, sin amontonarse
 - **Qué:** con la ciudad entera a la vista (zoom < 12,5) se rotulan solo las zonas del plan y las 6 primeras. Desde 12,5 se ven las 12 primeras, y desde zoom 14 todas.
 - **Por qué:** desde que las insignias se dibujan siempre (para que «2. El Bosque» no desapareciera), a zoom bajo se amontonaban unas sobre otras.

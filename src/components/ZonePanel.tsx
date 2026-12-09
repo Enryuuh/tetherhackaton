@@ -1,5 +1,6 @@
 import { AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_COLOR, NIVEL_LABEL } from '../data/schema'
 import { COLOR_AMENAZA, Icono } from './iconos'
+import { plural } from './plural'
 import { soloMonitoreo, type InmuebleEvaluado, type Zona } from '../model/prioritize'
 import type { Pesos } from '../model/risk'
 import { BarraNiveles } from './KeyAnswers'
@@ -89,7 +90,7 @@ function Desglose({ e, pesos, unidad }: { e: InmuebleEvaluado; pesos: Pesos; uni
         </div>
       )}
       <div className="small muted">
-        {AMENAZA_LABEL[i.amenaza_tipo]} · {i.personas} personas en {i.hogares} hogar(es) · estrato {i.estrato} · {i.pisos} piso(s)
+        {AMENAZA_LABEL[i.amenaza_tipo]} · {plural(i.personas, 'persona')} en {plural(i.hogares, 'hogar', 'hogares')} · estrato {i.estrato} · {plural(i.pisos, 'piso')}
         {i.informal ? ' · informal' : ''}
       </div>
       <div className="cols">

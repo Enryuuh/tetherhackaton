@@ -6,6 +6,7 @@ import { evaluar, soloMonitoreo, type ResultadoPlan, type Zona } from './model/p
 import { PESOS_DEFAULT } from './model/risk'
 import { COSTO_UNITARIO, REDUCCION_AMENAZA_MITIGAR, REDUCCION_REUBICAR, REDUCCION_VS_COMUNICAR } from './model/measures'
 import MapView, { type VistaMapa } from './components/Map'
+import { plural } from './components/plural'
 import KeyAnswers from './components/KeyAnswers'
 import ZonePanel from './components/ZonePanel'
 import ClimaPanel, { peorAguacero, resolverClima, type ModoClima } from './components/ClimaPanel'
@@ -240,7 +241,7 @@ export default function App() {
               ))}
             </div>
             <div className="alcanza small">
-              Alcanza para <b>{r.totales.zonasEnPlan}</b> zona(s) con <b>{criticosAtendidos}</b> {fem ? 'manzana(s) crítica(s)' : 'inmueble(s) crítico(s)'}.
+              Alcanza para <b>{plural(r.totales.zonasEnPlan, 'zona')}</b> con <b>{fem ? plural(criticosAtendidos, 'manzana crítica', 'manzanas críticas') : plural(criticosAtendidos, 'inmueble crítico', 'inmuebles críticos')}</b>.
               {siguiente && (
                 <span className="muted">
                   {' '}

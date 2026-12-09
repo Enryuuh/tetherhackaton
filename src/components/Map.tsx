@@ -15,6 +15,7 @@ import type { FeatureCollection, Geometry } from 'geojson'
 import 'maplibre-gl/dist/maplibre-gl.css'
 // El worker de MapLibre 6 se resuelve con una URL relativa que el build de Vite no copia:
 // lo importamos como asset para que exista en dist/ (si no, el mapa no carga en Vercel).
+import { plural } from './plural'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 setWorkerUrl(workerUrl)
 import { AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_COLOR, NIVEL_LABEL, type Amenaza, type Medida, type Nivel } from '../data/schema'
@@ -260,7 +261,7 @@ function htmlBarrio(p: Record<string, unknown>, despues: boolean): string {
   const crit = despues ? p.criticosD : p.criticos
   return `<div class="tt">${head}
     <div class="tt-row"><span class="tt-chip" style="background:${NIVEL_COLOR[n]}">Riesgo promedio ${s} · ${NIVEL_LABEL[n]}</span></div>
-    <div class="tt-sub">Prioridad #${p.orden} · ${MEDIDA_LABEL[p.medida as Medida]}${p.enPlan === 1 ? ' (en el plan)' : ''} · ${crit} crítico(s)</div>
+    <div class="tt-sub">Prioridad #${p.orden} · ${MEDIDA_LABEL[p.medida as Medida]}${p.enPlan === 1 ? ' (en el plan)' : ''} · ${plural(Number(crit), 'crítico')}</div>
     <div class="tt-sub">${Number(despues ? p.personasRiesgoD : p.personasRiesgo).toLocaleString('es-CO')} personas-equivalentes en riesgo</div>
   </div>`
 }
