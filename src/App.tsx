@@ -454,6 +454,10 @@ export default function App() {
                     {AMENAZA_LABEL[a]}
                   </span>
                 ))}
+                <span className="ley-i" title="Zonas de amenaza por inundación del POT de Barranquilla (Decreto 0893 de 2024, capa U-11). Tono más oscuro: amenaza alta, más de 3 m de lámina de agua.">
+                  <i className="ley-inund-pot" />
+                  Calles que se inundan (POT)
+                </span>
                 <span className="ley-i">
                   <i className="ley-arroyo" />
                   Arroyos y caños (OSM)

@@ -19,6 +19,19 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 00:25 · Mapa: «Calles que se inundan», capa oficial del POT (U-11)
+- **Qué:**
+  - `build_data.py` exporta `public/data/real/inundacion_pot.geojson`: las 2.301 zonas oficiales de inundación del U-11, simplificadas a 2 m (0,9 MB), con nivel, profundidad y código de fuente.
+  - El mapa las dibuja con relleno azul por nivel y un borde claro, desde zoom 11, bajo los puntos. En la leyenda aparecen como «Calles que se inundan (POT)», con la fuente en el título.
+- **Por qué:**
+  - En Barranquilla el arroyo corre por la calle, y OSM casi no tiene esos tramos: la capa de arroyos de OSM mostraba muy poco.
+  - Ahora se ve por qué calle pasa el agua y por qué una manzana sale con inundación. Es la misma capa que usa el modelo, así que el mapa coincide con el dato.
+- **Archivos:** `scripts/build_data.py`, `public/data/real/inundacion_pot.geojson` (nuevo), `src/components/Map.tsx`, `src/App.tsx` (leyenda), `src/styles.css`, `src/data/datos.test.ts` (prueba nueva), `README.md`, `public/data/real/FUENTES.md`.
+- **Cómo probarlo:** `npm test` (63/63). En la app, acerca el mapa a La Luz, La Chinita o Villanueva: se ven las franjas azules de la ribera y de los arroyos.
+- **README actualizado:** «Estado de los datos reales».
+- **Pendiente / avisos:** Ronaldo: nueva función `write_inundacion_pot()` en tu pipeline.
+- **PR:** pendiente.
+
 ## 2026-12-09 00:10 · Mapa: vista inicial más cerca y las 3 zonas prioritarias siempre rotuladas
 - **Qué:**
   - El encuadre inicial usa el núcleo urbano (`nucleo(…, 0.02)`) más las manzanas de las 3 zonas prioritarias, en vez de todas las manzanas. Las rurales sueltas del oeste ya no alejan la vista: la escala pasa de 5 km a 3 km a 1280×720.

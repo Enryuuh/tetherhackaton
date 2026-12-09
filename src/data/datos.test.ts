@@ -5,6 +5,7 @@ import realTxt from '../../public/data/real/inmuebles.geojson?raw'
 import barriosTxt from '../../public/data/real/barrios.geojson?raw'
 import seedTxt from '../../public/data/seed/inmuebles.geojson?raw'
 import climaTxt from '../../public/data/clima/barranquilla.json?raw'
+import inundTxt from '../../public/data/real/inundacion_pot.geojson?raw'
 import { desdeGeoJSON } from './adapter'
 import { AMENAZAS } from './schema'
 import { evaluar } from '../model/prioritize'
@@ -157,5 +158,19 @@ describe('clima NASA POWER', () => {
       const serie = c[k] as unknown[] | undefined
       if (serie) expect(serie.length, k).toBe(fechas.length)
     }
+  })
+})
+
+describe('inundacion_pot.geojson (capa oficial U-11 del mapa)', () => {
+  const fc = JSON.parse(inundTxt) as { features: { properties: Record<string, string>; geometry: { type: string } }[] }
+  it('trae polígonos con nivel válido, profundidad y fuente, y pesa poco', () => {
+    expect(fc.features.length).toBeGreaterThan(1000)
+    for (const f of fc.features) {
+      expect(['Polygon', 'MultiPolygon']).toContain(f.geometry.type)
+      expect(['alto', 'medio', 'bajo']).toContain(f.properties.nivel)
+      expect(f.properties.profundidad).toBeTruthy()
+      expect(f.properties.fuente).toBe('POT-U11-miciudad')
+    }
+    expect(inundTxt.length).toBeLessThan(2e6)
   })
 })

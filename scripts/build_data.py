@@ -973,7 +973,28 @@ def write_outputs(mz, bar, pot_bar=None):
     b[["barrio", "localidad", "manzanas", "personas", "hogares", "fuente", "geometry"]].to_file(
         OUT / "barrios.geojson", driver="GeoJSON", COORDINATE_PRECISION=6)
 
+    write_inundacion_pot()
     validate()
+
+
+def write_inundacion_pot():
+    """Capa de contexto para el mapa: zonas oficiales de inundacion (POT U-11) tal como las
+    publica el Distrito, simplificadas a 2 m (~0.8 MB). Muestra por que calles corre el agua."""
+    cache = CACHE / "pot_inundacion.geojson"
+    if not cache.exists():
+        log("  inundacion_pot.geojson: sin cache del U-11, no se escribe")
+        return
+    g = gpd.read_file(cache)
+    g = g[g.geometry.notna() & ~g.geometry.is_empty].copy()
+    u = g.to_crs(UTM)
+    u["geometry"] = u.geometry.simplify(2.0, preserve_topology=True)
+    g = u.to_crs("EPSG:4326")
+    g["nivel"] = g["niveldeamenaza"].astype(str).str.strip().str.lower()
+    g["profundidad"] = g["profundidad"].astype(str).str.strip()
+    g["fuente"] = "POT-U11-miciudad"
+    g[["nivel", "profundidad", "fuente", "geometry"]].to_file(
+        OUT / "inundacion_pot.geojson", driver="GeoJSON", COORDINATE_PRECISION=5)
+    log(f"  inundacion_pot.geojson: {len(g)} poligonos, {(OUT / 'inundacion_pot.geojson').stat().st_size / 1e6:.2f} MB")
 
 
 # --------------------------------------------------------------------------- #

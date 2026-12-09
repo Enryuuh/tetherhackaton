@@ -535,6 +535,31 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         layout: { 'line-join': 'round' },
         paint: { 'line-color': '#5eead4', 'line-width': 2.2, 'line-opacity': 0, 'line-opacity-transition': { duration: 900 } },
       })
+      // Zonas oficiales de inundación del Distrito (POT U-11): en Barranquilla el arroyo corre por la
+      // calle, así que estas franjas son las calles que se vuelven río. OSM casi no las tiene.
+      map.addSource('inundacion-pot', { type: 'geojson', data: '/data/real/inundacion_pot.geojson' })
+      map.addLayer({
+        id: 'inundacion-pot',
+        type: 'fill',
+        source: 'inundacion-pot',
+        minzoom: 11,
+        paint: {
+          'fill-color': ['match', ['get', 'nivel'], 'alto', '#1d4ed8', 'medio', '#3b82f6', '#93c5fd'],
+          'fill-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0.35, 14, 0.6],
+        },
+      })
+      // Borde claro: las franjas de calle miden ~7 m y sin él se pierden sobre el relleno del barrio
+      map.addLayer({
+        id: 'inundacion-pot-borde',
+        type: 'line',
+        source: 'inundacion-pot',
+        minzoom: 12,
+        paint: {
+          'line-color': ['match', ['get', 'nivel'], 'alto', '#60a5fa', 'medio', '#7dd3fc', '#bae6fd'],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.6, 15, 1.6],
+          'line-opacity': 0.85,
+        },
+      })
       // Arroyos y caños de OSM (vienen en las teselas de CARTO) por encima de los barrios:
       // son el contexto de la amenaza de inundación, con su nombre al acercarse
       const agua = map.getLayer('waterway')
