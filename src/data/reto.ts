@@ -137,7 +137,7 @@ export function resumirHogares(hogares: Fila[]): Map<string, ResumenHogares> {
 }
 
 /**
- * Resumen público por inmueble (public/data/reto/hogares_resumen.csv y vista hogares_resumen de Supabase).
+ * Resumen público por inmueble (public/data/reto/hogares_resumen.csv y tabla hogares_resumen de Supabase).
  * Minimización (Ley 1581 de 2012): conteos y promedios por inmueble, nunca una fila por hogar ni un teléfono.
  */
 export const CANALES = ['WhatsApp', 'Llamada', 'SMS', 'Visita presencial'] as const

@@ -19,6 +19,17 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 · Supabase instalado y cargado, sin alertas de seguridad
+- **Qué:** se instaló el esquema en el proyecto `miclpsqgufsnvmuoqtzk` y se cargaron los 1.220 hogares (4.560 personas, 887 inmuebles). Segunda migración para dejar el Security Advisor en cero:
+  - `hogares_resumen` pasa de vista *security definer* a tabla con RLS de solo lectura, recalculada por `privado.refrescar_resumen()`.
+  - `es_funcionario()` pasa al esquema `privado` (fuera de la API). La app comprueba el rol leyendo su propia fila de `funcionarios`.
+- **Por qué:** el reto pide proteger los datos personales y el Security Advisor marcaba 1 error y 1 aviso.
+- **Archivos:** `supabase/migrations/20261209130000_resumen_tabla_esquema_privado.sql`, `supabase/seed.sql`, `supabase/instalar.sql`, `scripts/supabase_datos.ts`, `src/data/supabase.ts`, `AGENTS.md`, `README.md`, `docs/integracion.md`.
+- **Cómo probarlo:** con la clave publicable, `GET /rest/v1/hogares` debe dar 401 y `GET /rest/v1/hogares_resumen` 887 filas iguales a `public/data/reto/hogares_resumen.csv`. Security Advisor: 0 errores, 0 avisos.
+- **README actualizado:** «Base de datos (Supabase) y privacidad».
+- **Pendiente / avisos:** crear la cuenta del funcionario en Authentication y autorizarla en `funcionarios`; apagar el registro abierto.
+- **PR:** directo a `main`.
+
 ## 2026-12-09 · Supabase: hogares protegidos, acceso de funcionario, visitas y auditoría
 - **Qué:** conexión con el proyecto Supabase `miclpsqgufsnvmuoqtzk`:
   - Esquema con RLS: `funcionarios`, `es_funcionario()`, `hogares` (solo funcionarios), vista pública `hogares_resumen`, `visitas` y `envios_alerta`.

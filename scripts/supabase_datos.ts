@@ -25,6 +25,8 @@ it('genera el resumen público y la semilla de Supabase', () => {
       `delete from public.hogares;\n` +
       `insert into public.hogares (id_hogar, id_inmueble, num_personas, menores_5, adultos_mayores, personas_discapacidad, jefe_hogar_sexo, jefe_hogar_rango_edad, grupo_sisben, tenencia, canal_contacto_preferido, telefono_enmascarado, acepta_notificaciones) values\n` +
       filas.join(',\n') +
-      ';\n',
+      ';\n' +
+      `-- Recalcula el resumen público por inmueble (tabla hogares_resumen)\n` +
+      `select privado.refrescar_resumen();\n`,
   )
 })

@@ -106,7 +106,7 @@ Además de sus archivos, **todos** pueden editar: su bitácora `docs/bitacora/<n
 ## 3. Contexto técnico actual (léelo antes de cambiar datos, modelo o base de datos)
 
 ### Reto «Territorio Previene» y los dos datasets
-- El reto del evento (documento «Hackaton Territorios Inteligentes - Reto Prevención del Riesgo v3») entrega un **sample oficial** que la app **debe** usar. Está en `public/data/reto/`: `inmuebles.csv` (887 filas tras limpiar), `zonas_amenaza.geojson` (14 zonas), `eventos_historicos.csv`, `estaciones_lluvia.csv`, `lluvia_horaria_sep2026.csv`, `costos_referencia.csv`, `diccionario_de_datos.csv` y `hogares_resumen.csv` (generado).
+- El reto del evento (documento «Hackaton Territorios Inteligentes - Reto Prevención del Riesgo v3») entrega un **sample oficial** que la app **debe** usar. **Requisito 1 del reto:** cargarlo y limpiarlo (duplicados, coordenadas invertidas, vacíos y barrios inconsistentes). Lo hace `limpiarReto()` en `src/data/reto.ts` cada vez que la app abre, y el paso 1 de la app muestra el informe: 5 duplicados quitados, 3 coordenadas invertidas corregidas (INM-00067, INM-00142, INM-00259), 6 barrios en mayúsculas normalizados, 37 vacíos imputados y marcados «sin dato», y 41 construcciones de 2026 detectadas. Los tests de `src/data/reto.test.ts` fijan esas cifras: si cambias la limpieza, deben seguir dando lo mismo o actualizarse con su porqué. Está en `public/data/reto/`: `inmuebles.csv` (887 filas tras limpiar), `zonas_amenaza.geojson` (14 zonas), `eventos_historicos.csv`, `estaciones_lluvia.csv`, `lluvia_horaria_sep2026.csv`, `costos_referencia.csv`, `diccionario_de_datos.csv` y `hogares_resumen.csv` (generado).
 - La app abre con el sample (selector «Datos» en el encabezado). Barranquilla con datos reales (`public/data/real/`) queda como segunda opción.
 - Cómo se cumple cada requisito del reto: tabla en `README.md`, sección «Reto «Territorio Previene»: cómo cumplimos».
 - Entregables generados: `docs/entregables/` (`resultados_riesgo_inmuebles.csv`, `plan_prevencion_por_zona.csv`, `resumen.json`), con `npm run entregables`. Documentos: `docs/modelo-riesgo.md`, `docs/plan-prevencion.md`, `docs/integracion.md`.
@@ -127,14 +127,16 @@ Además de sus archivos, **todos** pueden editar: su bitácora `docs/bitacora/<n
 ### Base de datos: Supabase
 - **Proyecto:** `miclpsqgufsnvmuoqtzk` · URL `https://miclpsqgufsnvmuoqtzk.supabase.co`.
 - **Variables** (en `.env.local`, que no se sube, y en Vercel): `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`. Plantilla en `.env.example`. Tras cambiarlas, reinicia `npm run dev`.
-- **Esquema:** `supabase/migrations/20261209120000_privacidad_hogares.sql` (se puede volver a correr). `supabase/seed.sql` carga los 1.220 hogares. `supabase/instalar.sql` = migración + semilla, para pegar en el SQL Editor.
+- **Esquema:** `supabase/migrations/20261209120000_privacidad_hogares.sql` y `20261209130000_resumen_tabla_esquema_privado.sql` (corrige las alertas del Security Advisor). Ambas se pueden volver a correr. `supabase/seed.sql` carga los 1.220 hogares y recalcula el resumen. `supabase/instalar.sql` = las dos migraciones + la semilla, para pegar en el SQL Editor de un proyecto nuevo.
+- **Estado (9 dic.):** instalado en el proyecto, con 1.220 hogares (4.560 personas, 887 inmuebles). Security Advisor sin errores ni avisos. Verificado con la clave publicable: sin sesión, `hogares`, `visitas`, `envios_alerta` y `funcionarios` responden 401, y `hogares_resumen` es idéntico a `hogares_resumen.csv`.
+- **Cómo se cargó:** por el SQL Editor del panel. El conector MCP de Supabase de este equipo está en otra cuenta y no ve este proyecto; no uses la contraseña de la base de datos ni la clave secreta para cargar.
 
 | Objeto | Quién lo ve | Para qué |
 |---|---|---|
 | `funcionarios` | Cada funcionario ve su propia fila | Lista de cuentas autorizadas (`user_id` → `auth.users`) |
-| `es_funcionario()` | RPC, solo `authenticated` | `security definer`; la usan las políticas RLS |
+| `privado.es_funcionario()` | No está en la API (esquema `privado`) | `security definer`; la usan las políticas RLS. La app sabe si la cuenta es funcionario leyendo su propia fila de `funcionarios` |
 | `hogares` | Solo funcionarios (RLS) | Filas por hogar: teléfono enmascarado, canal, `acepta_notificaciones` |
-| `hogares_resumen` (vista) | Pública (`anon`) | Agregado por inmueble que usa el modelo; igual a `hogares_resumen.csv` |
+| `hogares_resumen` (tabla) | Lectura pública (`anon`), nadie escribe por la API | Agregado por inmueble que usa el modelo; igual a `hogares_resumen.csv`. Se recalcula con `privado.refrescar_resumen()` (lo llama `seed.sql`) |
 | `visitas` | Leer/insertar solo funcionarios | Visitas de campo; corrigen estado y material en el modelo |
 | `envios_alerta` | Leer/insertar solo funcionarios | Auditoría de cada envío de alerta (quién, cuándo, cuántos, canal) |
 

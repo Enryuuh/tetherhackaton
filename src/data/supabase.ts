@@ -53,10 +53,10 @@ export async function iniciarSesion(email: string, password: string): Promise<Se
   return s
 }
 
-/** ¿La cuenta está en la tabla funcionarios? (RPC es_funcionario) */
+/** ¿La cuenta está en la tabla funcionarios? RLS solo deja ver la fila propia: si vuelve una fila, es funcionario. */
 export async function esFuncionario(s: Sesion): Promise<boolean> {
-  const r = await pedir('/rest/v1/rpc/es_funcionario', { method: 'POST', body: '{}' }, s.token)
-  return r.ok && (await r.json()) === true
+  const r = await pedir('/rest/v1/funcionarios?select=user_id&limit=1', {}, s.token)
+  return r.ok && ((await r.json()) as unknown[]).length === 1
 }
 
 /** Lee todas las filas de una tabla o vista paginando de a 1.000 (límite por defecto de PostgREST). */

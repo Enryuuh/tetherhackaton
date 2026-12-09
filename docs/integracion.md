@@ -6,10 +6,11 @@
 
 - **Hoy:** una aplicación web estática (React + MapLibre) que hace todo el cálculo en el navegador, desplegada en Vercel, más un proyecto **Supabase** (Postgres administrado + Auth) que guarda solo lo protegido:
   - `hogares`: filas por hogar, legibles solo por funcionarios (Row Level Security).
-  - `hogares_resumen`: vista agregada por inmueble, pública; es lo que usa el modelo.
+  - `hogares_resumen`: tabla agregada por inmueble, de lectura pública y sin escritura por la API; es lo que usa el modelo. Se recalcula desde `hogares` en cada cargue.
   - `visitas`: visitas de campo registradas desde el celular; corrigen estado y material en el modelo.
   - `envios_alerta`: auditoría de cada envío (quién, cuándo, a cuántos, por qué canal).
-  - `funcionarios` + `es_funcionario()`: quién tiene acceso. No hay registro abierto.
+  - `funcionarios` + `privado.es_funcionario()`: quién tiene acceso. La función vive en un esquema que la API no expone. No hay registro abierto.
+  El Security Advisor de Supabase no reporta errores ni avisos.
   El esquema está en [`supabase/migrations/`](../supabase/migrations). El plan gratuito de Supabase alcanza para el piloto. Si no hay conexión, la app sigue funcionando con los datos estáticos.
 - **En producción, tres piezas pequeñas** que un equipo de 2 o 3 personas puede operar:
   1. **Repositorio de datos geográficos:** PostgreSQL + PostGIS, el mismo Supabase del prototipo con la extensión PostGIS, o la nube del Distrito (unos USD 25–50 al mes).

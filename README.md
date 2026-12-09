@@ -332,9 +332,10 @@ scripts/
 
 - **Proyecto:** `miclpsqgufsnvmuoqtzk` (`https://miclpsqgufsnvmuoqtzk.supabase.co`).
 - **Dos roles:** consulta pública (sin cuenta: zonas y agregados) y funcionario (inicia sesión; ve inmuebles, hogares, registra visitas y envía alertas).
-- **Ley 1581 de 2012:** las filas por hogar (teléfono enmascarado, canal, autorización) solo se leen con sesión de funcionario (RLS). Al público solo llega `hogares_resumen`, agregado por inmueble; da los mismos puntajes que las filas completas (test en `src/data/reto.test.ts`).
+- **Ley 1581 de 2012:** las filas por hogar (teléfono enmascarado, canal, autorización) solo se leen con sesión de funcionario (RLS). Al público solo llega `hogares_resumen` (tabla de solo lectura), agregado por inmueble; da los mismos puntajes que las filas completas (test en `src/data/reto.test.ts`).
 - **Mensajes** solo a hogares con `acepta_notificaciones = true`; cada envío queda en `envios_alerta` (quién, cuándo, cuántos, canal). El envío es simulado: los teléfonos del sample son ficticios.
-- **Instalar el esquema:** pegar `supabase/instalar.sql` en Supabase → SQL Editor → Run. Crear la cuenta del funcionario en Authentication (con el registro abierto apagado) y autorizarla:
+- **Estado:** instalado y cargado (1.220 hogares). Security Advisor de Supabase sin errores ni avisos; sin sesión, las tablas protegidas responden 401.
+- **Instalar en un proyecto nuevo:** pegar `supabase/instalar.sql` en Supabase → SQL Editor → Run. Crear la cuenta del funcionario en Authentication (con el registro abierto apagado) y autorizarla:
   `insert into public.funcionarios (user_id) select id from auth.users where email = '<correo>';`
 - **Sin Supabase** (sin variables o sin internet) la app sigue funcionando con los datos estáticos y el funcionario entra en modo demo, sin filas de hogares.
 

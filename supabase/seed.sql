@@ -1222,3 +1222,5 @@ insert into public.hogares (id_hogar, id_inmueble, num_personas, menores_5, adul
 ('HOG-01218', 'INM-00908', 3, 1, 0, 0, 'F', '29-45', 'B', 'Posesión sin título', 'SMS', '303***7742', true),
 ('HOG-01219', 'INM-00909', 4, 1, 0, 1, 'F', '46-60', 'Sin encuesta', 'Posesión sin título', 'WhatsApp', '325***7300', true),
 ('HOG-01220', 'INM-00910', 7, 0, 1, 0, 'M', '29-45', 'C', 'Propia', 'WhatsApp', '314***6003', true);
+-- Recalcula el resumen público por inmueble (tabla hogares_resumen)
+select privado.refrescar_resumen();
