@@ -11,7 +11,7 @@ import {
   type MapMouseEvent,
 } from 'maplibre-gl'
 import type { ExpressionSpecification, FilterSpecification } from '@maplibre/maplibre-gl-style-spec'
-import type { FeatureCollection, Geometry } from 'geojson'
+import type { FeatureCollection, Geometry, Position } from 'geojson'
 import 'maplibre-gl/dist/maplibre-gl.css'
 // El worker de MapLibre 6 se resuelve con una URL relativa que el build de Vite no copia:
 // lo importamos como asset para que exista en dist/ (si no, el mapa no carga en Vercel).
@@ -76,6 +76,45 @@ const RADIO: ExpressionSpecification = ['interpolate', ['linear'], ['zoom'], 11,
 const RADIO_HALO: ExpressionSpecification = ['interpolate', ['linear'], ['zoom'], 11, ['+', 2.5, ['*', 2.2, ['get', 'r']]], 14, ['+', 3.5, ['*', 5, ['get', 'r']]], 17, ['+', 4, ['*', 10, ['get', 'r']]]]
 const VACIO: FeatureCollection = { type: 'FeatureCollection', features: [] }
 const COLOR_SIN = '#64748b'
+/** Peso de cada inmueble en el calor de riesgo: el puntaje al cuadrado, para que pesen más los críticos. */
+const PESO_CALOR = (prop: 'score' | 'scoreD'): ExpressionSpecification => ['^', ['/', ['get', prop], 100], 2]
+
+/**
+ * Suaviza un anillo con el algoritmo de Chaikin. Las zonas del sample son rectángulos a lo largo del
+ * cauce y octágonos en ladera: con las esquinas redondeadas se leen como manchas de afectación y no
+ * como líneas. Solo cambia el dibujo; el modelo usa la geometría original.
+ */
+function chaikin(anillo: Position[], vueltas = 3): Position[] {
+  let p = anillo.slice(0, -1)
+  for (let v = 0; v < vueltas; v++) {
+    const q: Position[] = []
+    for (let i = 0; i < p.length; i++) {
+      const a = p[i]
+      const b = p[(i + 1) % p.length]
+      q.push([0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]], [0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]])
+    }
+    p = q
+  }
+  return [...p, p[0]]
+}
+
+const suavizar = (fc: FeatureCollection): FeatureCollection => ({
+  ...fc,
+  features: fc.features.map((f) => (f.geometry?.type === 'Polygon' ? { ...f, geometry: { ...f.geometry, coordinates: f.geometry.coordinates.map((r) => chaikin(r)) } } : f)),
+})
+
+/** Zonas del sample con el nivel de riesgo (antes y después) de su zona, para colorear la mancha por riesgo. */
+function amenazaConNivel(amenaza: FeatureCollection, barrios: FeatureCollection): FeatureCollection {
+  const nivel = new Map<string, { a: unknown; d: unknown }>()
+  for (const f of barrios.features) nivel.set(String(f.properties?.barrio ?? '').split(' ')[0], { a: f.properties?.nivelA, d: f.properties?.nivelD })
+  return suavizar({
+    ...amenaza,
+    features: amenaza.features.map((f) => {
+      const n = nivel.get(String(f.properties?.id_zona ?? ''))
+      return { ...f, properties: { ...f.properties, nivelA: n?.a ?? 'sin', nivelD: n?.d ?? 'sin' } }
+    }),
+  })
+}
 
 const colorBarrio = (prop: 'nivelA' | 'nivelD'): ExpressionSpecification => [
   'match',
@@ -574,28 +613,84 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         layout: { 'line-join': 'round' },
         paint: { 'line-color': '#5eead4', 'line-width': 2.2, 'line-opacity': 0, 'line-opacity-transition': { duration: 900 } },
       })
-      // Sample del reto: franja de amenaza alta (relleno suave), borde de cada zona y cauces
+      // Sample del reto: cada zona es una mancha de afectación del color de su riesgo.
+      // Halo difuso hacia afuera (área media), núcleo más intenso (franja de amenaza alta) y cauce fino.
       map.addSource('reto-amenaza', { type: 'geojson', data: VACIO })
+      const ZONA_MEDIA: FilterSpecification = ['all', ['==', ['get', 'elemento'], 'zona'], ['==', ['get', 'nivel_amenaza'], 'media']]
+      map.addLayer({
+        id: 'reto-halo',
+        type: 'line',
+        source: 'reto-amenaza',
+        filter: ZONA_MEDIA,
+        layout: { 'line-join': 'round' },
+        paint: {
+          'line-color': colorBarrio('nivelA'),
+          'line-color-transition': TRANSICION,
+          'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 11, 7, 14, 22, 17, 60],
+          'line-blur': ['interpolate', ['exponential', 1.6], ['zoom'], 11, 7, 14, 22, 17, 60],
+          'line-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0.4, 15, 0.25],
+        },
+      })
+      map.addLayer({
+        id: 'reto-media',
+        type: 'fill',
+        source: 'reto-amenaza',
+        filter: ZONA_MEDIA,
+        paint: {
+          'fill-color': colorBarrio('nivelA'),
+          'fill-color-transition': TRANSICION,
+          'fill-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0.3, 15, 0.1],
+        },
+      })
       map.addLayer({
         id: 'reto-alta',
         type: 'fill',
         source: 'reto-amenaza',
         filter: ['all', ['==', ['get', 'elemento'], 'zona'], ['==', ['get', 'nivel_amenaza'], 'alta']],
         paint: {
-          'fill-color': ['match', ['get', 'tipo_amenaza'], 'inundacion', COLOR_AMENAZA.inundacion, 'deslizamiento', COLOR_AMENAZA.deslizamiento, COLOR_AMENAZA.incendio],
-          'fill-opacity': 0.16,
+          'fill-color': colorBarrio('nivelA'),
+          'fill-color-transition': TRANSICION,
+          'fill-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0.42, 15, 0.2],
         },
       })
       map.addLayer({
         id: 'reto-borde',
         type: 'line',
         source: 'reto-amenaza',
-        filter: ['==', ['get', 'elemento'], 'zona'],
+        filter: ZONA_MEDIA,
+        layout: { 'line-join': 'round' },
+        paint: { 'line-color': colorBarrio('nivelA'), 'line-color-transition': TRANSICION, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1, 15, 1.8], 'line-opacity': 0.75 },
+      })
+      // Calor de riesgo: de lejos, cada zona se lee como un área (no como una franja de 150 m que en
+      // pantalla mide 4 px). Pesa el puntaje de cada inmueble expuesto y se apaga al acercarse,
+      // donde ya se ven la mancha de la zona y los puntos. No identifica inmuebles: radio grande y sin zoom cercano.
+      map.addLayer({
+        id: 'reto-calor',
+        type: 'heatmap',
+        source: 'inmuebles',
+        filter: ['==', ['get', 'expuesto'], 1],
+        maxzoom: 15.5,
+        layout: { visibility: 'none' },
         paint: {
-          'line-color': ['match', ['get', 'tipo_amenaza'], 'inundacion', COLOR_AMENAZA.inundacion, 'deslizamiento', COLOR_AMENAZA.deslizamiento, COLOR_AMENAZA.incendio],
-          'line-width': ['match', ['get', 'nivel_amenaza'], 'alta', 1.4, 0.9],
-          'line-dasharray': [2, 1.5],
-          'line-opacity': 0.65,
+          'heatmap-weight': PESO_CALOR('score'),
+          'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 11, 0.7, 14, 1.3],
+          'heatmap-radius': ['interpolate', ['exponential', 1.5], ['zoom'], 11, 22, 13, 38, 15, 70],
+          'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0.8, 13.5, 0.55, 15.5, 0],
+          'heatmap-color': [
+            'interpolate',
+            ['linear'],
+            ['heatmap-density'],
+            0,
+            'rgba(0,0,0,0)',
+            0.12,
+            'rgba(45, 212, 167, 0.35)',
+            0.35,
+            NIVEL_COLOR.medio,
+            0.6,
+            NIVEL_COLOR.alto,
+            0.85,
+            NIVEL_COLOR.critico,
+          ],
         },
       })
       map.addLayer({
@@ -604,7 +699,7 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         source: 'reto-amenaza',
         filter: ['==', ['get', 'elemento'], 'cauce'],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#38bdf8', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.8, 15, 4], 'line-opacity': 0.9 },
+        paint: { 'line-color': '#0ea5e9', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1, 15, 2.6], 'line-opacity': 0.85 },
       })
       // Zonas oficiales de inundación del Distrito (POT U-11): en Barranquilla el arroyo corre por la
       // calle, así que estas franjas son las calles que se vuelven río. OSM casi no las tiene.
@@ -931,7 +1026,10 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
     cuandoListo(() => {
       ;(map.getSource('inmuebles') as GeoJSONSource | undefined)?.setData(aGeoJSON(inmuebles))
       ;(map.getSource('zonas') as GeoJSONSource | undefined)?.setData(etiquetas(zonas, inmuebles))
-      ;(map.getSource('barrios') as GeoJSONSource | undefined)?.setData(barriosConRiesgo(barrios, zonas, inmuebles))
+      const conRiesgo = barriosConRiesgo(barrios, zonas, inmuebles)
+      // Con el sample, el área de cada zona se dibuja suavizada y la mancha toma el color de su riesgo
+      ;(map.getSource('barrios') as GeoJSONSource | undefined)?.setData(amenaza ? suavizar(conRiesgo) : conRiesgo)
+      ;(map.getSource('reto-amenaza') as GeoJSONSource | undefined)?.setData(amenaza ? amenazaConNivel(amenaza, conRiesgo) : VACIO)
       // Primera carga (o cambio de datos): encuadrar todo el territorio
       const n = inmuebles.length
       if (n && encuadradoId.current !== datasetId) {
@@ -946,15 +1044,17 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       }
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inmuebles, zonas, barrios])
+  }, [inmuebles, zonas, barrios, amenaza])
 
   // Capas del sample, capas de la ciudad y consulta pública
   useEffect(() => {
     const map = mapRef.current
     if (!map) return
     cuandoListo(() => {
-      ;(map.getSource('reto-amenaza') as GeoJSONSource | undefined)?.setData(amenaza ?? VACIO)
       const vis = (on: boolean) => (on ? 'visible' : 'none')
+      // Con el sample, el borde de la mancha ya marca la zona: sin la línea gris de barrio encima
+      map.setPaintProperty('barrios-line', 'line-opacity', amenaza ? 0 : 0.55)
+      map.setLayoutProperty('reto-calor', 'visibility', vis(!!amenaza))
       for (const id of ['inundacion-pot', 'inundacion-pot-borde', 'arroyos-estado', 'arroyos-sin-canalizar', 'arroyos', 'arroyos-nombre'])
         if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis(capasCiudad))
       // En consulta pública no se muestra ningún inmueble: solo el área de cada zona con su riesgo promedio
@@ -982,6 +1082,11 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       map.setLayoutProperty('zonas-label', 'text-field', despues ? TEXTO_ZONA_PLAN : ['get', 'label'])
       map.setPaintProperty('barrios-fill', 'fill-color', colorBarrio(despues ? 'nivelD' : 'nivelA'))
       map.setPaintProperty('barrios-3d', 'fill-extrusion-color', colorBarrio(despues ? 'nivelD' : 'nivelA'))
+      map.setPaintProperty('reto-halo', 'line-color', colorBarrio(despues ? 'nivelD' : 'nivelA'))
+      map.setPaintProperty('reto-calor', 'heatmap-weight', PESO_CALOR(despues ? 'scoreD' : 'score'))
+      map.setPaintProperty('reto-media', 'fill-color', colorBarrio(despues ? 'nivelD' : 'nivelA'))
+      map.setPaintProperty('reto-alta', 'fill-color', colorBarrio(despues ? 'nivelD' : 'nivelA'))
+      map.setPaintProperty('reto-borde', 'line-color', colorBarrio(despues ? 'nivelD' : 'nivelA'))
       if (vistaRef.current !== 'riesgo') pintarVista(map, vistaRef.current, tresDRef.current)
     })
     // Columnas 3D: bajan (o suben) en ~1 s; las expresiones por dato no tienen transición propia

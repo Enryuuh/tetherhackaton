@@ -435,7 +435,7 @@ body {
 .tag.roja { border-color: #ef4444; color: #fca5a5; }
 .link { background: none; border: 0; padding: 0; color: var(--text); text-align: left; text-decoration: underline; text-decoration-color: var(--line); }
 .envio ul { margin: 4px 0; padding-left: 18px; }
-.ley-zona-alta { display: inline-block; width: 14px; height: 10px; border: 1.5px dashed #38bdf8; background: rgba(56, 189, 248, 0.22); border-radius: 2px; }
+.ley-zona-alta { display: inline-block; width: 16px; height: 10px; border-radius: 6px; background: radial-gradient(ellipse at center, rgba(239, 68, 68, 0.85) 0%, rgba(251, 146, 60, 0.7) 40%, rgba(250, 204, 21, 0.45) 70%, rgba(250, 204, 21, 0) 100%); }
 @media (max-width: 900px) {
   .selectores { align-items: flex-start; }
 }

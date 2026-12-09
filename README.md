@@ -18,7 +18,7 @@ La app abre con el **sample oficial del reto** (`public/data/reto/`, sintético:
 | Lo que pide el reto | Dónde está |
 |---|---|
 | Cargar y limpiar el sample (duplicados, coordenadas invertidas, vacíos, barrios inconsistentes) | Paso 1 de la app, con el informe de cada error. Código en [`src/data/reto.ts`](src/data/reto.ts) y tests en [`src/data/reto.test.ts`](src/data/reto.test.ts). Detecta y trata 5 duplicados, 3 coordenadas invertidas, 6 barrios en mayúsculas, 37 vacíos y 41 construcciones de 2026 |
-| Mapa con zonas de amenaza (polígonos y cauces) e inmuebles por nivel | El mapa dibuja la franja alta, el borde de cada zona y los cauces. Los puntos se colorean por riesgo, amenaza o medida |
+| Mapa con zonas de amenaza (polígonos y cauces) e inmuebles por nivel | Cada zona es una **mancha de afectación** del color de su riesgo: borde redondeado, halo difuso, núcleo más intenso en la franja de amenaza alta y el cauce como línea fina. De lejos, un **calor de riesgo** (puntaje² de cada inmueble expuesto) hace que las zonas se lean como áreas y no como franjas de 4 px; se apaga al acercarse. Al ejecutar el plan, la mancha cambia al nivel de después. Los puntos se colorean por riesgo, amenaza o medida |
 | Modelo que combina amenaza, vulnerabilidad física y social (0–100 y nivel) | [`docs/modelo-riesgo.md`](docs/modelo-riesgo.md) (entregable 2) |
 | Lista priorizada con filtros por localidad, barrio, zona y amenaza | Pestaña **Inmuebles** (rol funcionario) |
 | Explicación por inmueble | Al abrir un inmueble se ve la amenaza descompuesta, las barras de cada variable, los datos sin dato y la medida |

@@ -19,6 +19,20 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 · Mapa: zonas afectadas como manchas de riesgo, no como líneas
+- **Qué:** con el sample, cada zona se dibuja como una mancha del color de su nivel de riesgo:
+  - polígono suavizado (Chaikin, solo para dibujar);
+  - halo difuso;
+  - núcleo más intenso en la franja de amenaza alta;
+  - cauce fino.
+  
+  Se quitaron los bordes punteados y la línea gris de barrio. Nueva capa `reto-calor` (heatmap, peso = (puntaje/100)²), que de lejos convierte las franjas en áreas y se apaga desde zoom 15,5. Con el plan ejecutado, mancha y calor pasan al nivel de después. La leyenda dice «Zona afectada».
+- **Por qué:** las zonas de inundación del sample miden ~150 m × 2 km, unos 4 px de ancho a escala de ciudad; con borde punteado se veían como líneas.
+- **Archivos:** `src/components/Map.tsx`, `src/styles.css` (`.ley-zona-alta`), `src/App.tsx` (texto de la leyenda).
+- **Cómo probarlo:** `npm run dev` → vista de la ciudad (manchas de calor), clic en ZI-01 (mancha redondeada con cauce), «Ejecutar plan» (la zona pasa a verde), tema oscuro.
+- **README actualizado:** tabla «Reto «Territorio Previene»: cómo cumplimos», fila del mapa.
+- **PR:** directo a `main`.
+
 ## 2026-12-09 · Supabase instalado y cargado, sin alertas de seguridad
 - **Qué:** se instaló el esquema en el proyecto `miclpsqgufsnvmuoqtzk` y se cargaron los 1.220 hogares (4.560 personas, 887 inmuebles). Segunda migración para dejar el Security Advisor en cero:
   - `hogares_resumen` pasa de vista *security definer* a tabla con RLS de solo lectura, recalculada por `privado.refrescar_resumen()`.

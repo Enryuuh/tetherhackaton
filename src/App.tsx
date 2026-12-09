@@ -725,7 +725,7 @@ export default function App() {
               {esReto && (
                 <>
                   <span className="ley-i">
-                    <i className="ley-zona-alta" /> Zona alta
+                    <i className="ley-zona-alta" /> Zona afectada
                   </span>
                   <span className="ley-i">
                     <i className="ley-arroyo" /> Cauce
