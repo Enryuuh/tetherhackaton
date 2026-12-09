@@ -584,6 +584,8 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
   vistaRef.current = vista
   const tresDRef = useRef(tresD)
   tresDRef.current = tresD
+  const publicoRef = useRef(publico)
+  publicoRef.current = publico
   const reporteRef = useRef({ modoReporte, onReportar })
   reporteRef.current = { modoReporte, onReportar }
 
@@ -1061,7 +1063,7 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
           return
         }
         const etiqueta = map.queryRenderedFeatures(ev.point, { layers: ['zonas-label'] })[0]
-        const f = masCercano(map, ev, capasClic)
+        const f = !publicoRef.current ? masCercano(map, ev, capasClic) : null
         const hex = map.queryRenderedFeatures(ev.point, { layers: ['hex-fill'] })[0]
         if (hex?.properties?.barrio) {
           onSelectRef.current(String(hex.properties.barrio), null)
@@ -1088,7 +1090,7 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
             .addTo(map)
           return
         }
-        const f = masCercano(map, ev, ['riesgo-antes'])
+        const f = !publicoRef.current ? masCercano(map, ev, ['riesgo-antes']) : null
         const hex = !f && map.getLayer('hex-fill') ? map.queryRenderedFeatures(ev.point, { layers: ['hex-fill'] })[0] : undefined
         const etiqueta = !f && !hex && map.queryRenderedFeatures(ev.point, { layers: ['zonas-label'] }).length > 0
         const poli = !f && !hex ? map.queryRenderedFeatures(ev.point, { layers: ['barrios-fill', 'barrios-3d'] })[0] : undefined
@@ -1180,9 +1182,10 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       const vis = (on: boolean) => (on ? 'visible' : 'none')
       // Con el sample, el borde de la mancha ya marca la zona: sin la línea gris de barrio encima
       map.setPaintProperty('barrios-line', 'line-opacity', amenaza ? 0 : 0.55)
-      const verHex = !!amenaza && (modoReto === 'hex' || (modoReto === 'puntos' && publico))
+      const verHex = !!amenaza && modoReto === 'hex'
       const verPoligonos = !!amenaza && modoReto === 'zonas'
       const verCalor = !!amenaza && modoReto === 'zonas'
+      const verPuntos = !tresDRef.current && (!publico || (!!amenaza && modoReto === 'puntos'))
       for (const id of ['hex-fill', 'hex-borde'])
         if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis(verHex))
       for (const id of ['reto-halo', 'reto-media', 'reto-alta', 'reto-borde', 'reto-cauce', 'arroyos-reales-reto'])
@@ -1200,9 +1203,9 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       if (map.getLayer('barrios-fill')) map.setLayoutProperty('barrios-fill', 'visibility', vis(!tresDRef.current && (!amenaza || modoReto === 'zonas')))
       for (const id of ['inundacion-pot', 'inundacion-pot-borde', 'arroyos-estado', 'arroyos-sin-canalizar', 'arroyos', 'arroyos-nombre'])
         if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis(capasCiudad))
-      // En consulta pública no se muestra ningún inmueble individual; en Funcionario se ven siempre los 910 puntos
+      // En modo Puntos se muestran los puntos agrupados (en consulta pública son anónimos: sin clic ni tooltip de vivienda)
       for (const id of ['sin-amenaza', 'zona-halo', 'glow-antes', 'glow-despues', 'riesgo-antes', 'riesgo-despues', 'bajaron', 'inmueble-sel', 'riesgo-glifo'])
-        if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis(!publico && !tresDRef.current))
+        if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis(verPuntos))
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [amenaza, capasCiudad, publico, modoReto])

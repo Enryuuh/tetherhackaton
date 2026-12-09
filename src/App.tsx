@@ -182,6 +182,7 @@ export default function App() {
   const [barrios, setBarrios] = useState<FeatureCollection | null>(null)
   const [fisica, setFisica] = useState(PESOS_DEFAULT.fisica)
   const [pct, setPct] = useState(25)
+  const [montoManual, setMontoManual] = useState<number | null>(null)
   const [filtro, setFiltro] = useState<FiltroAmenaza>('todas')
   const [despues, setDespues] = useState(false)
   const [zonaSel, setZonaSel] = useState<string | null>(null)
@@ -249,7 +250,8 @@ export default function App() {
   const amenazas = useMemo(() => new Set<Amenaza>(filtro === 'todas' ? AMENAZAS : [filtro]), [filtro])
   const clim = useMemo(() => (climaD ? climatologia(climaD) : []), [climaD])
   const climaRes = useMemo(() => resolverClima(climaD, clim, modoClima), [climaD, clim, modoClima])
-  const clima = esReto ? undefined : climaRes.mult
+  // El calendario climático (NASA POWER) ajusta el riesgo en ambos datasets según lluvia, sequía o fecha elegida
+  const clima = climaRes.mult
   const base = { pesos, amenazas, clima, vulnerabilidad: 'relativa' as const, costeo: esReto ? costeo : undefined }
 
   const costoTotal = useMemo(
@@ -264,11 +266,23 @@ export default function App() {
   }, [data])
   useEffect(() => {
     if (!costoTotal || !primeraZona) return
+    setMontoManual(null)
     setPct((p) => (p === 25 && (costoTotal * 25) / 100 < primeraZona ? ([50, 100].find((x) => (costoTotal * x) / 100 >= primeraZona) ?? 100) : p))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data])
 
-  const presupuesto = (costoTotal * pct) / 100
+  const presupuesto = montoManual != null ? Math.max(0, montoManual) : (costoTotal * pct) / 100
+  const pctEfectivo = costoTotal > 0 ? Math.min(100, Math.round((presupuesto / costoTotal) * 100)) : 0
+  const fijarPct = (p: number) => (setMontoManual(null), setPct(p))
+  const fijarMonto = (valor: string) => {
+    const limpio = valor.replace(/[^\d.]/g, '')
+    if (!limpio) return setMontoManual(0)
+    const num = Number(limpio)
+    if (Number.isFinite(num)) {
+      setMontoManual(num)
+      if (costoTotal > 0) setPct(Math.min(100, Math.round((num / costoTotal) * 100)))
+    }
+  }
   const r = useMemo(
     () => evaluar(datos, { ...base, presupuesto }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -458,21 +472,41 @@ export default function App() {
                 </section>
 
                 <section className="paso">
-                  <div className="row between">
+                  <div className="row between gap">
                     <span className="small muted">
-                      Presupuesto ({pct}%) · <b>{plural(r.totales.zonasEnPlan, 'zona')}</b>
+                      Presupuesto ({pctEfectivo}%) · <b>{plural(r.totales.zonasEnPlan, 'zona')}</b>
                     </span>
-                    <b className="pres-val">{fmtCOP(presupuesto)}</b>
+                    <div className="pres-input-wrap" title="Escribe el monto en millones de pesos (COP)">
+                      <span className="small muted">$</span>
+                      <input
+                        className="pres-input"
+                        type="number"
+                        min={0}
+                        max={Math.ceil(costoTotal * 1.2) || 500000}
+                        step={1000}
+                        value={Math.round(presupuesto)}
+                        onChange={(e) => fijarMonto(e.target.value)}
+                        aria-label="Monto del presupuesto en millones de pesos"
+                      />
+                      <span className="small muted">M</span>
+                    </div>
                   </div>
-                  <input type="range" min={0} max={100} step={1} value={pct} onChange={(e) => setPct(+e.target.value)} aria-label="Presupuesto" />
+                  <input type="range" min={0} max={100} step={1} value={pctEfectivo} onChange={(e) => fijarPct(+e.target.value)} aria-label="Presupuesto" />
                   <div className="pills-pres">
                     {[10, 25, 50, 100].map((p) => (
-                      <button key={p} className={`pill ${pct === p ? 'on' : ''}`} onClick={() => setPct(p)}>
+                      <button key={p} className={`pill ${montoManual == null && pct === p ? 'on' : ''}`} onClick={() => fijarPct(p)}>
                         {p}%
                       </button>
                     ))}
                   </div>
-                  {!esReto && <ClimaPanel d={climaD} clim={clim} modo={modoClima} onModo={setModoClima} resultado={climaRes} />}
+                </section>
+
+                <section className="paso">
+                  <div className="row between">
+                    <span className="small muted">📅 Calendario climático (reordena prioridades)</span>
+                    {modoClima.tipo !== 'base' && <span className="tag ok">{climaRes.titulo}</span>}
+                  </div>
+                  <ClimaPanel d={climaD} clim={clim} modo={modoClima} onModo={setModoClima} resultado={climaRes} />
                 </section>
 
                 {/* Navegación por pestañas limpias (sin huecos vacíos) */}

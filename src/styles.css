@@ -512,6 +512,9 @@ body {
 .pills-pres { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .pills-pres .pill { text-align: center; padding: 5px 0; }
 .pres-val { font-size: 14px; }
+.pres-input-wrap { display: inline-flex; align-items: center; gap: 4px; background: var(--card2); border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; }
+.pres-input { width: 82px; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 13px; font-weight: 700; text-align: right; outline: none; }
+.pres-input::-webkit-inner-spin-button { opacity: 0.5; }
 
 .seg.pestanas { display: flex; gap: 2px; }
 .seg.pestanas button { flex: 1; min-width: 0; }
