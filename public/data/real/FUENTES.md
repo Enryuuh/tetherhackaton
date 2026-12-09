@@ -110,6 +110,11 @@ El CNPV integrado a manzana **no publica el material de paredes**, así que `mat
 
 - **Datos de 2018:** el censo es de 2018 y el IPM por manzana se construyó con el CNPV 2018. Los barrios nuevos posteriores a 2018 no aparecen.
 - **Amenazas: oficiales + un proxy.** `inundacion` y `deslizamiento` vienen de los mapas oficiales del POT (`miciudad`, Decreto 0893/2024); `incendio` sigue siendo un indicador de susceptibilidad (FIRMS + WorldCover) y se documenta como tal. Si aparece una capa oficial de incendio, reemplaza al raster sin cambiar el esquema.
+- **Límites del incendio (revisado el 9 dic. 2026).** Las 9 manzanas críticas que quedan fuera de las «Áreas en riesgo» oficiales son todas de incendio, porque el mapa oficial no cubre esa amenaza: Villanueva (4), Juan Mina (4) y Barlovento (1).
+  - En Villanueva hay 55 focos FIRMS a menos de 1 km de la manzana crítica tomada como muestra (`…21020544`), 15 de ellos a menos de 300 m. Se repiten cada año y van en aumento (15 en 2025), y muchos caen en píxeles con vegetación de WorldCover. La señal es real, no un artefacto.
+  - Dos límites que hay que decir al presentarla:
+    1. VIIRS ubica cada foco con una precisión de ~375 m (MODIS, ~1 km), así que la posición exacta frente a una manzana es aproximada.
+    2. FIRMS clasifica como «incendio presunto de vegetación» (`type = 0`) cualquier foco que no sea industrial estático, de modo que puede incluir quemas de basura o de lotes. Por eso en la app esta amenaza es un indicador de susceptibilidad, no un mapa oficial.
 - **Barrios (POT vs OSM):** `barrio` y `barrios.geojson` usan los **179 barrios oficiales del POT** (capa 91). Si el servicio del POT no responde, se cae a OSM (`admin_level=9` + nodos `place=neighbourhood`), que es una aproximación de los límites.
 - **Barrios repartidos entre dos localidades:** la `localidad` de la manzana viene del DANE (`NMB_LC_CM`); la del polígono de barrio, de la moda de sus manzanas. Por eso un mismo barrio puede quedar repartido entre dos localidades (por ejemplo, Las Terrazas).
 - **Población total:** la suma de `personas` es de unas 1,11 M, menos que la población censada del distrito. La diferencia se debe a que se excluyen las manzanas sin hogares ni personas y a que el censo tiene personas que no quedaron asignadas a ninguna manzana (población en LEA o con omisión imputada solo a nivel municipal).

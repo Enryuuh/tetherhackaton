@@ -19,6 +19,16 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 04:45 · Datos: revisión de las críticas por incendio que el mapa oficial no cubre
+- **Qué:** se revisaron una por una las 31 manzanas críticas (fuente de la amenaza, nivel oficial y vulnerabilidad).
+  - Las 22 que caen en áreas en riesgo oficiales son de deslizamiento (POT U-10) o incendio.
+  - Las **9 que quedan fuera son todas de incendio** (FIRMS + WorldCover): Villanueva (4), Juan Mina (4) y Barlovento (1). El mapa oficial no cubre incendios. Esto corrige la entrada de las 03:40, que solo daba los barrios.
+- **Comprobación en Villanueva:** 55 focos FIRMS a menos de 1 km y 15 a menos de 300 m de la manzana de muestra. Se repiten cada año (15 en 2025) y la mayoría está a unos 100 m de manzanas habitadas, sobre vegetación. La señal es real.
+- **Cambio:** `FUENTES.md` documenta los dos límites de esta fuente: la precisión de ~375 m de VIIRS, y que «incendio presunto de vegetación» puede incluir quemas de basura o de lotes.
+- **Aviso a Steven (pitch y jurado):** dos de las tres primeras zonas (Villas de San Pablo y Villanueva) son de incendio. Si el jurado pregunta, decir que es un indicador de susceptibilidad hecho con focos satelitales de la NASA y cobertura vegetal de la ESA, no un mapa oficial de amenaza, y que Barranquilla no publica ese mapa (servidor del Distrito revisado el 9 dic. 2026).
+- **Archivos:** `public/data/real/FUENTES.md`, esta bitácora.
+- **PR:** pendiente.
+
 ## 2026-12-09 04:25 · Revisión en celular y proyector; aclaración de unidad en la Pregunta 2
 - **Revisado:**
   - Celular (375×812): la leyenda abierta, con los elementos nuevos (zonas que se inundan y arroyo sin canalizar), queda por encima de los créditos, sin taparse.
