@@ -98,6 +98,8 @@ La amenaza de cada inmueble es **estructural** (dónde está). El **clima es el 
 
 Se elige la temporada con tres botones: **Año normal**, **Lluvias** (el mes más lluvioso, octubre típico, 233 mm) y **Sequía** (el mes más seco, marzo típico). En «Elegir otro mes o una fecha real» están las barras de lluvia mensual, una fecha exacta y los atajos «Peor aguacero» y «Más reciente». El plan y el ranking se recalculan solos.
 
+**Proyección a años futuros (2030, 2035, 2040, 2050).** Con la tendencia de los 25 años completos (2001–2025), el aguacero más fuerte de 3 días sube **+23 mm por década** y la lluvia máxima de 30 días **+78 mm por década** (ambas significativas, Mann–Kendall 90 %); la racha seca más larga se acorta 22 días por década. Proyectado a **2050**: inundación ×1,07 y deslizamiento ×1,08, y los inmuebles críticos pasan de **45 a 58** con el mismo sample. Es una extrapolación estadística (Theil–Sen), no un escenario oficial del IDEAM; detalle en «02c · Proyección climática».
+
 ### Alertas y reportes ciudadanos (prototipos)
 - **¿A quién avisar?** Cuando el clima real supera lo normal, la app dice qué barrios y cuántas personas hay que alertar, y deja listo el mensaje para la comunidad. Con el peor aguacero registrado (30 de abril de 2026, 316 mm en 3 días): la amenaza sube 39 %. Hay alerta roja por inundación en 15 barrios (5.356 personas en manzanas de riesgo alto o crítico) y por deslizamiento en 22 barrios (25.979 personas), porque el suelo queda saturado tras 375 mm en 30 días.
 - **Reportes ciudadanos.** Cualquiera marca en el mapa un arroyo creciendo, una grieta o humo. El reporte aparece en la zona para que se inspeccione. Es una demostración: se guarda solo en el navegador.
@@ -118,7 +120,7 @@ Como la app **mide el resultado** (críticos que bajan de nivel), permite **paga
 - **Rápido y sin dependencias:** web estática, sin servidor, publicable en Vercel con un link.
 
 ### Estado actual
-- ✅ **App completa y funcionando (109 tests en verde):** dos vistas principales independientes (**Planeación del riesgo** y **Funcionario de campo** en `?vista=campo` con filtro por calificación `0–100`, selección múltiple y método de contacto óptimo/manual), tema claro por defecto (Positron) con selector Claro/Oscuro, mapa aislado a Barranquilla con **179 barrios oficiales (POT U-17)** y 3 modos (**Hexágonos**, **Puntos**, **Calor y cauces**), presupuesto editable por monto o porcentaje, calendario climático NASA POWER activo en ambos datasets, detalle inmediato por inmueble al hacer clic, desglose «Qué mejoró» al ejecutar el plan y exportación CSV.
+- ✅ **App completa y funcionando (114 tests en verde):** dos vistas principales independientes (**Planeación del riesgo** y **Funcionario de campo** en `?vista=campo` con filtro por calificación `0–100`, selección múltiple y método de contacto óptimo/manual), tema claro por defecto (Positron) con selector Claro/Oscuro, mapa aislado a Barranquilla con **179 barrios oficiales (POT U-17)** y 3 modos (**Hexágonos**, **Puntos**, **Calor y cauces**), presupuesto editable por monto o porcentaje, calendario climático NASA POWER activo en ambos datasets, detalle inmediato por inmueble al hacer clic, desglose «Qué mejoró» al ejecutar el plan y exportación CSV.
 - ✅ **Sample del reto 100% ubicado en barrios reales:** los 910 inmuebles limpios (14 zonas) caen al 100% dentro de barrios reales de Barranquilla (`public/data/reto/ubicacion_barranquilla.json`).
 - ✅ **Supabase + FastAPI (`api/`):** base instalada en `miclpsqgufsnvmuoqtzk` con 1.220 hogares, `visitas`, `envios_alerta` y `citas` protegidas por RLS (`privado.es_funcionario()`), más servicio FastAPI (`/api/v1/*`, Swagger en `/docs`) y agente determinista de recomendación de canal para citas de campo.
 - ✅ **IA 100 % local con QVAC (track QVAC by Tether):** «✦ Asistente IA local» con Qwen3 4B corriendo en el portátil (`npm run ia`, servidor QVAC compatible con OpenAI). Responde sobre el plan usando el modelo de la app como herramientas (no inventa cifras) y se comparte P2P con **Holesail** (Pears) a equipos de campo. Arquitectura, ruta de datos e instalación: [`docs/qvac.md`](docs/qvac.md).
@@ -207,6 +209,30 @@ multiplicador    = 0,6 + 0,8 × índice      (índice 0,5 = año típico = ×1)
 - Los datos vienen de la API pública de NASA POWER (`scripts/clima_nasa_power.mjs` → `public/data/clima/barranquilla.json`, 9.462 días). No requiere clave.
 - En el panel de zona, cada inmueble muestra «Amenaza 0,80 (estructural) × 1,25 (clima) = 1,00».
 - Los pesos de cada índice son supuestos explícitos en [`src/model/clima.ts`](src/model/clima.ts).
+
+### 02c · Proyección climática a años futuros
+
+En el panel de clima, «Proyección a años futuros» (`src/model/proyeccion.ts`, tests en `src/model/proyeccion.test.ts`):
+
+1. Por cada año completo de NASA POWER (2001–2025) se calculan: lluvia anual, mayor aguacero de 3 días, mayor lluvia de 30 días, temperatura máxima media, racha seca más larga y el **índice medio de cada amenaza** (el mismo índice de la tabla de arriba).
+2. **Tendencia de Theil–Sen** (mediana de las pendientes entre todos los pares de años): no la arrastran los años extremos de La Niña (2010–2011) o El Niño (2020–2021).
+3. **Mann–Kendall** dice si la tendencia es significativa (90 %) y da el intervalo de la pendiente.
+4. El índice proyectado = 0,5 + (cambio de la tendencia entre el último año completo y el año elegido); pasa por el mismo multiplicador (0,6–1,4). Hoy queda en ×1 y la proyección mide solo el cambio.
+
+| Indicador (por década) | Tendencia | ¿Significativa? |
+|---|---|---|
+| Mayor aguacero de 3 días | +23 mm | Sí |
+| Mayor lluvia de 30 días | +78 mm | Sí |
+| Racha seca más larga | −22 días | Sí |
+| Lluvia anual | +211 mm | No |
+| Temperatura máxima media | +0,2 °C | No |
+
+| Año | Inundación | Deslizamiento | Incendio | Críticos (sample) |
+|---|---|---|---|---|
+| Hoy | ×1,00 | ×1,00 | ×1,00 | 45 |
+| 2050 | ×1,07 (0,99–1,14) | ×1,08 (1,00–1,15) | ×0,98 (0,92–1,05) | 58 |
+
+Limitación: es una extrapolación de la historia local, no un escenario de emisiones (IPCC / IDEAM). La gráfica muestra la banda de confianza y la tabla marca qué tendencias son significativas. El asistente de IA local también responde con esta proyección (herramienta `proyeccion_clima`).
 
 ### 02c · Alertas tempranas y reportes ciudadanos (prototipos)
 - **Regla de alerta** ([`src/model/alertas.ts`](src/model/alertas.ts)):

@@ -18,6 +18,8 @@ export interface ContextoAsistente {
   simular: (pct: number) => ResultadoPlan
   alertasLluvia: ZonaEnAlerta[]
   horaLluvia: string
+  /** Proyección climática a un año futuro (tendencia NASA POWER) y el plan recalculado con ese clima */
+  proyectar?: (año: number) => { mult: Record<string, number>; detalle: Record<string, string>; plan: ResultadoPlan } | null
 }
 
 const n = (x: number) => Math.round(x).toLocaleString('es-CO')
@@ -92,6 +94,14 @@ export const HERRAMIENTAS: Herramienta[] = [
       parameters: { type: 'object', properties: {} },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'proyeccion_clima',
+      description: 'Cómo cambia el riesgo en un año futuro (2030 a 2050) según la tendencia del clima de Barranquilla desde 2001 (NASA POWER): multiplicador de cada amenaza y críticos con ese clima.',
+      parameters: { type: 'object', properties: { año: { type: 'integer', description: 'Año futuro, por ejemplo 2030, 2040 o 2050' } }, required: ['año'] },
+    },
+  },
 ]
 
 export function ejecutarHerramienta(nombre: string, argumentos: string, c: ContextoAsistente): unknown {
@@ -160,6 +170,22 @@ export function ejecutarHerramienta(nombre: string, argumentos: string, c: Conte
             })),
           }
         : { hora: c.horaLluvia, zonas: [], nota: 'Ninguna estación supera el umbral de su zona en esta hora.' }
+    case 'proyeccion_clima': {
+      const año = Math.max(2026, Math.min(2060, Math.round(Number(a.año) || 2050)))
+      const pr = c.proyectar?.(año)
+      if (!pr) return { error: 'No hay serie climática cargada para proyectar.' }
+      const s = pr.plan.totales
+      return {
+        año,
+        metodo: 'Tendencia Theil–Sen de 25 años de NASA POWER (2001–2025); extrapolación estadística, no escenario oficial del IDEAM.',
+        multiplicador_amenaza: Object.fromEntries(Object.entries(pr.mult).map(([k, v]) => [k, `×${v.toFixed(2)}`])),
+        por_que: pr.detalle,
+        criticos_hoy: t.criticosAntes,
+        criticos_con_el_clima_proyectado: s.criticosAntes,
+        criticos_que_bajan_con_el_presupuesto_actual: s.criticosQueBajan,
+        personas_en_criticos_proyectado: s.personasCriticasAntes,
+      }
+    }
     default:
       return { error: `Herramienta desconocida: ${nombre}` }
   }

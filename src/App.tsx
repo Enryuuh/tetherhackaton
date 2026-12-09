@@ -29,6 +29,7 @@ import { financiar } from './model/financiamiento'
 import { calcularAlertas } from './model/alertas'
 import { barrioCercano, cargarReportes, guardarReportes, TIPO_REPORTE_LABEL, type Reporte, type TipoReporte } from './data/reportes'
 import { cargarClima, climatologia, derivar, type Derivados } from './model/clima'
+import { proyeccionDe, proyectarAño } from './model/proyeccion'
 import { fmtCOP } from './components/format'
 import { GLIFO_REPORTE, Icono } from './components/iconos'
 
@@ -792,6 +793,12 @@ export default function App() {
                 simular: (p) => evaluar(datos, { ...base, presupuesto: (costoTotal * p) / 100 }),
                 alertasLluvia,
                 horaLluvia: serie?.horas[horaLluvia] ?? '',
+                proyectar: (año) => {
+                  if (!climaD) return null
+                  const p = proyectarAño(proyeccionDe(climaD), año)
+                  const res = resolverClima(climaD, clim, { tipo: 'proyeccion', año })
+                  return { mult: p.mult, detalle: res.detalle, plan: evaluar(datos, { ...base, clima: p.mult, presupuesto }) }
+                },
               }}
             />
           )}

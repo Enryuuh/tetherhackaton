@@ -682,3 +682,20 @@ body {
 .asis-burbuja.escribiendo::after { content: '▍'; margin-left: 2px; color: var(--teal); animation: asis-cursor 1s steps(2) infinite; }
 @keyframes asis-cursor { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .asis-burbuja.escribiendo::after { animation: none; } }
+
+/* ——— Proyección climática a años futuros ——— */
+.proyeccion .seg { margin: 6px 0; display: grid; grid-template-columns: repeat(4, 1fr); }
+.graf-proy { width: 100%; height: auto; display: block; margin: 4px 0; }
+.graf-guia { stroke: var(--regla); stroke-width: 0.6; }
+.graf-txt { font-size: 7.5px; fill: var(--muted); }
+.graf-barra { fill: #38bdf8; opacity: 0.55; }
+.graf-banda { fill: var(--teal); opacity: 0.16; }
+.graf-tend { stroke: var(--teal); stroke-width: 1.6; }
+.graf-tend.proy { stroke-dasharray: 3 2; }
+.graf-punto { fill: var(--teal); }
+.tabla-proy { width: 100%; border-collapse: collapse; font-size: 12px; margin: 4px 0; }
+.tabla-proy th { text-align: left; font-weight: 600; color: var(--muted); font-size: 11px; padding: 2px 4px; border-bottom: 1px solid var(--regla); }
+.tabla-proy td { padding: 3px 4px; border-bottom: 1px solid var(--regla); }
+.tabla-proy td:not(:first-child), .tabla-proy th:not(:first-child) { text-align: right; white-space: nowrap; }
+.tabla-proy .sig { color: var(--text); font-weight: 600; }
+.tabla-proy .nosig { color: var(--muted); }

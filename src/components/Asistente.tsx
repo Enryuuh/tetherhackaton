@@ -11,6 +11,7 @@ const SUGERENCIAS = [
   '¿Qué zonas atiendo primero y por qué?',
   '¿Qué pasa si el presupuesto sube al 50 %?',
   'Explícame la zona ZI-01',
+  '¿Cómo cambia el riesgo en 2050 con el clima?',
   'Redacta el WhatsApp de alerta para las zonas que superan el umbral de lluvia',
 ]
 
@@ -20,6 +21,7 @@ const NOMBRE_HERRAMIENTA: Record<string, string> = {
   detalle_zona: 'Ficha de zona',
   simular_presupuesto: 'Simulación de presupuesto',
   alertas_lluvia: 'Alertas de lluvia',
+  proyeccion_clima: 'Proyección climática',
 }
 
 /** Asistente con IA local (QVAC): conversa sobre el plan usando el modelo de la app como herramienta. */

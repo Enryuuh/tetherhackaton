@@ -20,6 +20,7 @@
 | `detalle_zona` | Ficha de una zona (medida, porqué, vulnerabilidad, críticos) | mismo plan |
 | `simular_presupuesto` | El plan con otro % del costo total | `evaluar()` con otro presupuesto |
 | `alertas_lluvia` | Zonas sobre el umbral de lluvia, hogares notificables y canal | `zonasEnAlerta()` (`src/model/lluvia.ts`) |
+| `proyeccion_clima` | Multiplicador de amenaza y críticos en un año futuro (2030–2050) | `proyectarAño()` (`src/model/proyeccion.ts`) + `evaluar()` |
 
 **Privacidad (Ley 1581 de 2012):** las herramientas entregan solo agregados por zona: ningún teléfono ni fila de hogar llega al modelo. Y aunque llegara, no saldría del equipo.
 

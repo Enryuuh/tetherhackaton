@@ -19,6 +19,13 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 15:30 · Proyección climática a años futuros (2030–2050)
+- **Qué:** tendencias anuales de NASA POWER 2001–2025 con Theil–Sen y Mann–Kendall (aguacero de 3 días +23 mm/década, lluvia de 30 días +78 mm/década, racha seca −22 días/década, significativas). Botones 2030/2035/2040/2050 en el panel de clima, gráfica con banda de confianza y tabla; el plan se recalcula con el clima proyectado (2050: críticos 45 → 58). El asistente de IA tiene la herramienta `proyeccion_clima`.
+- **Por qué:** pedido de proyecciones del clima a años futuros según los datos del pasado.
+- **Archivos:** `src/model/proyeccion.ts`, `src/model/proyeccion.test.ts`, `src/components/ClimaPanel.tsx`, `src/ia/herramientas.ts`, `src/components/Asistente.tsx`, `src/App.tsx`, `src/styles.css`, `README.md`, `docs/qvac.md`.
+- **Cómo probarlo:** `npm test` (114), panel de clima → «Proyección a años futuros» → 2050; o preguntar al asistente «¿Cómo cambia el riesgo en 2050 con el clima?».
+- **README actualizado:** «El clima real cambia el plan» y nueva sección «02c · Proyección climática a años futuros».
+
 ## 2026-12-09 14:30 · Asistente con IA local (QVAC) y P2P con Holesail; nombre «Previene Quilla»
 - **Qué:** asistente del plan con Qwen3 4B servido por QVAC en el portátil (`qvac serve --openai`), que responde llamando como herramientas al modelo determinista de la app (resumen, ranking, ficha de zona, simulación de presupuesto, alertas de lluvia). La IA del equipo central se comparte P2P con Holesail. La app pasa a llamarse **Previene Quilla**.
 - **Por qué:** track QVAC by Tether del Tether Caribe Hack 2026 (IA 100 % local, Pears/Holesail).
