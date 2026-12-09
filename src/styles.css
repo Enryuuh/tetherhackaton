@@ -249,7 +249,7 @@ button:focus-visible, .ranking li:focus-visible, input:focus-visible, .btn:focus
 @media (prefers-reduced-motion: reduce) { .btn-mapa.alarma { animation: none; } }
 
 /* Panel de alertas (a la izquierda; el de zona va a la derecha) */
-.panel.alertas { left: 12px; right: auto; top: 64px; width: 340px; max-height: calc(100% - 76px); }
+.panel.alertas { left: 12px; right: auto; top: 64px; width: 340px; max-height: calc(100% - 124px); } /* deja libre la leyenda plegada, abajo a la izquierda */
 .alerta { border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; background: var(--card2); border-left: 4px solid #fb923c; }
 .alerta.roja { border-left-color: #ef4444; }
 .alerta-kpi { display: flex; gap: 14px; font-size: 13px; color: var(--muted); }

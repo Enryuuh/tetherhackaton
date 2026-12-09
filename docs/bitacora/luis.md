@@ -19,6 +19,14 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 05:55 · Alertas: el panel ya no queda bajo la leyenda
+- **Qué:** con «Simular el peor aguacero registrado», el panel de alertas (a la izquierda del mapa) llegaba hasta abajo, y la barra plegada «Situación actual» de la leyenda tapaba su última tarjeta. Ahora el panel deja libre esa franja (`max-height: calc(100% - 124px)`). Se desplaza por dentro como antes.
+- **Revisado sin cambios:** el contenido de las alertas del 30 abr. 2026, que coincide con las fuentes:
+  - roja por inundación: ×1,39, 5.356 personas en 15 barrios;
+  - roja por deslizamiento: 25.979 personas en 22 barrios.
+- **Archivos:** `src/styles.css`.
+- **PR:** pendiente.
+
 ## 2026-12-09 05:40 · «¿Quién paga?»: la relación 4:1 se marca como referencia junto a la cifra
 - **Qué:** la línea «Pérdidas evitadas estimadas: ≈ $217,1 mil M» ahora dice al lado «4 por cada $1 invertido, referencia internacional, no un estudio local». Antes esa aclaración solo estaba dentro del desplegable «Ver fuentes y supuestos».
 - **Por qué:** es la cifra más llamativa del panel y viene de una referencia externa (NIBS 2019; Banco Mundial, *Lifelines* 2019), no de un cálculo con datos de Barranquilla. Debe leerse así sin abrir nada.
