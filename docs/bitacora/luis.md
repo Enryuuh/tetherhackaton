@@ -19,6 +19,13 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 16:40 · Documento «Cómo responde Previene Quilla al reto»
+- **Qué:** `docs/respuestas-reto.md` con cada requisito del reto y dónde se cumple, las dos preguntas con cifras del sample (tabla de presupuesto 10/25/50/100 %), el modelo explicado con el ejemplo de INM-00656, la calificación (puntaje → nivel → posición → prioridad → financiación), clima, IA local, privacidad, preguntas probables del jurado y limitaciones.
+- **Por qué:** tener en un solo lugar las respuestas para el pitch y las preguntas.
+- **Archivos:** `docs/respuestas-reto.md`, `README.md`.
+- **Cómo probarlo:** las cifras salen de `evaluar()` con el sample y pesos por defecto (iguales a `docs/entregables/resumen.json`); con 25 % la app muestra 8 de 45.
+- **README actualizado:** enlace en «Reto «Territorio Previene»: cómo cumplimos».
+
 ## 2026-12-09 16:10 · Animaciones del mapa: ola del plan, pulso, flujo de cauces y reproducción de la lluvia
 - **Qué:** al «Ejecutar plan», las áreas (hexágonos, manchas, polígonos) cambian de color en el orden de prioridad del plan (`colorOla`, `interpolate-lab` por figura con su `orden`); pulso suave de los críticos; guiones animados sobre los cauces (`reto-cauce-flujo`); botón «▶ Reproducir el mes» en la alerta por lluvia (rápido en horas sin alerta, 1,1 s en cada alerta). Todo respeta `prefers-reduced-motion`.
 - **Por qué:** mejorar las animaciones del mapa para la demo.

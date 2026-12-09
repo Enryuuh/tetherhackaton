@@ -13,6 +13,8 @@ Herramienta web que cruza datos de **amenaza, inmuebles y hogares** para respond
 
 ## Reto «Territorio Previene»: cómo cumplimos
 
+Guía para el pitch y las preguntas del jurado (requisitos, modelo, calificación y cifras): [`docs/respuestas-reto.md`](docs/respuestas-reto.md).
+
 La app abre con el **sample oficial del reto** (`public/data/reto/`, sintético: 910 inmuebles, 1.220 hogares, 4.560 personas, 14 zonas). El botón **Datos** del encabezado cambia a los datos reales de Barranquilla.
 
 | Lo que pide el reto | Dónde está |
