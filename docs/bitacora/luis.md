@@ -19,6 +19,16 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 08:20 · Trazabilidad: la zona avisa cuántas manzanas se asignaron al barrio por cercanía
+- **Hallazgo:** 177 manzanas (26.326 personas) no caen dentro de ningún polígono de barrio del POT (U-17), y el pipeline les asigna el más cercano (`POT-U17-cercano`). Estaba documentado en FUENTES y en la trazabilidad de cada manzana, pero no a nivel de zona.
+  - En la **zona #1, Villas de San Pablo**, son 71 de 98 manzanas y 18.552 de sus 20.428 personas. Su polígono oficial mide 0,13 km², y las manzanas asignadas quedan a una mediana de 476 m (máximo 1,9 km).
+  - Es probable que sea la expansión de la urbanización, que el mapa de barrios no incluye, pero el jurado debe saber que el nombre es una asignación.
+- **Qué:** `Zona` gana los campos `fueraDeBarrio` y `personasFueraDeBarrio` (conteo; no cambia ningún puntaje ni el orden). Cuando afecta al 10 % o más de las manzanas, el panel de zona dice: «71 manzanas de 98 (18.552 personas) quedan fuera del polígono oficial del barrio (POT, U-17) y se asignaron al barrio más cercano…». Zonas afectadas: Villas de San Pablo, Juan Mina, Las Granjas, El Pueblo, Siape, Los Ángeles I y El Golfo.
+- **Prueba nueva:** la suma por zona cuadra con las manzanas marcadas en el GeoJSON (72/72).
+- **Para Ronaldo (opcional):** revisar si hay una capa más reciente de barrios o de urbanizaciones (por ejemplo el catastro) que cubra la expansión de Villas de San Pablo.
+- **Archivos:** `src/model/prioritize.ts`, `src/components/ZonePanel.tsx`, `src/data/datos.test.ts`, `README.md` (estado de los datos), esta bitácora.
+- **PR:** pendiente.
+
 ## 2026-12-09 08:00 · Prueba completa de la demo en el navegador (build de producción)
 - **Recorrido:** cargar → «Ejecutar plan» → atajos de presupuesto → pesos → zona y manzana (iteraciones anteriores) → clima, alertas, reporte y 3D (iteraciones anteriores). Sin errores en la consola.
   - **Presupuesto:** con 10 % y 25 %, 0 de 31; con 50 %, 11 de 31, 1.218 de 4.254 personas y −15 %; con 100 %, 31 de 31. Coincide con la tabla del README.

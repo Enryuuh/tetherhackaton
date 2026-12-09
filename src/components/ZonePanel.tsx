@@ -160,6 +160,12 @@ export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmueble
       </div>
       {alerta && <div className={`alerta-zona ${alerta}`}><Icono n="alerta" size={15} /> Alerta {alerta} con el clima seleccionado: avisar a la comunidad.</div>}
       <p className="razon">{z.razon}</p>
+      {unidad === 'manzanas' && z.fueraDeBarrio > 0 && z.fueraDeBarrio >= 0.1 * z.n && (
+        <p className="small muted nota-fuente">
+          {plural(z.fueraDeBarrio, 'manzana')} de {z.n} ({z.personasFueraDeBarrio.toLocaleString('es-CO')} personas) quedan fuera del polígono oficial del barrio (POT, U-17) y
+          se asignaron al barrio más cercano. Puede ser una urbanización reciente que el mapa de barrios no incluye.
+        </p>
+      )}
       {(z.amenazaDominante === 'inundacion' || z.amenazaDominante === 'deslizamiento') && unidad === 'manzanas' && (
         <p className="small muted nota-fuente">
           Amenaza tomada del mapa oficial del POT de Barranquilla ({z.amenazaDominante === 'inundacion' ? 'U-11, inundación' : 'U-10, remoción en masa'}; Decreto 0893 de 2024).

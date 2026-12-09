@@ -256,6 +256,7 @@ La app carga `public/data/real/inmuebles.geojson` si existe y, si no, la semilla
 - **Semilla** (`scripts/seed.mjs`) usa el centroide real de **25 de 30 barrios**, leído de `barrios.geojson`.
 - **Distribución de amenaza (manzanas):** ninguna 83,5 % · incendio 9,8 % · inundación 3,9 % · deslizamiento 2,8 %. La licuefacción del U-10 no cuenta como deslizamiento, porque es una amenaza sísmica de los suelos de ribera, no de ladera.
 - **No disponibles como dato abierto:** microzonificación sísmica de Barranquilla y estudio geotécnico por lote. Se documentan como límite; no se ingieren.
+- **Barrio por cercanía:** 177 manzanas (26.326 personas) no caen dentro de ningún polígono de barrio del POT y se asignan al más cercano (`fuente_barrio = POT-U17-cercano`). El panel de zona lo avisa cuando pasa en el 10 % o más de sus manzanas: Villas de San Pablo (71 de 98, 18.552 personas), Las Granjas (38 de 54), Juan Mina, El Pueblo, Siape, Los Ángeles I y El Golfo.
 - **Contraste con el Distrito:** 22 de las 31 manzanas críticas caen en «Áreas en riesgo» oficiales, 16 de ellas en riesgo alto o muy alto. Las 9 restantes son de incendio, que el mapa oficial no cubre.
 - Verificado con `npm test` (67/67) y `npm run build`.
 

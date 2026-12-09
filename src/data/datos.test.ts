@@ -221,3 +221,11 @@ describe('invariantes del plan con los datos reales', () => {
     })
   })
 })
+
+describe('barrio asignado por cercanía (trazabilidad por zona)', () => {
+  it('la suma por zona cuadra con las manzanas marcadas como «-cercano» en el GeoJSON', () => {
+    const r = evaluar(desdeGeoJSON(real as never), { pesos: { fisica: 0.5 }, presupuesto: Infinity, vulnerabilidad: 'relativa' })
+    const marcadas = real.features.filter((f) => /-cercano$|^OSM-place-nodo$/.test(String(f.properties.fuente_barrio))).length
+    expect(r.zonas.reduce((a, z) => a + z.fueraDeBarrio, 0)).toBe(marcadas)
+  })
+})

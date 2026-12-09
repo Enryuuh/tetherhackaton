@@ -39,6 +39,10 @@ export interface Zona extends Decision {
   puntuales: number
   /** Reducción de personas-riesgo por cada 1.000 millones invertidos */
   eficiencia: number
+  /** Manzanas que no caen dentro del polígono oficial de ningún barrio y se asignaron al más cercano (trazabilidad) */
+  fueraDeBarrio: number
+  /** Personas de esas manzanas */
+  personasFueraDeBarrio: number
 }
 
 export interface ResultadoPlan {
@@ -81,6 +85,9 @@ export interface OpcionesPlan {
 }
 
 /** Vigilar sin casos críticos puntuales es monitoreo comunitario: no consume presupuesto ni entra al plan. */
+/** El barrio se asignó por cercanía (la manzana no cae dentro de ningún polígono de barrio). */
+const porCercania = (f?: string) => !!f && (f.endsWith('-cercano') || f === 'OSM-place-nodo')
+
 export const soloMonitoreo = (z: Pick<Zona, 'medida' | 'puntuales'>) => z.medida === 'vigilar' && z.puntuales === 0
 
 export function evaluar(data: Inmueble[], opts: OpcionesPlan): ResultadoPlan {
@@ -136,6 +143,8 @@ export function evaluar(data: Inmueble[], opts: OpcionesPlan): ResultadoPlan {
       expuestos: exp.length,
       personas: items.reduce((a, e) => a + e.inmueble.personas, 0),
       personasExpuestas: exp.reduce((a, e) => a + e.inmueble.personas, 0),
+      fueraDeBarrio: items.filter((e) => porCercania(e.inmueble.fuentes?.barrio)).length,
+      personasFueraDeBarrio: items.filter((e) => porCercania(e.inmueble.fuentes?.barrio)).reduce((a, e) => a + e.inmueble.personas, 0),
       amenazaDominante,
       A,
       Vf,
