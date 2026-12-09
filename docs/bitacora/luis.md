@@ -19,6 +19,13 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 18:00 · Unión de pulido/maxy en main (modo «solo mapa»)
+- **Qué:** se unió `da0bb7d` de Maxy (modo `?solo=mapa` con lista de barrios plegable). Conflictos en `src/App.tsx` y `src/styles.css` resueltos conservando todo lo de `main` (panel izquierdo limpio, vista de campo cerrada al público, asistente IA) y agregando solo el cambio de Maxy; se quitaron los estilos sobrantes de la tabla comparativa, que ya no existe.
+- **Por qué:** dejar todo el trabajo en `main` antes del congelamiento.
+- **Archivos:** `src/App.tsx`, `src/styles.css`, `docs/bitacora/maxy.md`.
+- **Cómo probarlo:** `npm test` (114), `npm run build`; http://localhost:5173/?solo=mapa → «Barrios ▸» → clic en una zona abre su panel; la vista normal sigue igual.
+- **README actualizado:** no aplica (vista por parámetro).
+
 ## 2026-12-09 17:30 · Revisión contra el documento del reto: vista de campo cerrada al público
 - **Qué:** la vista «Funcionario de campo» (`?vista=campo`) ya no se abre en consulta pública: muestra «Vista solo para funcionarios» con botón para iniciar sesión. El diálogo de acceso se movió fuera de la vista de planeación para que funcione desde ahí. Con el panel de zona abierto, el botón del asistente IA pasa a la izquierda para no tapar el panel.
 - **Por qué:** el reto pide que las vistas públicas muestren solo agregados por zona y nunca datos de hogares (Ley 1581); la agenda de campo mostraba inmuebles con estrato y SISBÉN sin iniciar sesión.

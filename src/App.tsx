@@ -200,6 +200,7 @@ export default function App() {
   const [modoClima, setModoClima] = useState<ModoClima>({ tipo: 'base' })
   const [buscar, setBuscar] = useState('')
   const [localidad, setLocalidad] = useState('')
+  const [listaAbierta, setListaAbierta] = useState(false)
   const [verAlertas, setVerAlertas] = useState(false)
   const [centrarTick, setCentrarTick] = useState(0)
   const [modoReto, setModoReto] = useState<ModoRetoMapa>('hex')
@@ -361,8 +362,10 @@ export default function App() {
     }
   }
 
+  const soloMapa = new URLSearchParams(window.location.search).get('solo') === 'mapa'
+
   return (
-    <div className="app">
+    <div className={soloMapa ? 'app solo-mapa' : 'app'}>
       <header className="top-bar limpia">
         <div className="marca">
           <img className="marca-img" src="/marca/previene-quilla.png" alt="Previene Quilla" width="1536" height="1024" />
@@ -665,7 +668,65 @@ export default function App() {
             publico={!funcionario}
             datasetId={`${fuente}-${archivo}`}
           />
-
+          {soloMapa && (
+            <div className={`barrios-lista${listaAbierta ? '' : ' plegada'}`}>
+              <button
+                type="button"
+                className="barrios-toggle"
+                aria-expanded={listaAbierta}
+                onClick={() => setListaAbierta((v) => !v)}
+              >
+                Barrios{zonaSel ? ` · ${zonaSel}` : ''} <span aria-hidden="true">{listaAbierta ? '▾' : '▸'}</span>
+              </button>
+              {listaAbierta && (
+                <>
+              <input
+                className="buscar"
+                type="search"
+                placeholder="Buscar barrio…"
+                value={buscar}
+                onChange={(e) => setBuscar(e.target.value)}
+                aria-label="Buscar barrio"
+              />
+              {localidades.length > 1 && (
+                <select className="buscar" value={localidad} onChange={(e) => setLocalidad(e.target.value)} aria-label="Localidad">
+                  <option value="">Todas las localidades</option>
+                  {localidades.map((l) => (
+                    <option key={l} value={l}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <ol className="ranking">
+                {visibles.map((z) => (
+                  <li
+                    key={z.barrio}
+                    className={`${z.barrio === zonaSel ? 'sel' : ''} ${z.enPlan || !cuesta(z) ? '' : 'fuera'}`}
+                    onClick={() => elegirZona(z.barrio)}
+                    tabIndex={0}
+                    onKeyDown={(e) => e.key === 'Enter' && elegirZona(z.barrio)}
+                  >
+                    <span className="orden">{z.orden}</span>
+                    <span className="nombre">
+                      {z.barrio}
+                      <small>{z.localidad}</small>
+                    </span>
+                    <span className="chip con-icono" style={{ background: MEDIDA_COLOR[z.medida] }}>
+                      <Icono n={z.medida} size={12} grosor={2.6} />
+                      {MEDIDA_LABEL[z.medida]}
+                    </span>
+                    <span className="crit" title={fem ? 'Manzanas críticas' : 'Inmuebles críticos'}>
+                      {z.niveles.critico || ''}
+                    </span>
+                  </li>
+                ))}
+                {!visibles.length && <li className="muted small">Ningún barrio coincide.</li>}
+              </ol>
+                </>
+              )}
+            </div>
+          )}
           <div className="acciones-mapa">
             <button className={`run ${despues ? 'on' : ''}`} onClick={() => setDespues((d) => !d)}>
               {despues ? '↺ Ver situación actual' : '▶ Ejecutar plan'}

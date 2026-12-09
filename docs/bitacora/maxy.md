@@ -6,6 +6,17 @@ Registro de lo que Maxy agrega o cambia. Cada PR suma una entrada arriba de todo
 
 ---
 
+## 2026-12-09 - Solo mapa con lista de barrios plegable
+- **Qué:** Modo `?solo=mapa` con únicamente el mapa a pantalla completa; lista de barrios plegable (inicia cerrada) centrada a la izquierda y más pequeña (260 px), con buscador y filtro por localidad. En este modo se oculta la leyenda «Situación actual» y se eliminó la tabla comparativa antes/después que estaba debajo del mapa.
+- **Por qué:** Pedido de Maxy para mostrar solo el mapa en la demo local, conservando la selección de barrio.
+- **Archivos:** `src/App.tsx`, `src/styles.css`, `docs/bitacora/maxy.md`
+- **Cómo probarlo:** `npm test` (77/77) y `npm run build`; `npm run dev` → http://localhost:5173/?solo=mapa (botón «Barrios ▸» despliega la lista; clic en un barrio lo selecciona).
+- **README actualizado:** no aplica (vista temporal por parámetro, sin cambio en la demo principal).
+- **Pendiente / avisos:** Sin PR todavía; la vista normal conserva leyenda y paneles.
+- **PR:** pendiente
+
+---
+
 ## 2026-12-09 - Distribución: tarjetas a la izquierda y mapa a la derecha
 - **Qué:** Reorganicé el layout para que el panel de respuestas/controles quede en la columna izquierda y el mapa en la derecha (columna principal), con tarjetas más livianas.
 - **Por qué:** Mejorar lectura y distribución visual sin que se vea pesado.
