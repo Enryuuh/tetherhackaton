@@ -372,13 +372,13 @@ git push origin pulido/<tu-nombre>
 
 | Integrante | Parte que pule | Archivos |
 |---|---|---|
-| **Luis** | Modelo de riesgo, integración, tests, y **todo el diseño visual y UX** (mapa incluido) | `src/model/*`, `src/data/*`, `src/components/*`, `src/styles.css`, `index.html` |
+| **Luis** | Modelo de riesgo, integración, tests y **diseño del mapa** | `src/model/*`, `src/data/*`, `src/components/Map.tsx`, estilos del mapa en `src/styles.css` |
 | **Ronaldo** | Datos reales | `scripts/*`, `public/data/*` |
-| **Maxy** | Funcionalidad del frontend, rendimiento y deploy | `src/App.tsx` (lógica), `src/components/format.ts`, `vite.config.ts`, `package.json`, configuración de Vercel |
+| **Maxy** | Funcionalidad del frontend, **diseño visual y UX (salvo el mapa)**, rendimiento y deploy | `src/App.tsx`, `src/components/*` (menos `Map.tsx`), `src/styles.css` (menos los estilos del mapa), `index.html`, `vite.config.ts`, `package.json`, configuración de Vercel |
 | **Steven** | Validación, contenido y pitch | `docs/pitch.md`, `docs/jurado.md`, `README.md` (sección 1) |
 | **Pimienta** | Investigación de referencias y plan de respaldo | `docs/investigacion/*`, `public/data/referencia/*` |
 
-#### Luis · Modelo, integración, tests, diseño visual y UX
+#### Luis · Modelo, integración, tests y diseño del mapa
 - [x] Revisar pesos y umbrales en `src/model/risk.ts`. Con datos reales, ¿quedan pocos o demasiados críticos? Ajustar con criterio y documentarlo.
 - [ ] Calibrar efectos y costos de cada medida en `src/model/measures.ts` con referencias reales (costo de canalización por km, subsidio de reubicación, VIS).
 - [x] Revisar las reglas de `decidirMedida`: casos borde y textos de «por qué» claros para el jurado.
@@ -393,7 +393,7 @@ git push origin pulido/<tu-nombre>
 - [x] Prueba completa en el navegador antes de cada PR grande: cargar app → «Ejecutar plan» → seleccionar zona → clic en inmueble → mover sliders → exportar CSV → cargar archivo. *(9 dic.: todo verificado. El CSV, capturado en el navegador, da 178 zonas y 15 columnas con totales iguales al plan. «Cargar otros datos» acepta el GeoJSON semilla y un CSV con `;` y coma decimal; un JSON roto o vacío muestra error y conserva los datos anteriores.)*
 - [ ] Probar el deploy de Vercel en otro computador y en celular el 10 de diciembre en la mañana.
 
-**Diseño visual y UX** (`src/components/*`, `src/styles.css`)
+**Diseño visual y UX** (`src/components/*`, `src/styles.css`) · *desde el 9 de diciembre lo decide Maxy; Luis conserva el mapa*
 - [x] Sistema visual: paleta, tipografía, espaciados y jerarquía coherentes con la marca del hackathon (navy, verde, amarillo). *(Archivo como única familia, minúscula de oración, regla de nivel en la Pregunta 2.)*
 - [x] Tarjetas de las dos preguntas: que se lean en 3 segundos desde el fondo de la sala.
 - [x] Ranking, panel de zona y controles (presupuesto, pesos, amenazas): claridad, estados hover y selección, microinteracciones. *(Más la fuente de cada amenaza en el panel y el contraste con el mapa oficial del Distrito.)*
@@ -429,7 +429,8 @@ git push origin pulido/<tu-nombre>
 - [ ] Rendimiento con los datos reales (miles de inmuebles): que mover los sliders no se trabe (memoización, *debounce*).
 - [ ] Separar el bundle: cargar MapLibre aparte para que la página abra más rápido (hoy pesa > 500 kB).
 - [ ] Guardar en la URL el presupuesto, los pesos y la zona elegida, para compartir un escenario con un link.
-- [ ] Coordinar con Luis cualquier cambio en `App.tsx` que toque diseño o estructura visual.
+- [ ] Diseño visual y UX con libertad (colores, tipografía, layout, tarjetas, paneles, controles), **salvo el mapa** (`Map.tsx` y sus estilos, que siguen con Luis). Verificar en proyector, laptop y celular.
+- [ ] Pedirle a Luis cualquier cambio de diseño que necesite tocar el mapa.
 
 #### Steven · Validación, contenido y pitch
 - [x] Verificar con fuente y fecha cada dato de la sección 1 (68 barrios, ~300 casas en Nueva Colombia, 9 de 15 arroyos, Salamanca 2024). Quitar lo que no se pueda confirmar.
@@ -451,8 +452,8 @@ git push origin pulido/<tu-nombre>
 ### Entregas entre partes
 - **Ronaldo → Luis:** GeoJSON real con el esquema → integración en la app.
 - **Luis → Steven:** números finales (ranking, críticos que bajan de nivel) → pitch.
-- **Steven → Luis:** qué se muestra en la demo y en qué orden, y correcciones de texto → ajustes de diseño y UX.
-- **Luis ↔ Maxy:** `App.tsx` es compartido. Luis cambia lo visual y Maxy la lógica; avisarse antes de tocarlo.
+- **Steven → Maxy:** qué se muestra en la demo y en qué orden, y correcciones de texto de la interfaz → ajustes de diseño y UX (las razones de cada medida en `src/model/measures.ts` y el mapa siguen con Luis).
+- **Luis ↔ Maxy:** Maxy decide el diseño de toda la app salvo el mapa; Luis mantiene `Map.tsx`, sus estilos y los colores de nivel. Si un cambio de diseño toca el mapa, Maxy se lo pide a Luis.
 - **Pimienta → Luis:** costos y efectividad con fuentes → calibración del modelo.
 - **Pimienta → Ronaldo:** capas oficiales de referencia → validación de los datos.
 - **Pimienta → Steven:** caso de uso real, ficha de DoraHacks y video de respaldo → pitch y entrega.

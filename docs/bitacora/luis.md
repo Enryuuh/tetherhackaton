@@ -19,6 +19,14 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 · Roles: Maxy decide el diseño salvo el mapa
+- **Qué:** Maxy puede cambiar con libertad el diseño visual y la UX de la app (colores, tipografía, layout, tarjetas, paneles, controles, `index.html`, `App.tsx` completo). Luis conserva el mapa: `src/components/Map.tsx`, sus estilos en `src/styles.css` y los colores de nivel (`NIVEL_COLOR`).
+- **Por qué:** decisión de Luis para repartir el pulido visual antes del congelamiento.
+- **Archivos:** `AGENTS.md` (tabla de roles y secciones de Luis y Maxy), `README.md`, esta bitácora.
+- **Cómo probarlo:** no cambia código; revisar la tabla de roles en `AGENTS.md`.
+- **README actualizado:** «Reparto», tareas de Luis (diseño visual) y de Maxy, y «Entregas entre partes».
+- **PR:** pendiente.
+
 ## 2026-12-09 13:45 · Alertas: mensaje para la comunidad en líneas y con el total de barrios
 - **Problema:** el mensaje era un solo bloque de unos 290 caracteres que empezaba «ALERTA ROJA por inundación (Clima del 30 abr 2026)». Terminaba la lista en «y 9 más», sin decir cuántos barrios eran en total, y la caja lo cortaba (138 px de texto en 96 px).
 - **Qué:**

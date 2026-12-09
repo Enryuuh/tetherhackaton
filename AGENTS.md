@@ -59,20 +59,19 @@ Todo lo que se agregue o cambie **se documenta en el mismo PR**, para que el tra
 
 | Rama | Integrante | Rol | Archivos que puede editar |
 |---|---|---|---|
-| `pulido/luis` | Luis | Modelo, integración, tests, diseño visual y UX (mapa incluido); revisa y une los PR | `src/model/*`, `src/data/*`, `src/components/*`, `src/styles.css`, `index.html`, parte visual de `src/App.tsx` |
+| `pulido/luis` | Luis | Modelo, integración, tests y diseño del mapa; revisa y une los PR | `src/model/*`, `src/data/*`, `src/components/Map.tsx`, los estilos del mapa en `src/styles.css` |
 | `pulido/ronaldo` | Ronaldo | Datos reales | `scripts/*`, `public/data/real/*`, `public/data/seed/*` |
-| `pulido/maxy` | Maxy | Funcionalidad del frontend, rendimiento y deploy | lógica de `src/App.tsx`, `src/components/format.ts`, `vite.config.ts`, `package.json`, `package-lock.json`, `vercel.json` |
+| `pulido/maxy` | Maxy | Funcionalidad del frontend, diseño visual y UX (salvo el mapa), rendimiento y deploy | `src/App.tsx`, `src/components/*` (menos `Map.tsx`), `src/styles.css` (menos los estilos del mapa), `index.html`, `vite.config.ts`, `package.json`, `package-lock.json`, `vercel.json` |
 | `pulido/steven` | Steven | Validación, contenido y pitch | `docs/pitch.md`, `docs/jurado.md`, sección 1 de `README.md` |
 | `pulido/pimienta` | Pimienta | Investigación de referencias y plan de respaldo | `docs/investigacion/*`, `public/data/referencia/*` |
 
 Además de sus archivos, **todos** pueden editar: su bitácora `docs/bitacora/<nombre>.md`, sus casillas (`[ ]` → `[x]`) en la sección 5 del `README.md` y la sección del README que describa lo que cambiaron.
 
-### Luis · modelo, tests, diseño y UX
+### Luis · modelo, tests y diseño del mapa
 - Cada cambio en `src/model/` va con su test en `src/model/model.test.ts`.
 - Los supuestos (pesos, efectos, costos) deben verse en la UI («Supuestos del modelo») y en el README. Si cambian, se actualizan ambos.
-- Diseño: respeta la identidad del hackathon (navy `#08121f`, verde `#2dd4a7`, amarillo `#fcc84a`) y los colores de nivel de `NIVEL_COLOR` en `schema.ts`.
-- Todo debe verse bien en el proyector (1280×720), en laptop y en celular.
-- `src/App.tsx` es compartido con Maxy: Luis cambia la estructura visual y Maxy la lógica. Avisarse antes.
+- **El mapa es de Luis:** `src/components/Map.tsx` y sus estilos en `src/styles.css` (bloques «Mapa», «Tooltip del mapa», «Estados del mapa», «Mapa: iconos, leyenda y acabado» y «Controles de vista del mapa»; clases `.map*`, `.tt-popup` y `.maplibregl-*`). El resto del diseño lo decide Maxy.
+- Los colores de nivel (`NIVEL_COLOR` en `schema.ts`) los usa el mapa: solo los cambia Luis.
 
 ### Ronaldo · datos reales
 - El pipeline es `scripts/build_data.py` (Python 3.13, `scripts/requirements.txt`). Debe correr de punta a punta con un solo comando.
@@ -81,15 +80,17 @@ Además de sus archivos, **todos** pueden editar: su bitácora `docs/bitacora/<n
 - Las descargas van en `scripts/.cache/` (ignorado por git). Respeta los límites de las APIs (Overpass, DANE): nada de bucles agresivos.
 - No modifiques `src/`: si el adapter necesita un cambio, pídeselo a Luis.
 
-### Maxy · funcionalidad, rendimiento y deploy
-- No cambies colores, tipografía ni layout (eso es de Luis). Tu parte es lógica, rendimiento y despliegue.
+### Maxy · funcionalidad, diseño, rendimiento y deploy
+- **Diseño libre salvo el mapa:** Maxy puede cambiar colores, tipografía, layout, tarjetas, paneles, controles e `index.html` como quiera. No toques `src/components/Map.tsx` ni los estilos del mapa (ver la sección de Luis): si un cambio de diseño necesita algo en el mapa, pídeselo a Luis.
+- Usa los colores de nivel de `NIVEL_COLOR` (`schema.ts`) para que el resto de la app coincida con el mapa.
+- Todo debe verse bien en el proyector (1280×720), en laptop y en celular, y el mapa debe seguir visible y usable.
 - El sitio se despliega estático en Vercel desde `main`. No agregues funciones de servidor.
 - Optimiza sin cambiar resultados: el plan con los mismos datos y parámetros debe dar los mismos números (los tests lo verifican).
 - Cualquier dependencia nueva se justifica en el PR.
 
 ### Steven · validación, contenido y pitch
 - Cada cifra del pitch con fuente, fecha y link en `docs/pitch.md` o `docs/jurado.md`.
-- No edites código. Las correcciones de texto de la app se le pasan a Luis (lista de «dice X → debe decir Y»).
+- No edites código. Las correcciones de texto de la interfaz se le pasan a Maxy, y las del mapa o de las razones de cada medida (`src/model/measures.ts`) a Luis (lista de «dice X → debe decir Y»).
 - El pitch dura 5 minutos más 2 de preguntas y se centra en las dos preguntas del reto y la demo.
 
 ### Pimienta · investigación y respaldo
