@@ -107,3 +107,43 @@ export async function registrarEnvio(s: Sesion, e: { id_zona: string; hora: stri
   const r = await pedir('/rest/v1/envios_alerta', { method: 'POST', body: JSON.stringify(e) }, s.token)
   if (!r.ok) throw new Error('No se pudo registrar el envío')
 }
+
+export type EstadoCita = 'agendada' | 'confirmada' | 'realizada' | 'reprogramada' | 'no_contactado' | 'cancelada'
+
+export interface Cita {
+  id: number
+  id_inmueble: string
+  id_hogar?: string | null
+  fecha: string
+  franja: 'manana' | 'tarde'
+  canal: 'Visita presencial' | 'Llamada' | 'WhatsApp' | 'SMS'
+  canal_sugerido?: 'Visita presencial' | 'Llamada' | 'WhatsApp' | 'SMS' | null
+  urgencia: 'inmediata' | 'prioritaria' | 'programada'
+  estado: EstadoCita
+  motivo: string
+  notas: string
+}
+
+export async function leerCitas(s: Sesion): Promise<Cita[]> {
+  const r = await pedir('/rest/v1/citas?select=id,id_inmueble,id_hogar,fecha,franja,canal,canal_sugerido,urgencia,estado,motivo,notas&order=fecha.asc,id.desc', {}, s.token)
+  if (!r.ok) return []
+  return (await r.json()) as Cita[]
+}
+
+export async function crearCitaSupabase(s: Sesion, c: Omit<Cita, 'id' | 'estado'>): Promise<Cita> {
+  const r = await pedir('/rest/v1/citas', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(c) }, s.token)
+  const j = await r.json().catch(() => null)
+  if (!r.ok || !Array.isArray(j) || !j[0]) throw new Error(j?.message ?? 'No se pudo guardar la cita en Supabase')
+  return j[0] as Cita
+}
+
+export async function actualizarCitaSupabase(s: Sesion, id: number, cambios: Partial<Pick<Cita, 'estado' | 'fecha' | 'franja' | 'canal' | 'notas'>>): Promise<Cita> {
+  const r = await pedir(
+    `/rest/v1/citas?id=eq.${id}`,
+    { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ ...cambios, actualizado: new Date().toISOString() }) },
+    s.token,
+  )
+  const j = await r.json().catch(() => null)
+  if (!r.ok || !Array.isArray(j) || !j[0]) throw new Error(j?.message ?? 'No se pudo actualizar la cita')
+  return j[0] as Cita
+}

@@ -435,3 +435,29 @@ body {
 .login h2 { margin: 0; }
 .login .ctl { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
 .visita { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--line); border-radius: var(--r); padding: 8px; width: 100%; }
+
+/* Vista Funcionario de Campo y agente de agendamiento */
+.campo-panel { display: flex; flex-direction: column; gap: 8px; }
+.campo-sub { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+.campo-sub.tres { grid-template-columns: repeat(3, 1fr); }
+.sim-card, .sim-preview { display: flex; flex-direction: column; gap: 5px; padding: 8px 10px; border-radius: var(--r); border: 1px solid var(--line); background: rgba(8, 18, 31, 0.72); }
+.sim-card.wa, .sim-preview.wa { border-color: #25d366; background: rgba(37, 211, 102, 0.08); }
+.sim-card.sms, .sim-preview.sms { border-color: #38bdf8; background: rgba(56, 189, 248, 0.08); }
+.sim-card.tel, .sim-preview.tel { border-color: var(--yellow); background: rgba(252, 200, 74, 0.08); }
+.sim-card.vis, .sim-preview.vis { border-color: var(--teal); background: rgba(45, 212, 167, 0.08); }
+.sim-burbuja { padding: 7px 9px; border-radius: 6px; background: var(--card); border: 1px solid var(--regla); color: var(--text); line-height: 1.35; }
+.sim-estado { color: var(--teal); font-weight: 600; }
+.sim-next { color: var(--yellow); font-weight: 600; }
+.campo-orden { display: flex; flex-direction: column; gap: 4px; }
+.campo-aviso { background: rgba(45, 212, 167, 0.12); border: 1px solid var(--teal); color: var(--teal); padding: 6px 8px; border-radius: var(--r); }
+.campo-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.campo-card { display: flex; flex-direction: column; gap: 6px; padding: 9px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card2); }
+.campo-card.sel { border-color: var(--teal); box-shadow: inset 3px 0 0 var(--teal); }
+.campo-agente { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border-radius: 4px; background: rgba(8, 18, 31, 0.55); border: 1px solid var(--regla); }
+.campo-canal { font-size: 12px; color: var(--text); }
+.campo-detalle summary { cursor: pointer; color: var(--teal); }
+.campo-puntajes { display: flex; flex-direction: column; gap: 2px; margin: 6px 0; padding: 4px 6px; background: rgba(14, 29, 48, 0.7); border-radius: 4px; }
+.campo-guion { margin: 4px 0 0; padding: 6px; border-left: 2px solid var(--yellow); background: rgba(252, 200, 74, 0.06); color: var(--text); }
+.campo-form { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px solid var(--regla); }
+.campo-form label { display: flex; flex-direction: column; gap: 3px; color: var(--muted); }
+.mt-sm { margin-top: 2px; }

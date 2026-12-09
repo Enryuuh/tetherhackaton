@@ -4,7 +4,8 @@ import { AMENAZAS, AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_LABEL, type 
 import { cargarArchivo, cargarDatos } from './data/adapter'
 import { evaluar, posiciones, principalesFactores, soloMonitoreo, type InmuebleEvaluado, type ResultadoPlan, type Zona } from './model/prioritize'
 import { aplicarVisitas, cargarReto, type DatosRetoCargados, type Fila } from './data/reto'
-import { cerrarSesion, esFuncionario, iniciarSesion, leerHogares, leerVisitas, registrarEnvio, registrarVisita, sesionGuardada, supabaseConfigurado, type Sesion, type Visita } from './data/supabase'
+import { actualizarCitaSupabase, cerrarSesion, crearCitaSupabase, esFuncionario, iniciarSesion, leerCitas, leerHogares, leerVisitas, registrarEnvio, registrarVisita, sesionGuardada, supabaseConfigurado, type Cita, type Sesion, type Visita } from './data/supabase'
+import CampoPanel from './components/CampoPanel'
 import Login from './components/Login'
 import { costeoReto, COMUNICAR_POR_HOGAR, FRENTE_LOTE_M, leerCostos } from './model/costeoReto'
 import { armarSerie, horasConAlerta, zonasEnAlerta } from './model/lluvia'
@@ -73,23 +74,62 @@ export default function App() {
   // Rol: el funcionario ve inmuebles y hogares; la consulta pública solo cifras por zona (Ley 1581 de 2012)
   const [rol, setRol] = useState<'funcionario' | 'publico'>('funcionario')
   const [reto, setReto] = useState<DatosRetoCargados | null>(null)
-  const [pestana, setPestana] = useState<'zonas' | 'inmuebles'>('zonas')
+  const [pestana, setPestana] = useState<'zonas' | 'inmuebles' | 'campo'>('zonas')
   const [horaLluvia, setHoraLluvia] = useState(0)
-  // Sesión de funcionario (Supabase): con ella se leen las filas de hogares y las visitas de campo
+  // Sesión de funcionario (Supabase): con ella se leen las filas de hogares, visitas y citas de campo
   const [sesion, setSesion] = useState<Sesion | null>(() => (supabaseConfigurado ? sesionGuardada() : null))
   const [hogaresFilas, setHogaresFilas] = useState<Fila[]>([])
   const [visitas, setVisitas] = useState<Visita[]>([])
+  const [citas, setCitas] = useState<Cita[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('bp-citas-demo') ?? '[]') as Cita[]
+    } catch {
+      return []
+    }
+  })
   const [verLogin, setVerLogin] = useState(false)
   const [errorSb, setErrorSb] = useState('')
   const cargarProtegidos = (s: Sesion) =>
-    Promise.all([leerHogares(s), leerVisitas(s)])
-      .then(([h, v]) => (setHogaresFilas(h), setVisitas(v), setErrorSb('')))
+    Promise.all([leerHogares(s), leerVisitas(s), leerCitas(s)])
+      .then(([h, v, c]) => (setHogaresFilas(h), setVisitas(v), c.length && setCitas(c), setErrorSb('')))
       .catch((e) => setErrorSb((e as Error).message))
   useEffect(() => {
     if (sesion) cargarProtegidos(sesion)
     else (setHogaresFilas([]), setVisitas([]))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sesion])
+  useEffect(() => {
+    try {
+      localStorage.setItem('bp-citas-demo', JSON.stringify(citas))
+    } catch {
+      // ignorar si localStorage no está disponible
+    }
+  }, [citas])
+  const agendarCita = async (c: Omit<Cita, 'id' | 'estado'>) => {
+    if (sesion) {
+      try {
+        const creada = await crearCitaSupabase(sesion, c)
+        setCitas((cs) => [creada, ...cs])
+        return
+      } catch {
+        // si la migración citas aún no está aplicada en Supabase, guarda en respaldo local
+      }
+    }
+    const local: Cita = { id: Date.now(), ...c, estado: 'agendada' }
+    setCitas((cs) => [local, ...cs])
+  }
+  const actualizarCita = async (id: number, cambios: Partial<Pick<Cita, 'estado' | 'fecha' | 'franja' | 'canal' | 'notas'>>) => {
+    if (sesion) {
+      try {
+        const act = await actualizarCitaSupabase(sesion, id, cambios)
+        setCitas((cs) => cs.map((c) => (c.id === id ? act : c)))
+        return
+      } catch {
+        // respaldo local
+      }
+    }
+    setCitas((cs) => cs.map((c) => (c.id === id ? { ...c, ...cambios } : c)))
+  }
   // Sin Supabase configurado (o sin conexión) el rol funcionario funciona en modo demo, sin filas de hogares
   useEffect(() => {
     if (supabaseConfigurado && !sesion) setRol('publico')
@@ -439,9 +479,15 @@ export default function App() {
                   {fem ? 'Manzanas' : 'Inmuebles'}
                   <small>{r.inmuebles.length.toLocaleString('es-CO')}</small>
                 </button>
+                <button role="tab" aria-selected={pestana === 'campo'} className={pestana === 'campo' ? 'on' : ''} onClick={() => setPestana('campo')}>
+                  Campo
+                  <small>{citas.length ? `${citas.length} citas` : 'Agenda'}</small>
+                </button>
               </div>
             )}
-            {funcionario && pestana === 'inmuebles' ? (
+            {funcionario && pestana === 'campo' ? (
+              <CampoPanel inmuebles={r.inmuebles} hogares={hogaresFilas} citas={citas} seleccionado={inmSel} onSelect={(z, id) => elegirZona(z, id)} onAgendar={agendarCita} onActualizarCita={actualizarCita} />
+            ) : funcionario && pestana === 'inmuebles' ? (
               <ListaInmuebles inmuebles={r.inmuebles} posicion={pos} pesoFisica={fisica} despues={despues} seleccionado={inmSel} onSelect={(z, id) => elegirZona(z, id)} />
             ) : (
             <>
