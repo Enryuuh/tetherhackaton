@@ -19,6 +19,13 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 17:30 · Revisión contra el documento del reto: vista de campo cerrada al público
+- **Qué:** la vista «Funcionario de campo» (`?vista=campo`) ya no se abre en consulta pública: muestra «Vista solo para funcionarios» con botón para iniciar sesión. El diálogo de acceso se movió fuera de la vista de planeación para que funcione desde ahí. Con el panel de zona abierto, el botón del asistente IA pasa a la izquierda para no tapar el panel.
+- **Por qué:** el reto pide que las vistas públicas muestren solo agregados por zona y nunca datos de hogares (Ley 1581); la agenda de campo mostraba inmuebles con estrato y SISBÉN sin iniciar sesión.
+- **Archivos:** `src/App.tsx`, `src/styles.css`.
+- **Cómo probarlo:** en rol «Público», abrir `http://localhost:5173/?vista=campo` → aviso y botón «Entrar como funcionario».
+- **README actualizado:** no cambia lo descrito (la privacidad ya decía que la consulta pública no ve inmuebles).
+
 ## 2026-12-09 17:00 · Panel izquierdo más limpio
 - **Qué:** el presupuesto queda arriba y siempre visible; el filtro de amenaza y el clima (calendario y proyección) se pliegan en «Escenario», cuya línea muestra lo activo (ej.: «Todas las amenazas · Año normal»); el resumen «Qué mejoró» pasa a una línea (críticos y personas antes → después), una línea de población vulnerable y dos barras cortas (se quitan la caja «Altos» y la lista de zonas intervenidas, que ya se ven en el ranking); las filas del ranking van en una línea (la localidad queda en el filtro y en el tooltip).
 - **Por qué:** pedido de Luis: a 1280×720 el ranking mostraba 1 zona sin desplazar; ahora muestra 7.

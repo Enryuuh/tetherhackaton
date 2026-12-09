@@ -433,7 +433,25 @@ export default function App() {
         </div>
       </header>
 
-      {vistaPrincipal === 'campo' ? (
+      {vistaPrincipal === 'campo' && !funcionario ? (
+        // Ley 1581: la agenda de campo muestra inmuebles y hogares; la consulta pública no la ve
+        <div className="main campo-cerrado">
+          <div className="card">
+            <h2>Vista solo para funcionarios</h2>
+            <p className="small muted">
+              La agenda de campo muestra inmuebles y datos de hogares (Ley 1581 de 2012). La consulta pública ve solo zonas y cifras agregadas en «Planeación del riesgo».
+            </p>
+            <div className="row gap">
+              <button className="btn" onClick={() => (supabaseConfigurado && !sesion ? setVerLogin(true) : setRol('funcionario'))}>
+                Entrar como funcionario
+              </button>
+              <button className="btn" onClick={() => setVistaPrincipal('planeacion')}>
+                Volver a Planeación
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : vistaPrincipal === 'campo' ? (
         <VistaCampo
           inmuebles={r.inmuebles}
           hogares={hogaresFilas}
@@ -800,7 +818,6 @@ export default function App() {
               }}
             />
           )}
-          {verLogin && <Login onEntrar={entrar} onDemo={() => (setRol('funcionario'), setVerLogin(false))} onCerrar={() => setVerLogin(false)} />}
           {zona && (
             <ZonePanel
               onVisita={sesion && funcionario ? guardarVisita : undefined}
@@ -820,6 +837,7 @@ export default function App() {
         </div>
       </div>
       )}
+      {verLogin && <Login onEntrar={entrar} onDemo={() => (setRol('funcionario'), setVerLogin(false))} onCerrar={() => setVerLogin(false)} />}
     </div>
   )
 }

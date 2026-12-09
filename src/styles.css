@@ -713,3 +713,10 @@ body {
 .barras-mini { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 8px; }
 .escenario > summary .tag { font-size: 11px; }
 .ranking .nombre { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.campo-cerrado { display: grid; place-items: center; }
+.campo-cerrado .card { max-width: 460px; padding: 22px 24px; display: flex; flex-direction: column; gap: 10px; }
+.campo-cerrado h2 { margin: 0; }
+.main.campo-cerrado { grid-template-columns: 1fr; }
+/* Con el panel de zona abierto a la derecha, el botón del asistente pasa a la izquierda para no tapar el panel */
+.map-wrap:has(> .panel:not(.alertas)) .asis-fab { right: auto; left: 14px; bottom: 56px; }
+.map-wrap:has(> .panel:not(.alertas)) .asis-panel { right: auto; left: 14px; bottom: 104px; }
