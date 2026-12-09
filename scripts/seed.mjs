@@ -2,7 +2,7 @@
 // Los barrios y su perfil de amenaza siguen la geografía documentada de Barranquilla
 // (ladera suroccidental, arroyos del sur, ribera del Magdalena, lotes con vegetación),
 // pero las coordenadas son aproximadas y los atributos de cada inmueble son simulados.
-import { writeFileSync, mkdirSync } from 'node:fs'
+import { writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs'
 
 let s = 20261209
 const rnd = () => ((s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296)
@@ -14,6 +14,22 @@ const pickW = (opts) => {
   return opts[0][0]
 }
 const gauss = () => (rnd() + rnd() + rnd() - 1.5) / 1.5
+
+// Coordenadas reales de los barrios (centroide del polígono oficial del POT).
+// Si existe public/data/real/barrios.geojson, se usan; si no, quedan las aproximadas.
+const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
+const REAL = new Map()
+if (existsSync('public/data/real/barrios.geojson')) {
+  const real = JSON.parse(readFileSync('public/data/real/barrios.geojson', 'utf8'))
+  for (const f of real.features) {
+    const g = f.geometry
+    if (!g || !f.properties?.barrio) continue
+    const rings = g.type === 'Polygon' ? g.coordinates : g.type === 'MultiPolygon' ? g.coordinates.flat() : []
+    let sx = 0, sy = 0, n = 0
+    for (const ring of rings) for (const [x, y] of ring) { sx += x; sy += y; n++ }
+    if (n) REAL.set(norm(f.properties.barrio), [+(sy / n).toFixed(6), +(sx / n).toFixed(6)]) // [lat, lon]
+  }
+}
 
 // [barrio, localidad, lat, lon, n, estrato, informal%, perfil amenaza [[tipo, peso]], rango nivel]
 const B = [
@@ -56,7 +72,12 @@ const B = [
 
 const features = []
 let id = 0
-for (const [barrio, localidad, lat, lon, n, estrato, informalP, perfil, [lo, hi]] of B) {
+let realCoords = 0
+for (const [barrio, localidad, lat0, lon0, n, estrato, informalP, perfil, [lo, hi]] of B) {
+  const rc = REAL.get(norm(barrio))
+  const lat = rc ? rc[0] : lat0
+  const lon = rc ? rc[1] : lon0
+  if (rc) realCoords++
   for (let k = 0; k < n; k++) {
     const r = Math.sqrt(rnd()) * 0.0035
     const t = rnd() * 2 * Math.PI
@@ -90,4 +111,4 @@ for (const [barrio, localidad, lat, lon, n, estrato, informalP, perfil, [lo, hi]
 
 mkdirSync('public/data/seed', { recursive: true })
 writeFileSync('public/data/seed/inmuebles.geojson', JSON.stringify({ type: 'FeatureCollection', features }))
-console.log(`Semilla: ${features.length} inmuebles en ${B.length} barrios`)
+console.log(`Semilla: ${features.length} inmuebles en ${B.length} barrios (${realCoords} con coordenadas reales del POT)`)

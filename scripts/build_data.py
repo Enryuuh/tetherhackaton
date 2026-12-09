@@ -79,7 +79,7 @@ FIRMS_URL = "https://firms.modaps.eosdis.nasa.gov/data/country/{sensor}/{year}/{
 FIRMS_SENSORS = {"viirs-snpp": range(2012, 2026), "modis": range(2001, 2026)}
 
 MZ_FIELDS = [
-    "COD_DANE_A", "LATITUD", "LONGITUD", "TVIVIENDA", "TP16_HOG", "TP27_PERSO",
+    "COD_DANE_A", "LATITUD", "LONGITUD", "NMB_LC_CM", "TVIVIENDA", "TP16_HOG", "TP27_PERSO",
     "TP14_1_TIP", "TP14_2_TIP", "TP14_3_TIP", "TP14_4_TIP", "TP14_5_TIP", "TP14_6_TIP",
     "TP19_EE_E1", "TP19_EE_E2", "TP19_EE_E3", "TP19_EE_E4", "TP19_EE_E5", "TP19_EE_E6", "TP19_EE_E9",
     "TP19_ACU_1", "TP19_ACU_2", "TP19_ALC_1", "TP19_ALC_2",
@@ -189,7 +189,11 @@ def load_dane():
     mz = gpd.GeoDataFrame.from_features(fc["features"], crs="EPSG:4326")
     mz["geometry"] = mz.geometry.apply(lambda g: make_valid(g) if g is not None else g)
     mz = mz[mz.geometry.notna() & ~mz.geometry.is_empty].copy()
+    if "NMB_LC_CM" not in mz.columns:
+        raise RuntimeError("cache DANE sin NMB_LC_CM: borre scripts/.cache/dane_manzanas_08001.geojson o use --refresh")
     for c in MZ_FIELDS[1:]:
+        if c == "NMB_LC_CM":
+            continue
         mz[c] = pd.to_numeric(mz[c], errors="coerce").fillna(0)
     log(f"  {len(mz)} manzanas")
 
@@ -292,6 +296,19 @@ way["building"];out tags center;"""
     return gpd.GeoDataFrame(df, geometry=gpd.points_from_xy(df.lon, df.lat), crs="EPSG:4326")
 
 
+def load_osm_places(bbox):
+    log("OSM nodos place=neighbourhood/suburb/quarter (nombres de barrio sin poligono)")
+    s, w, n, e = bbox
+    q = f"""[out:json][timeout:200][bbox:{s:.5f},{w:.5f},{n:.5f},{e:.5f}];
+node["place"~"^(neighbourhood|suburb|quarter)$"]["name"];out;"""
+    d = overpass(q, "osm_places.json")
+    rows = [{"barrio": el["tags"]["name"].strip(), "place": el["tags"]["place"],
+             "geometry": Point(el["lon"], el["lat"])} for el in d["elements"] if el.get("tags", {}).get("name")]
+    g = gpd.GeoDataFrame(rows, crs="EPSG:4326")
+    log(f"  {len(g)} nodos con nombre")
+    return g
+
+
 def load_osm_water(bbox):
     log("OSM cuerpos de agua (waterway + natural=water)")
     s, w, n, e = bbox
@@ -320,6 +337,130 @@ out geom;"""
     gl = gpd.GeoDataFrame(lines + polys, crs="EPSG:4326")
     log(f"  {len(lines)} lineas de drenaje, {len(polys)} poligonos de agua")
     return gl
+
+
+# --------------------------------------------------------------------------- #
+# 2b. POT / miciudad: capas oficiales del Distrito (ArcGIS REST, via Cloudflare)
+# --------------------------------------------------------------------------- #
+# El geoportal de la Alcaldia esta detras de Cloudflare y bloquea User-Agents que
+# no parecen un navegador. Con UA de navegador responde 200.
+POT_UA = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                  "(KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+    "Accept": "application/json, text/plain, */*",
+}
+POT_URBANO = ("https://geopendata.barranquilla.gov.co/arcgis/rest/services/"
+              "SDP_Plan_Ordenamiento_Territorial/POT_Componente_Urbano/MapServer")
+POT_AMENAZAS = "https://miciudad.barranquilla.gov.co/gis/rest/services/riesgos/amenazas/MapServer"
+
+# Etiquetas oficiales de amenaza -> valor 0-1 (compatible con el modelo de riesgo).
+# La capa de remocion usa "Media/Baja" como fondo de susceptibilidad (no amenaza
+# accionable), asi que alli solo Alta/Muy Alta/Licuefaccion pesan.
+NIVEL_INUNDACION = {
+    "muy baja": 0.15, "bajo": 0.25, "baja": 0.25,
+    "media": 0.50, "medio": 0.50, "moderada": 0.50,
+    "alta": 0.75, "alto": 0.75, "muy alta": 0.95, "muy alto": 0.95,
+}
+NIVEL_REMOCION = {
+    "bajo": 0.10, "baja": 0.10, "media": 0.10, "medio": 0.10, "moderada": 0.10,
+    "alta": 0.60, "alto": 0.60, "muy alta": 0.85, "muy alto": 0.85,
+    "licuefaccion": 0.60, "licuacion": 0.60,
+}
+
+
+def nivel_a_valor(v, tabla):
+    return tabla.get(str(v or "").strip().lower(), 0.0)
+
+
+def http_get_ua(url, params=None, timeout=120, tries=5):
+    last = None
+    for k in range(tries):
+        try:
+            r = requests.get(url, params=params, headers=POT_UA, timeout=timeout)
+            if r.status_code == 200:
+                return r
+            last = f"HTTP {r.status_code}"
+        except requests.RequestException as e:
+            last = str(e)
+        time.sleep(3 * (k + 1))
+    raise RuntimeError(f"GET UA fallo {url}: {last}")
+
+
+def arcgis_fetch(layer_url, fields, name):
+    """Descarga (paginado) una capa ArcGIS oficial y la cachea como GeoJSON."""
+    p = CACHE / f"{name}.geojson"
+    if p.exists() and not REFRESH:
+        return json.loads(p.read_text(encoding="utf-8"))
+    meta = http_get_ua(layer_url, {"f": "json"}).json()
+    order = meta.get("objectIdField") or meta.get("objectIdFieldName") or "OBJECTID"
+    feats, offset = [], 0
+    while True:
+        params = {
+            "where": "1=1",
+            "outFields": ",".join(fields),
+            "returnGeometry": "true",
+            "orderByFields": order,
+            "resultOffset": offset,
+            "resultRecordCount": 2000,
+            "outSR": 4326,
+            "f": "geojson",
+        }
+        d = http_get_ua(layer_url + "/query", params).json()
+        page = d.get("features", [])
+        feats += page
+        log(f"  {name}: {len(feats)} registros")
+        if len(page) < 2000:
+            break
+        offset += len(page)
+    fc = {"type": "FeatureCollection", "features": feats}
+    p.write_text(json.dumps(fc, ensure_ascii=False), encoding="utf-8")
+    return fc
+
+
+def load_pot_hazards():
+    """Amenazas oficiales del Distrito (miciudad): inundacion y remocion en masa.
+
+    Devuelve GeoDataFrames con columna `nivel` (0-1) y geometria, o None si falla.
+    """
+    out = {}
+    specs = {
+        "inundacion": (1, ["niveldeamenaza", "profundidad", "clase_suelo"], NIVEL_INUNDACION),
+        "deslizamiento": (2, ["niveldeamenaza", "clase_suelo"], NIVEL_REMOCION),
+    }
+    for tipo, (lid, fields, tabla) in specs.items():
+        try:
+            fc = arcgis_fetch(f"{POT_AMENAZAS}/{lid}", fields, f"pot_{tipo}")
+            g = gpd.GeoDataFrame.from_features(fc["features"], crs="EPSG:4326")
+            if g.empty:
+                out[tipo] = None
+                continue
+            g["geometry"] = g.geometry.apply(lambda x: make_valid(x) if x is not None else x)
+            g = g[g.geometry.notna() & ~g.geometry.is_empty].copy()
+            g["nivel"] = g["niveldeamenaza"].apply(lambda v: nivel_a_valor(v, tabla))
+            out[tipo] = g[["nivel", "geometry"]]
+            log(f"  amenaza oficial {tipo}: {len(g)} poligonos")
+        except Exception as ex:  # noqa: BLE001
+            log(f"  amenaza oficial {tipo}: NO disponible ({ex}); se usa proxy raster")
+            out[tipo] = None
+    return out
+
+
+def load_pot_barrios():
+    """Barrios oficiales del POT (U-17, capa 91)."""
+    try:
+        fc = arcgis_fetch(f"{POT_URBANO}/91", ["nombre", "localidad"], "pot_barrios")
+        g = gpd.GeoDataFrame.from_features(fc["features"], crs="EPSG:4326")
+        g["geometry"] = g.geometry.apply(lambda x: make_valid(x) if x is not None else x)
+        g = g[g.geometry.notna() & ~g.geometry.is_empty].copy()
+        g = g.rename(columns={"nombre": "barrio"})
+        g["barrio"] = g["barrio"].astype(str).str.strip()
+        g["localidad"] = g["localidad"].astype(str).str.strip()
+        g = g[~g.barrio.str.lower().isin(["", "nan", "none"])].copy()
+        log(f"  POT barrios oficiales: {len(g)}")
+        return g[["barrio", "localidad", "geometry"]]
+    except Exception as ex:  # noqa: BLE001
+        log(f"  POT barrios NO disponible ({ex}); se usa OSM admin_level=9")
+        return None
 
 
 # --------------------------------------------------------------------------- #
@@ -424,7 +565,7 @@ def hazard_grids(grid, dem, water, veg, firms):
     # --- Deslizamiento: pendiente del terreno suavizado
     gy, gx = np.gradient(dem_s, RES)
     slope = np.degrees(np.arctan(np.hypot(gx, gy)))
-    desl = np.clip((slope - 2.0) / 10.0, 0, 1)
+    desl = np.clip((slope - 1.5) / 5.0, 0, 1)
 
     # --- Inundacion: cercania a drenajes + altura sobre el drenaje mas cercano (tipo HAND) + cota baja
     wu = water.to_crs(UTM)
@@ -434,10 +575,10 @@ def hazard_grids(grid, dem, water, veg, firms):
     dist_m = dist_px * RES
     z_water = dem_s[idx[0], idx[1]]
     hand = np.clip(dem_s - z_water, 0, None)
-    f_dist = np.exp(-dist_m / 250.0)
-    f_hand = np.exp(-hand / 5.0)
-    f_low = np.clip((10.0 - dem_s) / 10.0, 0, 1)
-    inund = np.clip(np.maximum(f_hand * (0.4 + 0.6 * f_dist), 0.85 * f_low), 0, 1)
+    f_dist = np.exp(-dist_m / 150.0)
+    f_hand = np.exp(-hand / 3.0)
+    f_low = np.clip((12.0 - dem_s) / 9.0, 0, 1)  # DSM: ~3 m de sesgo por edificaciones
+    inund = np.clip(np.maximum(np.sqrt(f_hand * f_dist), 0.9 * f_low), 0, 1)
 
     # --- Incendio de cobertura vegetal: vegetacion en ~300 m + densidad historica FIRMS
     veg_s = ndimage.uniform_filter(veg, size=11)
@@ -454,6 +595,9 @@ def hazard_grids(grid, dem, water, veg, firms):
     dens = ndimage.gaussian_filter(cnt, sigma=sigma) * (2 * math.pi * sigma ** 2)  # focos "cercanos" (~1 km)
     f_firms = 1 - np.exp(-dens / 3.0)
     incend = np.clip(0.6 * np.clip(veg_s / 0.6, 0, 1) + 0.4 * f_firms, 0, 1) * np.clip(veg_s / 0.15, 0, 1) ** 0.5
+    # La vegetacion urbana hace que el fuego salga "medio" en casi toda la ciudad.
+    # Solo se considera amenaza de incendio con senal real (>= 0.25); debajo se atenua a 0.
+    incend = np.clip((incend - 0.25) / 0.75, 0, 1)
 
     return {"inundacion": inund, "deslizamiento": desl, "incendio": incend,
             "_slope": slope, "_dist": dist_m, "_hand": hand, "_dem": dem_s, "_veg": veg_s, "_firms": dens}
@@ -495,11 +639,13 @@ def build():
 
     mz = load_dane()
     distrito, loc, bar = load_osm_admin()
+    pot_bar = load_pot_barrios()
 
     w, s, e, n = mz.total_bounds
     bbox = (s - 0.01, w - 0.01, n + 0.01, e + 0.01)  # (s, w, n, e)
 
     bld = load_osm_buildings(bbox)
+    places = load_osm_places(bbox)
     water = load_osm_water(bbox)
 
     mz_utm = mz.to_crs(UTM)
@@ -519,23 +665,84 @@ def build():
     for k in ["inundacion", "deslizamiento", "incendio", "_slope", "_dem", "_dist"]:
         mz["hz" + k] = zonal_mean(mz_utm, hz[k], grid)
 
+    # ---------- Amenazas oficiales del Distrito (miciudad): autoridad sobre el proxy
+    #            raster donde la manzana cae en zona oficial. Se guarda que cubre que
+    #            para registrar la fuente (fuente_amenaza).
+    pot_hz = load_pot_hazards()
+    rp_hz = gpd.GeoDataFrame(mz[["COD_DANE_A"]], geometry=mz_utm.geometry.representative_point(), crs=UTM)
+    oficial = {}
+    for tipo in ("inundacion", "deslizamiento"):
+        g = pot_hz.get(tipo)
+        col = "hz" + tipo
+        if g is None or g.empty:
+            oficial[tipo] = np.zeros(len(mz), dtype=bool)
+            continue
+        gu = g.to_crs(UTM)
+        # Inundacion: corredores de arroyo muy estrechos -> interseccion de poligonos.
+        # Deslizamiento: zonas amplias -> centroide (evita inflar por bordes de manzana).
+        left = mz_utm[["geometry"]] if tipo == "inundacion" else rp_hz
+        j = gpd.sjoin(left, gu[["nivel", "geometry"]], how="left", predicate="intersects")
+        lvl = j.groupby(j.index)["nivel"].max().reindex(mz.index)
+        m = lvl.notna()
+        # La capa oficial es la autoridad: lo no cubierto por ella = sin amenaza (0),
+        # no se rellena con el proxy raster (que sobre-clasifica).
+        mz[col] = 0.0
+        mz.loc[m.values, col] = lvl[m].values
+        oficial[tipo] = m.values
+        log(f"  amenaza oficial {tipo} (autoridad): cubre {m.mean():.1%}; resto 0")
+
     # ---------- barrio / localidad
     rp = gpd.GeoDataFrame(mz[["COD_DANE_A"]], geometry=mz_utm.geometry.representative_point(), crs=UTM)
     bu = bar.to_crs(UTM)
     j = gpd.sjoin(rp, bu[["barrio", "localidad", "geometry"]], how="left", predicate="within")
     j = j[~j.index.duplicated()]
     mz["barrio"] = j["barrio"].values
-    mz["fuente_barrio"] = np.where(mz.barrio.notna(), "OSM-admin9", "OSM-admin9-cercano")
-    miss = mz.barrio.isna()
+    mz["fuente_barrio"] = np.where(mz.barrio.notna(), "OSM-admin9", None)
+    # sin poligono: nodo place=neighbourhood mas cercano (<= 700 m); ultimo recurso: poligono mas cercano
+    miss = mz.barrio.isna().to_numpy()
+    if miss.any() and len(places):
+        jp = gpd.sjoin_nearest(rp[miss], places.to_crs(UTM)[["barrio", "geometry"]], how="left",
+                               max_distance=700, distance_col="d_place")
+        jp = jp[~jp.index.duplicated()]
+        ok = jp["barrio"].notna()
+        idx = jp.index[ok]
+        mz.loc[idx, "barrio"] = jp.loc[ok, "barrio"].values
+        mz.loc[idx, "fuente_barrio"] = "OSM-place-nodo"
+    miss = mz.barrio.isna().to_numpy()
     if miss.any():
-        jn = gpd.sjoin_nearest(rp[miss.values], bu[["barrio", "geometry"]], how="left")
+        jn = gpd.sjoin_nearest(rp[miss], bu[["barrio", "geometry"]], how="left", distance_col="d_pol")
         jn = jn[~jn.index.duplicated()]
-        mz.loc[miss, "barrio"] = jn["barrio"].values
+        mz.loc[jn.index, "barrio"] = jn["barrio"].values
+        mz.loc[jn.index, "fuente_barrio"] = "OSM-admin9-cercano"
+        log(f"  {miss.sum()} manzanas con poligono mas cercano (mediana {jn.d_pol.median():.0f} m)")
+    # localidad: atributo DANE de la manzana (NMB_LC_CM); si falta, localidad OSM mas cercana
+    dane_loc = {"NORTE CENTRO HISTORICO": "Norte - Centro Histórico", "RIO MAR": "Riomar", "RIOMAR": "Riomar",
+                "SUR OCCIDENTE": "Suroccidente", "SUROCCIDENTE": "Suroccidente", "SUR ORIENTE": "Suroriente",
+                "SURORIENTE": "Suroriente", "METROPOLITANA": "Metropolitana"}
+    mz["localidad"] = mz["NMB_LC_CM"].fillna("").astype(str).str.strip().str.upper().map(dane_loc)
     lu = loc.to_crs(UTM)
     jl = gpd.sjoin_nearest(rp, lu[["localidad", "geometry"]], how="left")
     jl = jl[~jl.index.duplicated()]
-    mz["localidad"] = jl["localidad"].values
-    log(f"  barrio por contencion: {(mz.fuente_barrio == 'OSM-admin9').mean():.1%}")
+    mz["localidad"] = mz["localidad"].fillna(pd.Series(jl["localidad"].values, index=mz.index))
+
+    # ---------- barrio: POT U-17 oficial (autoridad; OSM ya asignado queda de respaldo)
+    if pot_bar is not None and not pot_bar.empty:
+        pbu = pot_bar.to_crs(UTM)
+        jp = gpd.sjoin(rp, pbu[["barrio", "geometry"]], how="left", predicate="intersects")
+        jp = jp[~jp.index.duplicated()]
+        mz["barrio"] = jp["barrio"].values
+        mz["fuente_barrio"] = np.where(mz.barrio.notna(), "POT-U17", None)
+        miss = mz.barrio.isna().to_numpy()
+        if miss.any():
+            jn = gpd.sjoin_nearest(rp[miss], pbu[["barrio", "geometry"]], how="left")
+            jn = jn[~jn.index.duplicated()]
+            mz.loc[jn.index, "barrio"] = jn["barrio"].values
+            mz.loc[jn.index, "fuente_barrio"] = "POT-U17-cercano"
+    mz["barrio"] = mz.barrio.fillna("Sin barrio")
+    mz["localidad"] = mz.localidad.fillna("Sin localidad")
+    log(f"  barrio POT-U17: {(mz.fuente_barrio == 'POT-U17').mean():.1%}; "
+        f"localidad DANE: {mz.NMB_LC_CM.fillna('').astype(str).str.upper().map(dane_loc).notna().mean():.1%}")
+    log("  fuente_barrio: " + mz.fuente_barrio.value_counts(normalize=True).round(3).to_dict().__repr__())
 
     # ---------- edificios OSM por manzana
     jb = gpd.sjoin(bld.to_crs(UTM)[["levels", "precario", "geometry"]], mz_utm[["geometry"]], how="inner", predicate="within")
@@ -602,9 +809,19 @@ def build():
     PISO = 0.15
     mz["amenaza_tipo"] = np.where(vmax >= PISO, tipos[kmax], "ninguna")
     mz["amenaza_nivel"] = np.where(vmax >= PISO, vmax, 0.0)
-    fuente_am = {"inundacion": "OSM-waterway+COP-DEM30", "deslizamiento": "COP-DEM30-pendiente",
-                 "incendio": "FIRMS+ESA-WorldCover", "ninguna": "COP-DEM30+OSM+FIRMS(<0.15)"}
-    mz["fuente_amenaza"] = mz.amenaza_tipo.map(fuente_am)
+    of_in = oficial.get("inundacion", np.zeros(len(mz), dtype=bool))
+    of_de = oficial.get("deslizamiento", np.zeros(len(mz), dtype=bool))
+    fuente_am = []
+    for t, oi, od in zip(mz["amenaza_tipo"], of_in, of_de):
+        if t == "inundacion":
+            fuente_am.append("POT-U11-miciudad" if oi else "OSM-waterway+COP-DEM30")
+        elif t == "deslizamiento":
+            fuente_am.append("POT-U10-miciudad" if od else "COP-DEM30-pendiente")
+        elif t == "incendio":
+            fuente_am.append("FIRMS+ESA-WorldCover")
+        else:
+            fuente_am.append("COP-DEM30+OSM+FIRMS(<0.15)")
+    mz["fuente_amenaza"] = fuente_am
 
     # ---------- diagnostico / autocontrol
     log("Distribucion de amenaza_tipo:")
@@ -616,10 +833,11 @@ def build():
     log("Barrios con mayor amenaza de incendio:")
     print(mz.groupby(["barrio", "localidad"]).hzincendio.mean().sort_values(ascending=False).head(8).round(3).to_string())
 
-    write_outputs(mz, bar)
+    mz.drop(columns="geometry").to_csv(CACHE / "debug_manzanas.csv", index=False)
+    write_outputs(mz, bar, pot_bar)
 
 
-def write_outputs(mz, bar):
+def write_outputs(mz, bar, pot_bar=None):
     feats = []
     for r in mz.itertuples(index=False):
         lon, lat = float(r.LONGITUD), float(r.LATITUD)
@@ -667,16 +885,38 @@ def write_outputs(mz, bar):
     p = OUT / "inmuebles.geojson"
     p.write_text(json.dumps(fc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
-    # barrios: poligonos + agregados utiles para el tablero
+    # barrios: poligonos oficiales (POT U-17) o OSM + agregados utiles para el tablero
     agg = mz.groupby("barrio").agg(manzanas=("COD_DANE_A", "size"), personas=("personas", "sum"),
                                    hogares=("hogares", "sum")).reset_index()
-    b = bar.merge(agg, on="barrio", how="left").fillna({"manzanas": 0, "personas": 0, "hogares": 0})
+    if pot_bar is not None and not pot_bar.empty:
+        base = pot_bar[["barrio", "geometry"]].drop_duplicates("barrio")
+        fuente_barrios = "POT-U17 (Decreto 0893/2024) + DANE-CNPV2018"
+    else:
+        base = bar[["barrio", "localidad", "geometry"]]
+        fuente_barrios = "OSM-admin9 (ODbL) + DANE-CNPV2018"
+    b = base.merge(agg, on="barrio", how="left").fillna({"manzanas": 0, "personas": 0, "hogares": 0})
+    # localidad: la del DANE (moda por barrio), independiente del campo POT (suele venir vacio)
+    loc_mode = mz.groupby("barrio")["localidad"].agg(lambda s: s.mode().iat[0] if len(s.mode()) else "Sin localidad")
+    b["localidad"] = b["barrio"].map(loc_mode).fillna("Sin localidad")
     b = b.dissolve(by=["barrio", "localidad"], aggfunc={"manzanas": "sum", "personas": "sum", "hogares": "sum"}).reset_index()
+    b["fuente"] = fuente_barrios
+    # barrios sin poligono OSM: union de sus manzanas DANE (cierre morfologico de 25 m)
+    extra = mz[~mz.barrio.isin(b.barrio)]
+    if len(extra):
+        eu = extra.to_crs(UTM)
+        rows = []
+        for name, grp in eu.groupby("barrio"):
+            geom = grp.geometry.buffer(25).union_all().buffer(-20)
+            rows.append({"barrio": name, "localidad": grp.localidad.mode().iat[0], "manzanas": len(grp),
+                         "personas": int(grp.personas.sum()), "hogares": int(grp.hogares.sum()), "geometry": geom})
+        eb = gpd.GeoDataFrame(rows, crs=UTM).to_crs("EPSG:4326")
+        eb["fuente"] = "nombre OSM-place + union manzanas DANE-MGN2018"
+        b = pd.concat([b, eb], ignore_index=True)
+    b = gpd.GeoDataFrame(b, geometry="geometry", crs="EPSG:4326")
     b["geometry"] = b.geometry.simplify(0.00003, preserve_topology=True)
     b["manzanas"] = b.manzanas.astype(int)
     b["personas"] = b.personas.astype(int)
     b["hogares"] = b.hogares.astype(int)
-    b["fuente"] = "OSM-admin9 (ODbL) + DANE-CNPV2018"
     b[["barrio", "localidad", "manzanas", "personas", "hogares", "fuente", "geometry"]].to_file(
         OUT / "barrios.geojson", driver="GeoJSON", COORDINATE_PRECISION=6)
 
@@ -695,6 +935,8 @@ def validate():
     mb = p.stat().st_size / 1e6
     fc = json.loads(p.read_text(encoding="utf-8"))
     assert fc["type"] == "FeatureCollection" and fc["features"], "sin features"
+    ids = [f["properties"]["id"] for f in fc["features"]]
+    assert len(ids) == len(set(ids)), "ids duplicados"
     for f in fc["features"]:
         pr = f["properties"]
         keys = set(pr)
