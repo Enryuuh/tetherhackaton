@@ -5,7 +5,7 @@ import { cargarArchivo, cargarDatos } from './data/adapter'
 import { evaluar, posiciones, principalesFactores, soloMonitoreo, type InmuebleEvaluado, type ResultadoPlan, type Zona } from './model/prioritize'
 import { aplicarVisitas, cargarReto, type DatosRetoCargados, type Fila } from './data/reto'
 import { actualizarCitaSupabase, cerrarSesion, crearCitaSupabase, esFuncionario, iniciarSesion, leerCitas, leerHogares, leerVisitas, registrarEnvio, registrarVisita, sesionGuardada, supabaseConfigurado, type Cita, type Sesion, type Visita } from './data/supabase'
-import CampoPanel from './components/CampoPanel'
+import VistaCampo from './components/VistaCampo'
 import Login from './components/Login'
 import { costeoReto, COMUNICAR_POR_HOGAR, FRENTE_LOTE_M, leerCostos } from './model/costeoReto'
 import { armarSerie, horasConAlerta, zonasEnAlerta } from './model/lluvia'
@@ -72,8 +72,16 @@ export default function App() {
   const [fuente, setFuente] = useState<'cargando' | 'real' | 'semilla' | 'archivo' | 'reto'>('cargando')
   const [dataset, setDataset] = useState<'reto' | 'ciudad'>('reto')
   const [rol, setRol] = useState<'funcionario' | 'publico'>('funcionario')
-  const [vistaPrincipal, setVistaPrincipal] = useState<VistaPrincipal>('planeacion')
+  const [vistaPrincipal, setVistaPrincipal] = useState<VistaPrincipal>(() =>
+    new URLSearchParams(window.location.search).get('vista') === 'campo' ? 'campo' : 'planeacion',
+  )
   const [pestana, setPestana] = useState<PestanaPlaneacion>('zonas')
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    if (vistaPrincipal === 'campo') url.searchParams.set('vista', 'campo')
+    else url.searchParams.delete('vista')
+    window.history.replaceState({}, '', url.toString())
+  }, [vistaPrincipal])
   const [tema, setTema] = useState<'claro' | 'oscuro'>(() => {
     try {
       return localStorage.getItem('bp-tema') === 'oscuro' ? 'oscuro' : 'claro'
@@ -128,7 +136,6 @@ export default function App() {
   useEffect(() => {
     if (supabaseConfigurado && !sesion) {
       setRol('publico')
-      setVistaPrincipal('planeacion')
     }
   }, [sesion])
 
@@ -382,14 +389,7 @@ export default function App() {
           </button>
           <button
             className={vistaPrincipal === 'campo' ? 'on' : ''}
-            onClick={() => {
-              if (!funcionario && supabaseConfigurado && !sesion) {
-                setVerLogin(true)
-              } else {
-                setRol('funcionario')
-                setVistaPrincipal('campo')
-              }
-            }}
+            onClick={() => setVistaPrincipal('campo')}
           >
             Funcionario de campo {citas.length > 0 && <span className="badge-n">{citas.length}</span>}
           </button>
@@ -436,26 +436,23 @@ export default function App() {
         </div>
       </header>
 
+      {vistaPrincipal === 'campo' ? (
+        <VistaCampo
+          inmuebles={r.inmuebles}
+          hogares={hogaresFilas}
+          citas={citas}
+          sesionEmail={sesion?.email ?? null}
+          onVerEnMapa={(z, id) => {
+            setRol('funcionario')
+            setVistaPrincipal('planeacion')
+            elegirZona(z, id)
+          }}
+          onAgendar={agendarCita}
+          onActualizarCita={actualizarCita}
+        />
+      ) : (
       <div className="main">
         <div className="left-col">
-          {vistaPrincipal === 'campo' && funcionario ? (
-            <aside className="side card">
-              <div className="row between">
-                <h3 className="titulo-vista">Agenda de funcionario de campo</h3>
-                <span className="small muted">{sesion ? sesion.email.split('@')[0] : 'Modo demo'}</span>
-              </div>
-              <CampoPanel
-                inmuebles={r.inmuebles}
-                hogares={hogaresFilas}
-                citas={citas}
-                seleccionado={inmSel}
-                onSelect={(z, id) => elegirZona(z, id)}
-                onAgendar={agendarCita}
-                onActualizarCita={actualizarCita}
-              />
-            </aside>
-          ) : (
-            <>
               <KeyAnswers r={r} despues={despues} unidad={unidad} onZona={(b) => elegirZona(b)} />
 
               <aside className="side card">
@@ -629,8 +626,6 @@ export default function App() {
                   </section>
                 )}
               </aside>
-            </>
-          )}
         </div>
 
         <div className="map-wrap">
@@ -810,6 +805,7 @@ export default function App() {
           )}
         </div>
       </div>
+      )}
     </div>
   )
 }

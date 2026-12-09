@@ -601,3 +601,32 @@ body {
 :root[data-theme='light'] .sim-next { color: #b45309; }
 :root[data-theme='light'] .aviso-dato { color: #b45309; border-left-color: #d97706; background: #fffbeb; }
 :root[data-theme='light'] .map-estado { background: rgba(241, 245, 249, 0.9); color: #334155; }
+
+/* ——— Vista dedicada independiente: Funcionario de Campo (?vista=campo) ——— */
+.vista-campo { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.vc-top { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; }
+.vc-titulo { margin: 0; font-size: 17px; font-weight: 800; }
+.vc-filtros { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.vc-filtros .buscar { flex: 1; min-width: 150px; }
+.vc-rango { display: inline-flex; align-items: center; gap: 5px; }
+.vc-num { width: 56px; padding: 5px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--card2); color: var(--text); font: inherit; font-size: 12.5px; text-align: center; }
+.vc-check { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; }
+.vc-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(340px, 1fr); gap: 12px; }
+.vc-lista { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.vc-lista-head { flex-shrink: 0; }
+.vc-tabla-wrap { flex: 1; min-height: 0; overflow: auto; }
+.vc-tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
+.vc-tabla th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); padding: 7px 8px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--card); z-index: 2; }
+.vc-tabla td { padding: 8px; border-bottom: 1px solid var(--regla); vertical-align: middle; }
+.vc-tabla tbody tr { cursor: pointer; }
+.vc-tabla tbody tr:hover { background: var(--card2); }
+.vc-tabla tbody tr.sel { background: rgba(13, 148, 136, 0.12); }
+.vc-der { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; }
+.vc-form { display: flex; flex-direction: column; gap: 8px; }
+.vc-form label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); }
+.vc-sel-box { padding: 9px 10px; border-radius: var(--r); background: var(--card2); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.vc-scroll { overflow-y: auto; }
+
+@media (max-width: 960px) {
+  .vc-grid { grid-template-columns: 1fr; }
+}
