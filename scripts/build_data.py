@@ -448,6 +448,40 @@ def load_pot_hazards():
     return out
 
 
+# Nombres del POT vienen en MAYUSCULAS y sin tildes ("SIMON BOLIVAR"). Para mostrarlos
+# se pasan a mayuscula inicial, conectores en minuscula, numerales romanos intactos y
+# tildes restituidas con un diccionario de palabras (verificado contra los nombres OSM).
+TILDES = {
+    "LOPEZ": "López", "SIMON": "Simón", "BOLIVAR": "Bolívar", "ANDALUCIA": "Andalucía", "ATLANTICO": "Atlántico",
+    "BOYACA": "Boyacá", "CHIQUINQUIRA": "Chiquinquirá", "JARDIN": "Jardín", "CONCEPCION": "Concepción",
+    "UNION": "Unión", "JOSE": "José", "GALAN": "Galán", "EDEN": "Edén", "RUBI": "Rubí", "RIO": "Río",
+    "LIMON": "Limón", "AMERICA": "América", "AMERICAS": "Américas", "MARIAS": "Marías", "MARIA": "María",
+    "MONICA": "Mónica", "GUZMAN": "Guzmán", "PARAISO": "Paraíso", "ANGELES": "Ángeles", "CAMPIÑA": "Campiña",
+    "SANTODOMINGO": "Santodomingo", "TAYRONA": "Tayrona", "ALBORAYA": "Alboraya",
+}
+CONECTORES = {"DE", "DEL", "Y", "E"}
+ROMANOS = {"I", "II", "III", "IV", "V"}
+ARTICULOS = {"LA", "LAS", "LOS", "EL"}
+
+
+def nombre_legible(nombre: str) -> str:
+    palabras = str(nombre).strip().split()
+    if not palabras or any(c.islower() for c in str(nombre)):
+        return str(nombre).strip()  # ya viene con mayusculas y minusculas
+    out = []
+    for k, w in enumerate(palabras):
+        W = w.upper()
+        if W in ROMANOS or W.isdigit():
+            out.append(W)
+        elif k > 0 and W in CONECTORES:
+            out.append(W.lower())
+        elif k > 0 and W in ARTICULOS and palabras[k - 1].upper() in CONECTORES:
+            out.append(W.lower())  # "Paseo de la Castellana", "Ciudadela de la Salud"
+        else:
+            out.append(TILDES.get(W, W.capitalize()))
+    return " ".join(out)
+
+
 def load_pot_barrios():
     """Barrios oficiales del POT (U-17, capa 91)."""
     try:
@@ -456,7 +490,7 @@ def load_pot_barrios():
         g["geometry"] = g.geometry.apply(lambda x: make_valid(x) if x is not None else x)
         g = g[g.geometry.notna() & ~g.geometry.is_empty].copy()
         g = g.rename(columns={"nombre": "barrio"})
-        g["barrio"] = g["barrio"].astype(str).str.strip()
+        g["barrio"] = g["barrio"].astype(str).str.strip().map(nombre_legible)
         g["localidad"] = g["localidad"].astype(str).str.strip()
         g = g[~g.barrio.str.lower().isin(["", "nan", "none"])].copy()
         log(f"  POT barrios oficiales: {len(g)}")
