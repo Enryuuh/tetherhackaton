@@ -110,13 +110,15 @@ Como la app **mide el resultado** (críticos que bajan de nivel), permite **paga
 
 En Barranquilla, tres amenazas afectan viviendas y familias:
 
-| Amenaza | Dónde | Contexto (verificar fechas antes del pitch) |
+| Amenaza | Dónde | Contexto (con fuente y fecha) |
 |---|---|---|
-| **Inundación por desbordamiento** | Arroyos del suroccidente y del suroriente, ribera del Magdalena | Se han canalizado 9 de los 15 arroyos más peligrosos. El de la calle 85 fue adjudicado en 2024. |
-| **Deslizamiento** | Ladera suroccidental, muchas veces con ocupación informal | 68 barrios sobre la ladera. 19 tienen amenaza alta o muy alta (Nueva Colombia, Campo Alegre, Loma Roja, Villa del Rosario…). En Nueva Colombia colapsaron cerca de 300 viviendas. |
-| **Incendio de cobertura vegetal** | Lotes con vegetación en temporada seca; Isla Salamanca | En 2024 hubo varios incendios en Salamanca, uno de ~480 ha. Hay incendios recurrentes en lotes urbanos. |
+| **Inundación por desbordamiento** | Arroyos del suroccidente y del suroriente, ribera del Magdalena | Se han canalizado **9 de los 15 arroyos más peligrosos** (**>70 km lineales**) (El Heraldo, jun. 2024). El arroyo de la **calle 85** fue adjudicado el **9 de octubre de 2024** por **$117 mil millones** (SECOP / El Heraldo) y en **noviembre de 2025** avanzó a su segundo tramo subterráneo (El Tiempo). |
+| **Deslizamiento** | Ladera suroccidental, muchas veces con ocupación informal | **68 barrios** sobre la ladera (**30,8% del área urbana**), **19 de ellos priorizados** con amenaza alta o muy alta por la Oficina de Gestión del Riesgo (El Heraldo, abr. 2017). En **noviembre de 2022** colapsaron cerca de **300 viviendas** en Nueva Colombia (Noticias Caracol, nov. 2022). |
+| **Incendio de cobertura vegetal** | Lotes con vegetación en temporada seca; Vía Parque Isla de Salamanca | El incendio de **abr.–may. 2024** en la Vía Parque Isla de Salamanca quemó **244 ha** (Parques Nacionales / Gobernación del Magdalena, may. 2024); en **10 años** se acumulan **más de 1.130 ha** (El Heraldo, sep. 2025). Además hay incendios urbanos recurrentes: **190 estructurales** atendidos por Bomberos en 2025. |
 
 **Nuestra respuesta:** una ciudad inteligente no reacciona a la emergencia, **se anticipa**. Para eso necesita saber dónde intervenir, con qué medida y en qué orden, y poder explicarlo.
+
+**Fuentes de esta sección:** El Heraldo (jun. 2024) · SECOP / El Heraldo (adjudicación calle 85, 9 oct. 2024) · El Tiempo (nov. 2025) · El Heraldo (abr. 2017) · Noticias Caracol (nov. 2022) · Parques Nacionales / Gobernación del Magdalena (may. 2024) · El Heraldo (sep. 2025) · Bomberos de Barranquilla (2025).
 
 ---
 
@@ -422,11 +424,11 @@ git push origin pulido/<tu-nombre>
 - [ ] Coordinar con Luis cualquier cambio en `App.tsx` que toque diseño o estructura visual.
 
 #### Steven · Validación, contenido y pitch
-- [ ] Verificar con fuente y fecha cada dato de la sección 1 (68 barrios, ~300 casas en Nueva Colombia, 9 de 15 arroyos, Salamanca 2024). Quitar lo que no se pueda confirmar.
-- [ ] Comparar el ranking de la app con la realidad: ¿las zonas #1 a #5 tienen sentido? Reportar a Luis lo que no cuadre.
-- [ ] Revisar todos los textos de la app (títulos, botones, razones de cada medida, «Supuestos del modelo»): ortografía y claridad para alguien no técnico. Pasar los cambios a Luis (interfaz y razones en `src/model/measures.ts`).
-- [ ] Escribir `docs/pitch.md` con el guion de 5 minutos y preparar las slides.
-- [ ] Preparar respuestas para el jurado: «¿de dónde salen los datos?», «¿por qué esos pesos?», «¿cómo lo usaría la Alcaldía?».
+- [x] Verificar con fuente y fecha cada dato de la sección 1 (68 barrios, ~300 casas en Nueva Colombia, 9 de 15 arroyos, Salamanca 2024). Quitar lo que no se pueda confirmar.
+- [x] Comparar el ranking de la app con la realidad: ¿las zonas #1 a #5 tienen sentido? Reportar a Luis lo que no cuadre.
+- [x] Revisar todos los textos de la app (títulos, botones, razones de cada medida, «Supuestos del modelo»): ortografía y claridad para alguien no técnico. Pasar los cambios a Luis (interfaz y razones en `src/model/measures.ts`).
+- [x] Escribir `docs/pitch.md` con el guion de 5 minutos y preparar las slides.
+- [x] Preparar respuestas para el jurado: «¿de dónde salen los datos?», «¿por qué esos pesos?», «¿cómo lo usaría la Alcaldía?».
 - [ ] Ensayar la demo con el equipo y subir el proyecto a DoraHacks antes de las 3:00 p. m. del 10 de diciembre.
 
 #### Pimienta · Investigación de referencias y plan de respaldo
