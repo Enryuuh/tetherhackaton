@@ -15,6 +15,7 @@ import ListaInmuebles from './components/ListaInmuebles'
 import LimpiezaPanel from './components/LimpiezaPanel'
 import AlertaLluvia from './components/AlertaLluvia'
 import Asistente from './components/Asistente'
+import VistaPublica from './components/VistaPublica'
 import { ETIQUETA_VARIABLE } from './components/etiquetas'
 import { AMENAZA_BASE, PESOS_DEFAULT, SIN_DATO, VULN_ESTADO, VULN_MATERIAL } from './model/risk'
 import { COSTO_UNITARIO, REDUCCION_AMENAZA_MITIGAR, REDUCCION_REUBICAR, REDUCCION_VS_COMUNICAR } from './model/measures'
@@ -34,7 +35,7 @@ import { fmtCOP } from './components/format'
 import { GLIFO_REPORTE, Icono } from './components/iconos'
 
 type FiltroAmenaza = 'todas' | Exclude<Amenaza, 'ninguna'>
-type VistaPrincipal = 'planeacion' | 'campo'
+type VistaPrincipal = 'planeacion' | 'campo' | 'publica'
 type PestanaPlaneacion = 'zonas' | 'inmuebles' | 'indicadores' | 'datos'
 
 const CORTO: Record<Exclude<Amenaza, 'ninguna'>, string> = { inundacion: 'Inundación', deslizamiento: 'Deslizamiento', incendio: 'Incendio' }
@@ -75,12 +76,15 @@ export default function App() {
   const [dataset, setDataset] = useState<'reto' | 'ciudad'>('reto')
   const [rol, setRol] = useState<'funcionario' | 'publico'>('funcionario')
   const [vistaPrincipal, setVistaPrincipal] = useState<VistaPrincipal>(() =>
-    new URLSearchParams(window.location.search).get('vista') === 'campo' ? 'campo' : 'planeacion',
+    (() => {
+      const v = new URLSearchParams(window.location.search).get('vista')
+      return v === 'campo' || v === 'publica' ? v : 'planeacion'
+    })(),
   )
   const [pestana, setPestana] = useState<PestanaPlaneacion>('zonas')
   useEffect(() => {
     const url = new URL(window.location.href)
-    if (vistaPrincipal === 'campo') url.searchParams.set('vista', 'campo')
+    if (vistaPrincipal !== 'planeacion') url.searchParams.set('vista', vistaPrincipal)
     else url.searchParams.delete('vista')
     window.history.replaceState({}, '', url.toString())
   }, [vistaPrincipal])
@@ -393,6 +397,9 @@ export default function App() {
           >
             Funcionario de campo {citas.length > 0 && <span className="badge-n">{citas.length}</span>}
           </button>
+          <button className={vistaPrincipal === 'publica' ? 'on' : ''} onClick={() => setVistaPrincipal('publica')}>
+            Consulta ciudadana
+          </button>
         </nav>
 
         <div className="controles-top">
@@ -422,7 +429,7 @@ export default function App() {
             </button>
             <button
               className={!funcionario ? 'on' : ''}
-              onClick={() => (setRol('publico'), setVistaPrincipal('planeacion'), setInmSel(null), setPestana('zonas'))}
+              onClick={() => (setRol('publico'), setVistaPrincipal('publica'), setInmSel(null), setPestana('zonas'))}
             >
               Público
             </button>
@@ -436,7 +443,17 @@ export default function App() {
         </div>
       </header>
 
-      {vistaPrincipal === 'campo' && !funcionario ? (
+      {vistaPrincipal === 'publica' ? (
+        <VistaPublica
+          inmuebles={r.inmuebles}
+          zonas={r.zonas}
+          zonasReto={esReto ? reto?.zonas : undefined}
+          onVerEnMapa={(z) => {
+            setVistaPrincipal('planeacion')
+            elegirZona(z)
+          }}
+        />
+      ) : vistaPrincipal === 'campo' && !funcionario ? (
         // Ley 1581: la agenda de campo muestra inmuebles y hogares; la consulta pública no la ve
         <div className="main campo-cerrado">
           <div className="card">
@@ -668,6 +685,11 @@ export default function App() {
             publico={!funcionario}
             datasetId={`${fuente}-${archivo}`}
           />
+          {soloMapa && (
+            <a className="salir-solo" href={window.location.pathname}>
+              ← Volver a la app completa
+            </a>
+          )}
           {soloMapa && (
             <div className={`barrios-lista${listaAbierta ? '' : ' plegada'}`}>
               <button

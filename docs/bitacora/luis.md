@@ -19,6 +19,14 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 18:40 · Consulta ciudadana y salida del modo «solo mapa»
+- **Qué:** nueva vista «Consulta ciudadana» (`src/components/VistaPublica.tsx`, `?vista=publica`, tercera pestaña del encabezado; el botón «Público» la abre). Buscador de barrios con sugerencias y teclado (↑ ↓ Enter, sin tildes), filtro por amenaza, orden por riesgo o nombre, tarjeta por barrio y detalle: nivel del barrio, viviendas y personas, el problema (amenaza alta, cercanía al cauce, pendiente, informalidad, construcciones de 2026, emergencias desde 2015), población vulnerable, qué hará la Alcaldía (medida, prioridad, razón y umbral de lluvia de la zona) y qué hacer antes, durante y después. En el modo `?solo=mapa` se agregó el botón «← Volver a la app completa».
+- **Por qué:** el reto pide que la familia entienda su nivel de riesgo y qué hacer, con vistas públicas solo agregadas (Ley 1581). El modo solo mapa no tenía salida.
+- **Nivel del barrio:** crítico si ≥ 10 % de sus viviendas son críticas; alto si ≥ 25 % son altas o críticas; medio si ≥ 10 %; bajo en otro caso (con el promedio, las casas críticas quedaban escondidas).
+- **Archivos:** `src/components/VistaPublica.tsx`, `src/App.tsx`, `src/styles.css`, `README.md`.
+- **Cómo probarlo:** http://localhost:5173/?vista=publica → escribir «garz» → Enter.
+- **README actualizado:** fila de privacidad en «Reto «Territorio Previene»: cómo cumplimos».
+
 ## 2026-12-09 18:00 · Unión de pulido/maxy en main (modo «solo mapa»)
 - **Qué:** se unió `da0bb7d` de Maxy (modo `?solo=mapa` con lista de barrios plegable). Conflictos en `src/App.tsx` y `src/styles.css` resueltos conservando todo lo de `main` (panel izquierdo limpio, vista de campo cerrada al público, asistente IA) y agregando solo el cambio de Maxy; se quitaron los estilos sobrantes de la tabla comparativa, que ya no existe.
 - **Por qué:** dejar todo el trabajo en `main` antes del congelamiento.
