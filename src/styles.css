@@ -702,3 +702,14 @@ body {
 .reproducir { align-items: center; }
 .reproducir input[type='range'] { flex: 1; min-width: 0; }
 .reproducir input.en-alerta { accent-color: #ef4444; }
+
+/* Panel izquierdo más limpio: escenario plegado y resumen del plan en una línea */
+.escenario > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.escenario > summary::-webkit-details-marker { display: none; }
+.escenario > summary::after { content: '▾'; margin-left: auto; color: var(--muted, #8aa0b6); transition: transform 0.2s; }
+.escenario[open] > summary::after { transform: rotate(180deg); }
+.escenario[open] > summary { margin-bottom: 4px; }
+.impacto-linea { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; }
+.barras-mini { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 8px; }
+.escenario > summary .tag { font-size: 11px; }
+.ranking .nombre { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

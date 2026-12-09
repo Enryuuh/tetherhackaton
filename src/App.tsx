@@ -453,22 +453,11 @@ export default function App() {
               <KeyAnswers r={r} despues={despues} unidad={unidad} onZona={(b) => elegirZona(b)} />
 
               <aside className="side card">
-                {/* Controles esenciales: Amenaza y Presupuesto */}
-                <section className="paso">
-                  <div className="seg cuatro" role="group" aria-label="Amenaza">
-                    {(['todas', ...AMENAZAS] as FiltroAmenaza[]).map((a) => (
-                      <button key={a} className={filtro === a ? 'on' : ''} onClick={() => setFiltro(a)}>
-                        {a === 'todas' ? 'Todas' : CORTO[a]}
-                        <small>{(conteoAmenaza[a] ?? 0).toLocaleString('es-CO')}</small>
-                      </button>
-                    ))}
-                  </div>
-                </section>
-
+                {/* Presupuesto: la palanca principal (Pregunta 2), siempre a la vista */}
                 <section className="paso">
                   <div className="row between gap">
                     <span className="small muted">
-                      Presupuesto ({pctEfectivo}%) · <b>{plural(r.totales.zonasEnPlan, 'zona')}</b>
+                      Presupuesto {pctEfectivo}% · <b>{plural(r.totales.zonasEnPlan, 'zona')}</b>
                     </span>
                     <div className="pres-input-wrap" title="Escribe el monto en millones de pesos (COP)">
                       <span className="small muted">$</span>
@@ -494,14 +483,24 @@ export default function App() {
                     ))}
                   </div>
                 </section>
-
-                <section className="paso">
-                  <div className="row between">
-                    <span className="small muted">📅 Calendario climático (reordena prioridades)</span>
-                    {modoClima.tipo !== 'base' && <span className="tag ok">{climaRes.titulo}</span>}
+                {/* Amenaza y clima: plegados en una línea que dice qué está activo */}
+                <details className="paso escenario">
+                  <summary>
+                    <span className="small muted">Escenario</span>
+                    <span className={`tag ${filtro !== 'todas' ? 'ok' : ''}`}>{filtro === 'todas' ? 'Todas las amenazas' : CORTO[filtro]}</span>
+                    <span className={`tag ${modoClima.tipo !== 'base' ? 'ok' : ''}`}>{modoClima.tipo === 'base' ? 'Año normal' : climaRes.titulo}</span>
+                  </summary>
+                  <div className="seg cuatro" role="group" aria-label="Amenaza">
+                    {(['todas', ...AMENAZAS] as FiltroAmenaza[]).map((a) => (
+                      <button key={a} className={filtro === a ? 'on' : ''} onClick={() => setFiltro(a)}>
+                        {a === 'todas' ? 'Todas' : CORTO[a]}
+                        <small>{(conteoAmenaza[a] ?? 0).toLocaleString('es-CO')}</small>
+                      </button>
+                    ))}
                   </div>
+                  <span className="small muted">Clima (reordena prioridades)</span>
                   <ClimaPanel d={climaD} clim={clim} modo={modoClima} onModo={setModoClima} resultado={climaRes} />
-                </section>
+                </details>
 
                 {/* Navegación por pestañas limpias (sin huecos vacíos) */}
                 <div className="seg pestanas" role="tablist">
@@ -553,9 +552,8 @@ export default function App() {
                             onKeyDown={(e) => e.key === 'Enter' && elegirZona(z.barrio)}
                           >
                             <span className="orden">{z.orden}</span>
-                            <span className="nombre">
+                            <span className="nombre" title={z.localidad}>
                               {z.barrio}
-                              <small>{z.localidad}</small>
                             </span>
                             <span className="chip" style={{ background: MEDIDA_COLOR[z.medida] }}>
                               {MEDIDA_LABEL[z.medida]}

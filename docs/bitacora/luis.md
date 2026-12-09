@@ -19,6 +19,13 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 17:00 · Panel izquierdo más limpio
+- **Qué:** el presupuesto queda arriba y siempre visible; el filtro de amenaza y el clima (calendario y proyección) se pliegan en «Escenario», cuya línea muestra lo activo (ej.: «Todas las amenazas · Año normal»); el resumen «Qué mejoró» pasa a una línea (críticos y personas antes → después), una línea de población vulnerable y dos barras cortas (se quitan la caja «Altos» y la lista de zonas intervenidas, que ya se ven en el ranking); las filas del ranking van en una línea (la localidad queda en el filtro y en el tooltip).
+- **Por qué:** pedido de Luis: a 1280×720 el ranking mostraba 1 zona sin desplazar; ahora muestra 7.
+- **Archivos:** `src/App.tsx`, `src/components/KeyAnswers.tsx`, `src/styles.css`, `README.md` (archivos de Maxy, cambio pedido por Luis para el cierre).
+- **Cómo probarlo:** abrir a 1280×720; «Escenario ▾» abre amenaza y clima; «Ejecutar plan» muestra el resumen corto.
+- **README actualizado:** «Estado» (línea de la app completa).
+
 ## 2026-12-09 16:40 · Documento «Cómo responde Previene Quilla al reto»
 - **Qué:** `docs/respuestas-reto.md` con cada requisito del reto y dónde se cumple, las dos preguntas con cifras del sample (tabla de presupuesto 10/25/50/100 %), el modelo explicado con el ejemplo de INM-00656, la calificación (puntaje → nivel → posición → prioridad → financiación), clima, IA local, privacidad, preguntas probables del jurado y limitaciones.
 - **Por qué:** tener en un solo lugar las respuestas para el pitch y las preguntas.

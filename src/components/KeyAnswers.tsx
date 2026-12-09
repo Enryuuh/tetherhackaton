@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_COLOR, NIVELES, NIVEL_LABEL, type Nivel } from '../data/schema'
+import { NIVEL_COLOR, NIVELES, NIVEL_LABEL, type Nivel } from '../data/schema'
 import type { ResultadoPlan } from '../model/prioritize'
 import { fmtCOP } from './format'
 
@@ -50,11 +50,10 @@ interface Props {
 }
 
 /** Resumen compacto: 3 KPIs legibles + panel explícito de «Qué mejoró» al ejecutar el plan. */
-export default function KeyAnswers({ r, despues, onZona }: Props) {
+export default function KeyAnswers({ r, despues }: Props) {
   const t = r.totales
   const bajan = useAnimado(despues ? t.criticosQueBajan : 0)
   const reduccion = t.personasRiesgoAntes > 0 ? Math.round((1 - t.personasRiesgoDespues / t.personasRiesgoAntes) * 100) : 0
-  const atendidas = r.zonas.filter((z) => z.enPlan)
   const vc = t.vulnerablesCriticos
   const vb = t.vulnerablesQueBajan
   const hayVuln = vb.menores_5 + vb.adultos_mayores + vb.discapacidad > 0
@@ -89,77 +88,30 @@ export default function KeyAnswers({ r, despues, onZona }: Props) {
             <span className="tag ok">−{reduccion}% riesgo</span>
           </div>
 
-          <div className="impacto-grid">
-            <div>
-              <span className="small muted">Críticos</span>
+          <div className="impacto-linea">
+            <span>
+              Críticos <b>{t.criticosAntes} → <span className="ok-txt">{t.criticosDespues}</span></b>
+            </span>
+            <span>
+              Personas críticas{' '}
               <b>
-                {t.criticosAntes} → <span className="ok-txt">{t.criticosDespues}</span>
+                {t.personasCriticasAntes.toLocaleString('es-CO')} → <span className="ok-txt">{(t.personasCriticasAntes - t.personasQueBajan).toLocaleString('es-CO')}</span>
               </b>
-              <em className="small ok-txt">−{t.criticosQueBajan} bajan</em>
-            </div>
-            <div>
-              <span className="small muted">Personas críticas</span>
-              <b>
-                {t.personasCriticasAntes.toLocaleString('es-CO')} →{' '}
-                <span className="ok-txt">{(t.personasCriticasAntes - t.personasQueBajan).toLocaleString('es-CO')}</span>
-              </b>
-              <em className="small ok-txt">−{t.personasQueBajan.toLocaleString('es-CO')} salen</em>
-            </div>
-            <div>
-              <span className="small muted">Altos</span>
-              <b>
-                {t.nivelesAntes.alto} → <span className="ok-txt">{t.nivelesDespues.alto}</span>
-              </b>
-              <em className="small muted">
-                {t.nivelesDespues.alto <= t.nivelesAntes.alto
-                  ? `−${t.nivelesAntes.alto - t.nivelesDespues.alto}`
-                  : `+${t.nivelesDespues.alto - t.nivelesAntes.alto} (bajaron de crít.)`}
-              </em>
-            </div>
+            </span>
           </div>
 
           {hayVuln && (
             <div className="small impacto-vuln">
-              Población vulnerable que sale de riesgo crítico: <b>{vb.menores_5}</b> de {vc.menores_5} niños menores de 5 años ·{' '}
-              <b>{vb.adultos_mayores}</b> de {vc.adultos_mayores} adultos mayores · <b>{vb.discapacidad}</b> de {vc.discapacidad} personas con discapacidad.
+              Salen de crítico: <b>{vb.menores_5}</b>/{vc.menores_5} niños &lt;5 · <b>{vb.adultos_mayores}</b>/{vc.adultos_mayores} mayores · <b>{vb.discapacidad}</b>/{vc.discapacidad} con discapacidad
             </div>
           )}
 
-          <div className="barra-wrap">
-            <div className="row between small muted">
-              <span>Antes</span>
-              <span>{t.criticosAntes} críticos</span>
-            </div>
+          <div className="barra-wrap barras-mini">
+            <span className="small muted">Antes</span>
             <BarraNiveles niveles={t.nivelesAntes} total={t.inmuebles} />
-            <div className="row between small muted">
-              <span>Después del plan</span>
-              <span className="ok-txt">{t.criticosDespues} críticos</span>
-            </div>
+            <span className="small muted">Después</span>
             <BarraNiveles niveles={t.nivelesDespues} total={t.inmuebles} />
           </div>
-
-          {atendidas.length > 0 && (
-            <details className="impacto-zonas" open={atendidas.length <= 3}>
-              <summary className="small">
-                Zonas intervenidas ({atendidas.length})
-              </summary>
-              <ul className="impacto-lista">
-                {atendidas.map((z) => (
-                  <li key={z.barrio} onClick={() => onZona(z.barrio)}>
-                    <span className="impacto-z-nom">
-                      <b>#{z.orden}</b> {z.barrio}
-                    </span>
-                    <span className="chip" style={{ background: MEDIDA_COLOR[z.medida] }}>
-                      {MEDIDA_LABEL[z.medida]}
-                    </span>
-                    <span className="small ok-txt">
-                      {z.niveles.critico}→{z.nivelesDespues.critico}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
         </div>
       ) : (
         <div className="barra-wrap">
