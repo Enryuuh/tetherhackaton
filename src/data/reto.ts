@@ -416,6 +416,86 @@ export function geometriaZonas(g: Geo): Map<string, GeometriaZona> {
   return out
 }
 
+// ——— Ubicación sobre el mapa real de Barranquilla ———
+/**
+ * El sample es sintético: sus coordenadas no caen donde Barranquilla tiene esas amenazas (cauces rectos
+ * sobre manzanas sin arroyo, zonas de ladera en plano, una zona en la ciénaga). Cada zona se traslada y,
+ * si es de inundación, se gira para que su cauce siga un tramo real de arroyo del Distrito
+ * (public/data/reto/ubicacion_barranquilla.json). Solo cambian las coordenadas: atributos, distancias,
+ * puntajes y costos son los del sample.
+ */
+export interface UbicacionZona {
+  id_zona: string
+  /** Centro de la zona en el sample [lon, lat] */
+  origen: Pt
+  /** Centro de la zona en el mapa real [lon, lat] */
+  destino: Pt
+  giro_grados: number
+  barrio_real?: string
+  localidad_real?: string
+  criterio?: string
+}
+
+/** Metros por grado a 11° N (los mismos que usó el cálculo de ubicaciones). */
+const M_LON = 109300
+const M_LAT = 110600
+
+export function moverPunto(u: UbicacionZona, [lon, lat]: Pt): Pt {
+  const a = (u.giro_grados * Math.PI) / 180
+  const dx = (lon - u.origen[0]) * M_LON
+  const dy = (lat - u.origen[1]) * M_LAT
+  return [u.destino[0] + (dx * Math.cos(a) - dy * Math.sin(a)) / M_LON, u.destino[1] + (dx * Math.sin(a) + dy * Math.cos(a)) / M_LAT]
+}
+
+const redondear = ([lon, lat]: Pt): Pt => [Math.round(lon * 1e6) / 1e6, Math.round(lat * 1e6) / 1e6]
+
+/** Lleva inmuebles, zonas, eventos y estaciones al mapa real. Las zonas sin ubicación quedan como están. */
+export function ubicarEnBarranquilla(
+  ubic: UbicacionZona[],
+  d: { data: Inmueble[]; geo: Geo; eventos: Fila[]; estaciones: Fila[] },
+): { data: Inmueble[]; geo: Geo; eventos: Fila[]; estaciones: Fila[] } {
+  const por = new Map(ubic.map((u) => [u.id_zona, u]))
+  const mover = (id: string, p: Pt): Pt => {
+    const u = por.get(id)
+    return u ? redondear(moverPunto(u, p)) : p
+  }
+  const data = d.data.map((i) => {
+    const id = i.reto?.id_zona
+    if (!id || !por.has(id)) return i
+    const [lon, lat] = mover(id, [i.lon, i.lat])
+    return { ...i, lon, lat }
+  })
+  const geo: Geo = {
+    ...d.geo,
+    features: d.geo.features.map((f) => {
+      const id = String(f.properties?.id_zona ?? '')
+      if (!por.has(id)) return f
+      const g = f.geometry
+      if (g.type === 'Polygon') return { ...f, geometry: { ...g, coordinates: g.coordinates.map((r) => r.map((p) => mover(id, p as Pt))) } }
+      if (g.type === 'LineString') return { ...f, geometry: { ...g, coordinates: g.coordinates.map((p) => mover(id, p as Pt)) } }
+      if (g.type === 'Point') return { ...f, geometry: { ...g, coordinates: mover(id, g.coordinates as Pt) } }
+      return f
+    }),
+  }
+  const eventos = d.eventos.map((e) => {
+    if (!por.has(e.id_zona)) return e
+    const [lon, lat] = mover(e.id_zona, [Number(e.longitud), Number(e.latitud)])
+    return { ...e, longitud: String(lon), latitud: String(lat) }
+  })
+  // Cada estación queda en el centro de las zonas que cubre, ya ubicadas
+  const estaciones = d.estaciones.map((s) => {
+    const us = String(s.zonas_cubiertas ?? '')
+      .split(',')
+      .map((z) => por.get(z.trim()))
+      .filter((u): u is UbicacionZona => !!u)
+    if (!us.length) return s
+    const lon = us.reduce((a, u) => a + u.destino[0], 0) / us.length
+    const lat = us.reduce((a, u) => a + u.destino[1], 0) / us.length
+    return { ...s, longitud: lon.toFixed(6), latitud: lat.toFixed(6) }
+  })
+  return { data, geo, eventos, estaciones }
+}
+
 export interface DatosRetoCargados extends ResultadoLimpieza {
   zonas: ZonaReto[]
   geo: Geo
@@ -441,10 +521,28 @@ export async function cargarReto(): Promise<DatosRetoCargados> {
   const [inm, res, geoTxt, ev, cos, est, llu] = await Promise.all(
     ['inmuebles.csv', 'hogares_resumen.csv', 'zonas_amenaza.geojson', 'eventos_historicos.csv', 'costos_referencia.csv', 'estaciones_lluvia.csv', 'lluvia_horaria_sep2026.csv'].map(texto),
   )
-  const geo = JSON.parse(geoTxt) as Geo
-  const zonas = zonasDeGeoJSON(geo)
-  const limpio = limpiarReto(parseCSV(inm), resumenDesdeFilas(parseCSV(res)), zonas, parseCSV(ev))
-  return { ...limpio, zonas, geo, areas: areasDeZona(geo), geometria: geometriaZonas(geo), costos: parseCSV(cos), estaciones: parseCSV(est), lluvia: parseCSV(llu) }
+  const geoSample = JSON.parse(geoTxt) as Geo
+  const zonas = zonasDeGeoJSON(geoSample)
+  const eventosSample = parseCSV(ev)
+  // Limpieza y modelo sobre los datos tal como vienen (las coordenadas no entran al puntaje)
+  const limpio = limpiarReto(parseCSV(inm), resumenDesdeFilas(parseCSV(res)), zonas, eventosSample)
+  // Después, solo para el mapa: cada zona en el lugar de Barranquilla que tiene esa misma amenaza
+  const ubic = await fetch(BASE + 'ubicacion_barranquilla.json')
+    .then((r) => (r.ok ? (r.json() as Promise<{ zonas: UbicacionZona[] }>) : { zonas: [] }))
+    .catch(() => ({ zonas: [] as UbicacionZona[] }))
+  const real = ubicarEnBarranquilla(ubic.zonas, { data: limpio.data, geo: geoSample, eventos: eventosSample, estaciones: parseCSV(est) })
+  return {
+    ...limpio,
+    data: real.data,
+    zonas,
+    geo: real.geo,
+    areas: areasDeZona(real.geo),
+    // Metros de cauce y hectáreas sobre la geometría del sample: el costeo no cambia con la ubicación
+    geometria: geometriaZonas(geoSample),
+    costos: parseCSV(cos),
+    estaciones: real.estaciones,
+    lluvia: parseCSV(llu),
+  }
 }
 
 /**

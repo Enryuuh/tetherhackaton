@@ -736,6 +736,15 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         minzoom: 11,
         paint: { 'fill-color': '#000', 'fill-opacity': 0 },
       })
+      // Con el sample: los arroyos reales del Distrito, para ver que el cauce de cada zona sigue uno real
+      map.addLayer({
+        id: 'arroyos-reales-reto',
+        type: 'fill',
+        source: 'arroyos-estado',
+        minzoom: 12,
+        layout: { visibility: 'none' },
+        paint: { 'fill-color': '#0ea5e9', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 12, 0.1, 15, 0.22] },
+      })
       map.addLayer({
         id: 'arroyos-sin-canalizar',
         type: 'line',
@@ -1055,6 +1064,7 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       // Con el sample, el borde de la mancha ya marca la zona: sin la línea gris de barrio encima
       map.setPaintProperty('barrios-line', 'line-opacity', amenaza ? 0 : 0.55)
       map.setLayoutProperty('reto-calor', 'visibility', vis(!!amenaza))
+      map.setLayoutProperty('arroyos-reales-reto', 'visibility', vis(!!amenaza))
       for (const id of ['inundacion-pot', 'inundacion-pot-borde', 'arroyos-estado', 'arroyos-sin-canalizar', 'arroyos', 'arroyos-nombre'])
         if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis(capasCiudad))
       // En consulta pública no se muestra ningún inmueble: solo el área de cada zona con su riesgo promedio
