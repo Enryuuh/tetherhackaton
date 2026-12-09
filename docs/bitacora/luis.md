@@ -19,6 +19,19 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-08 23:35 · Fidelidad: las casas con frente a un arroyo cuentan como inundación
+- **Qué:** en `build_data.py`, la inundación oficial (U-11) se cruza ahora con la manzana ampliada 10 m hacia la calle (`FRENTE_CALLE_M`), en vez de con el polígono exacto de la manzana.
+- **Por qué:** los corredores de arroyo del U-11 miden unos 7 m de ancho (mediana) porque el arroyo corre por la calle, y la manzana DANE termina en el andén. Sin el margen, las casas con frente al arroyo quedaban sin amenaza. Se usa media calzada (10 m) para no contar la manzana del otro lado de una avenida ancha.
+- **Resultado:**
+  - Inundación como amenaza dominante: de 222 a 305 manzanas.
+  - Aparecen los arroyos del suroccidente: Evaristo Sourdis, Por Fin, La Manga, Las Américas, Santo Domingo de Guzmán.
+  - Distribución: ninguna 83,5 %, incendio 9,8 %, inundación 3,9 %, deslizamiento 2,8 %.
+- **Archivos:** `scripts/build_data.py`, `public/data/real/inmuebles.geojson`, `public/data/real/FUENTES.md`, `README.md`.
+- **Cómo probarlo:** `python scripts/build_data.py` y `npm test` (61/61). En la app, filtra por «Inundación»: deben verse 305 manzanas a lo largo de los arroyos del suroccidente y la ribera.
+- **README actualizado:** «Estado de los datos reales» (método de asignación y distribución).
+- **Pendiente / avisos:** Ronaldo: el cambio está en tu pipeline.
+- **PR:** pendiente.
+
 ## 2026-12-08 23:25 · Nombres de barrio legibles y Pregunta 1 que no queda vacía
 - **Qué:**
   - Los nombres del POT llegaban en MAYÚSCULAS y sin tildes («SIMON BOLIVAR»). `build_data.py` ahora los escribe con mayúscula inicial, los conectores en minúscula y las tildes restituidas: «Simón Bolívar», «Villas de San Pablo», «Paseo de la Castellana», «Los Ángeles II». Se regeneraron los datos; las amenazas no cambian.

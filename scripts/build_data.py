@@ -54,6 +54,7 @@ CACHE = ROOT / "scripts" / ".cache"
 OUT = ROOT / "public" / "data" / "real"
 UTM = "EPSG:32618"  # UTM 18N
 RES = 30.0  # metros, resolucion de la grilla de amenaza
+FRENTE_CALLE_M = 10.0  # margen de la manzana hacia la calle para cruzar corredores de arroyo (U-11)
 MAX_MB = 15.0
 UA = {"User-Agent": "barranquilla-previene-hackathon/0.1 (datos abiertos)"}
 
@@ -717,7 +718,13 @@ def build():
         gu = g.to_crs(UTM)
         # Inundacion: corredores de arroyo muy estrechos -> interseccion de poligonos.
         # Deslizamiento: zonas amplias -> centroide (evita inflar por bordes de manzana).
-        left = mz_utm[["geometry"]] if tipo == "inundacion" else rp_hz
+        # Los corredores de arroyo del U-11 miden ~7 m (el arroyo corre por la calle) y la
+        # manzana DANE no incluye la calle: se amplia la manzana 10 m (media calzada) para
+        # contar las casas con frente al corredor (+~90 manzanas frente a 0 m).
+        if tipo == "inundacion":
+            left = gpd.GeoDataFrame(geometry=mz_utm.geometry.buffer(FRENTE_CALLE_M), crs=UTM)
+        else:
+            left = rp_hz
         j = gpd.sjoin(left, gu[["nivel", "geometry"]], how="left", predicate="intersects")
         lvl = j.groupby(j.index)["nivel"].max().reindex(mz.index)
         m = lvl.notna()
