@@ -67,9 +67,14 @@ export function calcularAlertas(r: ResultadoPlan, mult: Multiplicadores | undefi
     const nombres = barrios.slice(0, maxBarriosMensaje).map((b) => b.barrio)
     const resto = barrios.length - nombres.length
     const mensaje =
-      `ALERTA ${nivel.toUpperCase()} por ${AMENAZA_LABEL[amenaza].toLowerCase()}${fechaTexto ? ` (${fechaTexto})` : ''}. ` +
-      `Barrios: ${nombres.join(', ')}${resto > 0 ? ` y ${resto} más` : ''}. ` +
-      `${RECOMENDACION[amenaza]} Emergencias: línea 123.`
+      // Una línea por idea: se lee igual por WhatsApp que por perifoneo
+      `ALERTA ${nivel.toUpperCase()} POR ${AMENAZA_LABEL[amenaza].toUpperCase()}${fechaTexto ? ` · ${fechaTexto}` : ''}
+` +
+      `Barrios: ${nombres.join(', ')}${resto > 0 ? ` y ${resto} más (${barrios.length} en total)` : ''}.
+` +
+      `${RECOMENDACION[amenaza]}
+` +
+      `Emergencias: línea 123.`
     alertas.push({ amenaza, nivel, mult: mult[amenaza], barrios, personas, mensaje })
   }
   return alertas.sort((a, b) => b.mult - a.mult)
