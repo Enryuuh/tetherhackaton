@@ -19,6 +19,33 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 03:40 · Validación: el modelo contra las «Áreas en riesgo» oficiales del Distrito
+- **Qué:** se cruzaron los niveles del modelo (pesos por defecto, año normal y todas las amenazas) con la capa oficial «Áreas en riesgo» del Distrito: servicio `riesgos/riesgos`, 1.568 polígonos de riesgo bajo a muy alto, consultado el 9 dic. 2026.
+  - URL: https://miciudad.barranquilla.gov.co/gis/rest/services/riesgos/riesgos/MapServer/1
+  - Asignación por centroide de la manzana. Si caen varios polígonos, se toma el nivel más alto.
+- **Resultado (manzanas):**
+
+| Modelo \ POT | Muy alto | Alto | Medio | Bajo | Fuera |
+|---|---|---|---|---|---|
+| Crítico | 7 | 9 | 6 | 0 | 9 |
+| Alto | 25 | 46 | 20 | 3 | 39 |
+| Medio | 43 | 82 | 37 | 14 | 243 |
+| Bajo | 92 | 169 | 72 | 38 | 6.858 |
+
+  - **Para el jurado:** 22 de las 31 manzanas críticas caen en un área de riesgo oficial, 16 de ellas en riesgo alto o muy alto, y ninguna en riesgo bajo.
+  - De las 9 que quedan fuera, 4 son de Villanueva (incendio de vegetación, que el mapa oficial no cubre), 4 del corregimiento Juan Mina y 1 de Barlovento.
+- **Discrepancia encontrada:** 92 manzanas que el Distrito pone en riesgo muy alto salen «bajo» en el modelo. 74 de ellas no tienen ninguna amenaza en nuestros datos. Están en La Esmeralda, Carlos Meisel, El Bosque, Me Quejo y Cuchilla de Villate. La causa:
+  - el pipeline puntúa remoción «Media» igual que «Baja» (0,10), por debajo del umbral, porque `FUENTES.md` la trata como «fondo de susceptibilidad»;
+  - pero el fondo es «Baja» (6.570 manzanas): «Media» son solo 245, y las 245 caen en áreas de riesgo oficiales, 187 de ellas en riesgo alto o muy alto.
+- **Aviso a Ronaldo (no aplicado):** se probó subir «Media» a 0,35.
+  - Las 245 manzanas pasan a tener deslizamiento.
+  - El costo total baja de $120,6 a $100,6 mil M.
+  - El top 3 cambia: Villanueva sale y entra Las Gardenias.
+  - El Bosque pasa de «mitigar» a «comunicar». Esto último es menos fiel, no más: la amenaza de la zona es el promedio de sus manzanas expuestas, y las de amenaza media lo diluyen.
+  - No se aplicó: contradice una decisión documentada de Ronaldo y cambiaría las cifras del pitch la noche antes. Si se aplica, hay que cambiar a la vez la forma de agregar la amenaza por zona (tarea de Luis), recalcular la tabla del README y rehacer las notas para Steven.
+- **Archivos:** solo esta bitácora.
+- **PR:** pendiente.
+
 ## 2026-12-09 03:10 · Modelo: la razón de la medida sabe si el arroyo ya está canalizado
 - **Qué:**
   - `build_data.py` marca cada manzana con el campo opcional `arroyo` («canalizado» o «sin canalizar») según la zonificación por influencia de arroyos del Distrito: 1.580 canalizadas, 306 sin canalizar y 5.926 sin el campo.
