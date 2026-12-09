@@ -96,7 +96,7 @@ export default function KeyAnswers({ r, despues, unidad = 'inmuebles', onZona }:
         )}
       </section>
       <section className="card q">
-        <div className="eyebrow"><span className="qn">2</span> ¿Cuántos inmuebles críticos bajarían de nivel?</div>
+        <div className="eyebrow"><span className="qn">2</span> ¿Cuántos inmuebles críticos bajarían de nivel?{unidad === 'manzanas' && <span className="eyebrow-nota" title="El censo DANE publica viviendas y personas por manzana, no por inmueble: cada punto del mapa es una manzana con todas sus viviendas."> · contados por manzana del censo</span>}</div>
         <div className="big-row">
           {/* Regla de nivel (como las de los arroyos): el agua marca las críticas que quedan y baja con el plan */}
           <div className="regla" role="img" aria-label={`Quedan ${Math.round(t.criticosAntes - bajan)} de ${t.criticosAntes} críticas`}>

@@ -19,6 +19,14 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 04:25 · Revisión en celular y proyector; aclaración de unidad en la Pregunta 2
+- **Revisado:**
+  - Celular (375×812): la leyenda abierta, con los elementos nuevos (zonas que se inundan y arroyo sin canalizar), queda por encima de los créditos, sin taparse.
+  - Proyector (1280×720): con el plan ejecutado se leen el «11 de 31», el −15 % y los rótulos de cambio por zona.
+- **Cambio:** el título de la Pregunta 2 conserva la redacción del reto («¿Cuántos inmuebles críticos…?») y, con datos reales, agrega «· contados por manzana del censo». Al pasar el cursor explica que el DANE publica por manzana, no por inmueble. Antes el título decía «inmuebles» y la cifra, «manzanas», sin explicar la diferencia.
+- **Archivos:** `src/components/KeyAnswers.tsx`, `src/styles.css`.
+- **PR:** pendiente.
+
 ## 2026-12-09 04:05 · Trazabilidad: cada manzana se contrasta con el mapa oficial de riesgo
 - **Qué:**
   - `build_data.py` agrega a cada manzana el campo opcional `riesgo_pot`, con el nivel de las «Áreas en riesgo» del Distrito (servicio `riesgos/riesgos`): bajo, medio, alto, muy alto o «ninguna». 663 manzanas caen en un área en riesgo oficial.
