@@ -58,21 +58,21 @@ export default function KeyAnswers({ r, despues }: Props) {
   return (
     <div className="resumen-compacto card">
       <div className="kpi-strip">
-        <div className="kpi-box">
-          <span className="kpi-lbl">Críticos bajan</span>
+        <div className="kpi-box" title="Inmuebles críticos que bajan de nivel con este presupuesto">
+          <span className="kpi-lbl">Críticos</span>
           <b className={`kpi-val ${despues ? 'ok' : ''}`}>
             {despues ? Math.round(bajan) : t.criticosQueBajan}
             <small>/{t.criticosAntes}</small>
           </b>
         </div>
-        <div className="kpi-box">
-          <span className="kpi-lbl">Zonas en plan</span>
+        <div className="kpi-box" title="Zonas cubiertas con el presupuesto actual">
+          <span className="kpi-lbl">Zonas</span>
           <b className="kpi-val">
             {t.zonasEnPlan}
             <small>/{r.zonas.length}</small>
           </b>
         </div>
-        <div className="kpi-box">
+        <div className="kpi-box" title="Inversión estimada del plan">
           <span className="kpi-lbl">Inversión</span>
           <b className="kpi-val kpi-dinero">{fmtCOP(t.costoPlan)}</b>
         </div>
