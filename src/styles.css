@@ -54,7 +54,7 @@ h1 { margin: 0; font-size: 34px; font-weight: 800; font-stretch: 66%; letter-spa
 .orden { font-weight: 800; font-stretch: 75%; color: var(--teal); min-width: 22px; font-size: 18px; line-height: 1.15; }
 .big-row { display: flex; gap: 18px; align-items: center; margin: 6px 0; }
 .big .num { font-size: 52px; font-weight: 900; font-stretch: 70%; color: var(--teal); line-height: 0.9; }
-.big .num.pendiente { color: #2b4766; line-height: 1; }
+.big .num.pendiente { color: #4a6b8f; line-height: 1; } /* 3,3:1 sobre el fondo: legible en el proyector sin competir con el resultado */
 /* Regla de nivel: la pieza memorable. Franjas amarillas como las reglas de los arroyos; el agua son las críticas que quedan */
 .regla { position: relative; width: 30px; align-self: stretch; min-height: 76px; flex-shrink: 0; border-radius: 2px; overflow: hidden;
   background: repeating-linear-gradient(to bottom, transparent 0 9px, var(--bg) 9px 12px) right top / 55% 100% no-repeat, var(--yellow); }
@@ -82,7 +82,7 @@ h1 { margin: 0; font-size: 34px; font-weight: 800; font-stretch: 66%; letter-spa
 .ranking li.fuera { opacity: 0.45; }
 .ranking .orden { font-size: 12.5px; }
 .ranking .nombre small { display: block; color: var(--muted); font-size: 11px; }
-.crit { color: #ef4444; font-weight: 800; text-align: right; font-size: 13px; }
+.crit { color: #f87171; font-weight: 800; text-align: right; font-size: 13px; }
 .btn { border: 1px solid var(--line); background: var(--card2); border-radius: 4px; padding: 6px 10px; font-size: 12px; cursor: pointer; }
 .btn:hover { border-color: var(--teal); }
 .supuestos { font-size: 12px; color: var(--muted); }

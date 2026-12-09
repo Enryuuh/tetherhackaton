@@ -19,6 +19,15 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 11:40 · Contraste: todo el texto pasa WCAG AA
+- **Cómo:** script en el navegador que calcula la relación de contraste de cada texto visible contra su fondo real (incluye el panel de zona abierto y los desplegables abiertos), con umbral AA: 4,5:1 para texto normal y 3:1 para grande.
+- **Fallaban 2:**
+  - el «¿?» de la pregunta 2 (`#2b4766`, 1,97:1) pasa a `#4a6b8f`, 3,3:1;
+  - el número de críticas de la fila seleccionada del ranking (`.crit`, `#ef4444` sobre la fila resaltada, 4,18:1, 13 px) pasa a `#f87171`, más de 5:1.
+- **Resultado:** 0 textos por debajo de AA. Build OK, 72/72.
+- **Archivos:** `src/styles.css`, esta bitácora.
+- **PR:** pendiente.
+
 ## 2026-12-09 11:25 · Prueba de «Cargar otros datos»: funciona y conserva los datos si el archivo falla
 - **Cómo:** en el navegador se entregaron archivos al `input[type=file]` sin usar el selector.
 - **Resultado:**
