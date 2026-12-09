@@ -1,8 +1,19 @@
-# Bitácora — Maxy
+# Bitácora - Maxy
 
-**Rol:** Funcionalidad del frontend, rendimiento y deploy · **Rama:** `pulido/maxy`
+**Rol:** Funcionalidad del frontend, diseño visual y UX (salvo el mapa), rendimiento y deploy · **Rama:** `pulido/maxy`
 
-Registro de todo lo que Maxy agrega o cambia. Cada PR suma **una entrada arriba de todo** (la más reciente primero).
+Registro de lo que Maxy agrega o cambia. Cada PR suma una entrada arriba de todo.
+
+---
+
+## 2026-12-09 - Distribución: tarjetas a la izquierda y mapa a la derecha
+- **Qué:** Reorganicé el layout para que el panel de respuestas/controles quede en la columna izquierda y el mapa en la derecha (columna principal), con tarjetas más livianas.
+- **Por qué:** Mejorar lectura y distribución visual sin que se vea pesado.
+- **Archivos:** `src/App.tsx`, `src/styles.css`
+- **Cómo probarlo:** `npm run dev` y verificar en desktop (izquierda controles/tarjetas, derecha mapa) y en móvil (mapa primero).
+- **README actualizado:** no aplica (cambio de distribución visual, sin cambio funcional documentado en README).
+- **Pendiente / avisos:** Ajuste visual fuera del mapa; coordinar con Luis si quiere afinar detalles.
+- **PR:** (pendiente de crear por el integrante)
 
 ---
 

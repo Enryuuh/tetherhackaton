@@ -196,10 +196,10 @@ export default function App() {
         </div>
       </header>
 
-      <KeyAnswers r={r} despues={despues} unidad={unidad} onZona={(b) => elegirZona(b)} />
-
       <div className="main">
-        <aside className="side card">
+        <div className="left-col">
+          <KeyAnswers r={r} despues={despues} unidad={unidad} onZona={(b) => elegirZona(b)} />
+          <aside className="side card">
           <section className="paso">
             <h3>
               <span className="n">1</span> ¿Qué temporada?
@@ -346,7 +346,8 @@ export default function App() {
               (Decreto 1467 de 2019), unos {fmtCOP(150 * 1.750905)} con el mínimo de 2026 ($1.750.905, Decreto 1469 de 2025).
             </p>
           </details>
-        </aside>
+          </aside>
+        </div>
 
         <div className="map-wrap">
           <MapView
