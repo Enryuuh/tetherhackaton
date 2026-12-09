@@ -19,6 +19,14 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 19:20 · Evaluación del modelo de riesgo
+- **Qué:** `src/model/evaluacion.ts` (reconstrucción de variables, puntajes con otros pesos, Spearman, Kendall, AUC, Jaccard, Monte Carlo reproducible, sensibilidad a datos vacíos) y `src/model/evaluacion.test.ts` (9 tests). Documento `docs/evaluacion-modelo.md` con resultados e interpretación.
+- **Hallazgos:** reconstrucción exacta de los 910 puntajes; monotonía; sin amenaza alta no hay críticos; top 3 de zonas estable en el 100 % de 1.000 simulaciones (±30 % y ±50 % en los pesos); datos vacíos 0,4/0,6/0,8 → 43/45/44 críticos. El historial sintético del sample no tiene señal (AUC 0,58 sin historial; Spearman por zona 0,15–0,43): se reporta como limitación.
+- **Por qué:** el modelo es lo que más pesa en la evaluación (uso de datos y calidad técnica, 25 %).
+- **Archivos:** `src/model/evaluacion.ts`, `src/model/evaluacion.test.ts`, `docs/evaluacion-modelo.md`, `docs/modelo-riesgo.md`, `docs/respuestas-reto.md`, `README.md`.
+- **Cómo probarlo:** `npm test` (123).
+- **README actualizado:** fila del modelo y conteo de tests.
+
 ## 2026-12-09 18:40 · Consulta ciudadana y salida del modo «solo mapa»
 - **Qué:** nueva vista «Consulta ciudadana» (`src/components/VistaPublica.tsx`, `?vista=publica`, tercera pestaña del encabezado; el botón «Público» la abre). Buscador de barrios con sugerencias y teclado (↑ ↓ Enter, sin tildes), filtro por amenaza, orden por riesgo o nombre, tarjeta por barrio y detalle: nivel del barrio, viviendas y personas, el problema (amenaza alta, cercanía al cauce, pendiente, informalidad, construcciones de 2026, emergencias desde 2015), población vulnerable, qué hará la Alcaldía (medida, prioridad, razón y umbral de lluvia de la zona) y qué hacer antes, durante y después. En el modo `?solo=mapa` se agregó el botón «← Volver a la app completa».
 - **Por qué:** el reto pide que la familia entienda su nivel de riesgo y qué hacer, con vistas públicas solo agregadas (Ley 1581). El modo solo mapa no tenía salida.

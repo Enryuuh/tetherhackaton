@@ -189,6 +189,16 @@ El sample es sintético. Para que el mapa tenga sentido, cada zona se trasladó 
 **¿Cuánto cuesta y quién paga?**
 El costeo usa `costos_referencia.csv`. La app propone financiamiento mixto (Distrito, Fondo de Gestión del Riesgo, crédito, cooperación) en «¿Quién paga?» (`docs/financiamiento.md`).
 
+## 8b. Evaluación del modelo (lo que más mira el jurado)
+
+Detalle en [`docs/evaluacion-modelo.md`](evaluacion-modelo.md). En una frase: **el plan no depende de los pesos exactos.**
+
+- Los 910 puntajes se reconstruyen exactos desde variables y pesos publicados.
+- Sin amenaza alta no hay críticos (máximo 70,9 en amenaza media); con amenaza alta el puntaje va de 2,8 a 93,8: la vulnerabilidad decide.
+- 1.000 simulaciones con cada peso ±30 % (y ±50 %): ZI-01 es la #1 y ZI-01, ZI-05, ZI-04 el top 3 en el 100 % de los casos.
+- El valor de los datos vacíos (0,4 / 0,6 / 0,8) deja 43 / 45 / 44 críticos.
+- Contra el historial: las emergencias del sample son sintéticas y no dependen de las viviendas, así que no validan ni refutan. El método de validación con datos reales queda listo.
+
 ## 9. Limitaciones (dichas antes de que pregunten)
 
 - El sample es sintético: las cifras muestran el método, no el estado real de Barranquilla.

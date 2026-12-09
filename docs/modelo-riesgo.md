@@ -94,3 +94,7 @@ Tests en [`src/data/reto.test.ts`](../src/data/reto.test.ts) (`npm test`):
 - un inmueble peor en todo tiene más riesgo;
 - con todo el presupuesto los críticos bajan de nivel y sin presupuesto nada cambia;
 - más presupuesto nunca da peor resultado.
+
+## Evaluación
+
+Consistencia, sensibilidad a los pesos (Monte Carlo), datos vacíos y validación contra el historial: [`docs/evaluacion-modelo.md`](evaluacion-modelo.md).
