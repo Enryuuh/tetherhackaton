@@ -19,6 +19,13 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 02:25 · Aviso para Steven: el guion del pitch no coincide con la app actual
+No se editó `docs/pitch.md`, porque es de Steven. Correcciones sugeridas, con los datos reales que carga la app por defecto (9 dic. 2026):
+- **Línea 51.** Dice: «El Top 3 es Nueva Colombia, Rebolo y La Chinita. Nueva Colombia recibe reubicar…». Debe decir: «El Top 3 es Villas de San Pablo (mitigar, incendio de vegetación), El Bosque (mitigar, deslizamiento en ladera) y Villanueva (comunicar, incendio de vegetación)». Ninguna de las tres es «reubicar»: la única zona con reubicación es El Valle, en el puesto 44.
+- **Línea 54.** Dice: «Con $20.000 millones… 32 de 49 inmuebles críticos bajan de nivel, 30 zonas, −28 %». Debe decir: «Con $60,3 mil M (el 50 %, el presupuesto con que arranca la app) bajan de nivel 11 de 31 manzanas críticas, entran 6 zonas y las personas en riesgo bajan 15 %».
+- **Líneas 103, 105 y 131.** Cambiar «32 de 49» por «11 de 31 manzanas críticas con $60,3 mil M» y la fuente «datos semilla» por «datos reales: censo DANE 2018 y POT».
+- La tabla completa por presupuesto está en el README, Pregunta 2.
+
 ## 2026-12-09 02:15 · README al día con los cambios del 8 y 9 de diciembre
 - **Qué:** se actualizaron en el README:
   - la tabla de la Pregunta 2, recalculada con los datos actuales: 31 manzanas críticas, total $120,6 mil M y 50 % → 6 zonas, 11 de 31, −15 %. La tabla anterior decía 270 críticas.
