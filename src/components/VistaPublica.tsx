@@ -265,71 +265,71 @@ export default function VistaPublica({ inmuebles, zonas, zonasReto, barriosGeo, 
   return (
     <div className="main pub">
       <section className="pub-hero">
-        <div className="pub-hero-top">
-          <div>
-            <h2>¿Tu barrio está en riesgo?</h2>
-            <p className="pub-sub">Busca por barrio, calle o carrera y mira qué hacer para protegerte.</p>
+        <h2>¿Tu barrio está en riesgo?</h2>
+        <p className="pub-sub">Busca por barrio, calle o carrera y mira qué hacer para protegerte.</p>
+        <div className="pub-barra-busqueda">
+          <div className="pub-buscador" role="combobox" aria-expanded={abierta && sugerencias.length > 0} aria-haspopup="listbox" aria-owns="pub-sugerencias">
+            <span className="pub-lupa" aria-hidden="true">
+              ⌕
+            </span>
+            <input
+              type="search"
+              value={texto}
+              placeholder="Ej.: Las Garzas, Calle 60 o Carrera 28"
+              aria-label="Buscar por barrio, calle o carrera"
+              aria-autocomplete="list"
+              aria-controls="pub-sugerencias"
+              aria-activedescendant={abierta && sugerencias[activa] ? `pub-sug-${activa}` : undefined}
+              onChange={(e) => (setTexto(e.target.value), setAbierta(true), setActiva(0))}
+              onFocus={() => setAbierta(true)}
+              onBlur={() => setTimeout(() => setAbierta(false), 150)}
+              onKeyDown={(e) => {
+                if (!sugerencias.length) return
+                if (e.key === 'ArrowDown') (e.preventDefault(), setActiva((a) => (a + 1) % sugerencias.length))
+                else if (e.key === 'ArrowUp') (e.preventDefault(), setActiva((a) => (a - 1 + sugerencias.length) % sugerencias.length))
+                else if (e.key === 'Enter') (e.preventDefault(), elegir(sugerencias[activa].nombre))
+                else if (e.key === 'Escape') setAbierta(false)
+              }}
+            />
+            {abierta && sugerencias.length > 0 && (
+              <ul id="pub-sugerencias" role="listbox" className="pub-sugerencias">
+                {sugerencias.map((b, k) => (
+                  <li
+                    key={b.nombre}
+                    id={`pub-sug-${k}`}
+                    role="option"
+                    aria-selected={k === activa}
+                    className={k === activa ? 'activa' : ''}
+                    onMouseDown={(e) => (e.preventDefault(), elegir(b.nombre))}
+                    onMouseEnter={() => setActiva(k)}
+                  >
+                    <span className="pub-punto" style={{ background: NIVEL_COLOR[b.nivel] }} aria-hidden="true" />
+                    <span className="pub-sug-nom">
+                      <b>{b.nombre}</b>
+                      {qNorm && !sinTildes(b.nombre).includes(qNorm) && viaCoincidente(b, qNorm) && (
+                        <span className="tag pub-via-tag">{viaCoincidente(b, qNorm)}</span>
+                      )}
+                    </span>
+                    <span className="pub-sug-am">
+                      {b.amenazas.map((a) => (
+                        <Icono key={a} n={a} size={16} color={COLOR_AMENAZA[a]} />
+                      ))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {abierta && texto.trim() && !sugerencias.length && (
+              <div className="pub-sugerencias pub-vacio">No encontramos ese barrio, calle o carrera en zona de amenaza.</div>
+            )}
           </div>
           <button
             className={`btn pub-btn-mapa ${verMapa ? 'activo' : ''}`}
             onClick={() => setVerMapa((v) => !v)}
             aria-expanded={verMapa}
           >
-            <Icono n="pin" size={15} /> {verMapa ? 'Ocultar mapa' : 'Desplegar mapa'}
+            <Icono n="pin" size={17} /> {verMapa ? 'Ocultar mapa' : 'Desplegar mapa'}
           </button>
-        </div>
-        <div className="pub-buscador" role="combobox" aria-expanded={abierta && sugerencias.length > 0} aria-haspopup="listbox" aria-owns="pub-sugerencias">
-          <span className="pub-lupa" aria-hidden="true">
-            ⌕
-          </span>
-          <input
-            type="search"
-            value={texto}
-            placeholder="Ej.: Las Garzas, Calle 60 o Carrera 28"
-            aria-label="Buscar por barrio, calle o carrera"
-            aria-autocomplete="list"
-            aria-controls="pub-sugerencias"
-            aria-activedescendant={abierta && sugerencias[activa] ? `pub-sug-${activa}` : undefined}
-            onChange={(e) => (setTexto(e.target.value), setAbierta(true), setActiva(0))}
-            onFocus={() => setAbierta(true)}
-            onBlur={() => setTimeout(() => setAbierta(false), 150)}
-            onKeyDown={(e) => {
-              if (!sugerencias.length) return
-              if (e.key === 'ArrowDown') (e.preventDefault(), setActiva((a) => (a + 1) % sugerencias.length))
-              else if (e.key === 'ArrowUp') (e.preventDefault(), setActiva((a) => (a - 1 + sugerencias.length) % sugerencias.length))
-              else if (e.key === 'Enter') (e.preventDefault(), elegir(sugerencias[activa].nombre))
-              else if (e.key === 'Escape') setAbierta(false)
-            }}
-          />
-          {abierta && sugerencias.length > 0 && (
-            <ul id="pub-sugerencias" role="listbox" className="pub-sugerencias">
-              {sugerencias.map((b, k) => (
-                <li
-                  key={b.nombre}
-                  id={`pub-sug-${k}`}
-                  role="option"
-                  aria-selected={k === activa}
-                  className={k === activa ? 'activa' : ''}
-                  onMouseDown={(e) => (e.preventDefault(), elegir(b.nombre))}
-                  onMouseEnter={() => setActiva(k)}
-                >
-                  <span className="pub-punto" style={{ background: NIVEL_COLOR[b.nivel] }} aria-hidden="true" />
-                  <b>{b.nombre}</b>
-                  {qNorm && !sinTildes(b.nombre).includes(qNorm) && viaCoincidente(b, qNorm) && (
-                    <span className="tag pub-via-tag">{viaCoincidente(b, qNorm)}</span>
-                  )}
-                  <span className="pub-sug-am">
-                    {b.amenazas.map((a) => (
-                      <Icono key={a} n={a} size={16} color={COLOR_AMENAZA[a]} />
-                    ))}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {abierta && texto.trim() && !sugerencias.length && (
-            <div className="pub-sugerencias pub-vacio">No encontramos ese barrio, calle o carrera en zona de amenaza.</div>
-          )}
         </div>
       </section>
 

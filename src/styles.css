@@ -913,9 +913,29 @@ h1 { font-weight: 700; }
 .vistas-nav button, .vistas-nav .nav-externo, .controles-top button { white-space: nowrap; }
 @media (max-width: 1400px) { .vistas-nav button, .vistas-nav .nav-externo { padding: 6px 10px; } .top-bar .brand { display: none; } }
 
-/* Consulta ciudadana: botón para desplegar mapa público y búsqueda por calle/carrera */
-.pub-hero-top { display: flex; justify-content: center; align-items: center; gap: 16px; flex-wrap: wrap; max-width: 1180px; margin: 0 auto 12px; }
-.pub-btn-mapa { display: inline-flex; align-items: center; gap: 7px; padding: 10px 16px; border-radius: 12px; font-size: 15px; font-weight: 700; white-space: nowrap; }
+/* Consulta ciudadana: botón de mapa al lado del buscador, responsive y modo oscuro */
+.consulta-cab { justify-content: space-between; flex-wrap: wrap; }
+.consulta-cab-izq { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.pub-barra-busqueda { display: flex; align-items: stretch; gap: 10px; max-width: 820px; width: 100%; margin: 0 auto; }
+.pub-hero .pub-barra-busqueda .pub-buscador { flex: 1; min-width: 0; max-width: none; margin: 0; }
+.pub-btn-mapa { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 20px; border-radius: 16px; border: 2px solid var(--line); background: var(--card); color: var(--text); font-size: 16px; font-weight: 700; white-space: nowrap; flex-shrink: 0; transition: border-color 0.15s, background 0.15s; }
+.pub-btn-mapa:hover { border-color: var(--teal); }
 .pub-btn-mapa.activo { background: var(--teal); color: #ffffff; border-color: var(--teal); }
-.pub-via-tag { margin-left: 6px; font-size: 12px; }
+.pub-sug-nom { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; text-align: left; }
+.pub-via-tag { font-size: 12px; }
 .pub-mapa-box { position: relative; height: 400px; min-height: 320px; max-width: 1180px; width: 100%; margin: 0 auto 14px; border-radius: 16px; overflow: hidden; flex-shrink: 0; }
+:root[data-theme='dark'] .pub-123 { background: rgba(239, 68, 68, 0.18); color: #fecaca; border: 1px solid rgba(239, 68, 68, 0.35); }
+:root[data-theme='dark'] .pub-btn-mapa.activo { color: #052a20; }
+@media (max-width: 680px) {
+  .consulta-cab { gap: 8px; }
+  .consulta-cab .marca-img { height: 36px; }
+  .consulta-cab span { font-size: 13px; }
+  .pub-hero { padding: 10px 0 4px; }
+  .pub-hero .pub-sub { font-size: 15px; margin: 6px auto 12px; }
+  .pub-barra-busqueda { flex-direction: column; gap: 8px; }
+  .pub-hero .pub-buscador input { font-size: 16px; padding: 13px 14px 13px 42px; }
+  .pub-btn-mapa { width: 100%; padding: 12px 16px; font-size: 15px; }
+  .pub-mapa-box { height: 320px; min-height: 280px; }
+  .pub-detalle { padding: 16px; }
+  .pub-reco li, .pub-temporada, .pub-si-pasa { font-size: 16px; }
+}

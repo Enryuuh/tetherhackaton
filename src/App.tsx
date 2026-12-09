@@ -379,8 +379,18 @@ export default function App() {
     return (
       <div className="app consulta-app">
         <header className="consulta-cab">
-          <img className="marca-img" src={tema === 'claro' ? '/marca/previene-quilla.svg' : '/marca/previene-quilla-dark.svg'} alt="Previene Quilla" width="290" height="92" />
-          <span>Consulta ciudadana · Barranquilla</span>
+          <div className="consulta-cab-izq">
+            <img className="marca-img" src={tema === 'claro' ? '/marca/previene-quilla.svg' : '/marca/previene-quilla-dark.svg'} alt="Previene Quilla" width="290" height="92" />
+            <span>Consulta ciudadana · Barranquilla</span>
+          </div>
+          <button
+            className="btn-tema"
+            onClick={() => setTema((t) => (t === 'claro' ? 'oscuro' : 'claro'))}
+            title="Cambiar entre tema claro y oscuro"
+            aria-label="Cambiar tema visual"
+          >
+            {tema === 'claro' ? '🌙 Oscuro' : '☀️ Claro'}
+          </button>
         </header>
         <VistaPublica
           inmuebles={r.inmuebles}
