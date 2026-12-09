@@ -1042,7 +1042,8 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
     if (b.isEmpty()) return
     // En pantalla ancha el panel de zona tapa la derecha: se encuadra en el espacio libre de la izquierda
     const { clientWidth: ancho, clientHeight: alto } = map.getContainer()
-    const panel = ancho >= 760 ? Math.min(470, ancho * 0.48) : 30
+    // En tableta el panel mide 360 px (styles.css); en celular ocupa todo el ancho y no hay espacio libre
+    const panel = ancho >= 760 ? Math.min(470, ancho * 0.48) : ancho >= 560 ? 420 : 30
     const padding = { top: Math.min(110, alto * 0.2), bottom: Math.min(70, alto * 0.12), left: 40, right: panel }
     if (tresDRef.current) map.fitBounds(b, { padding, maxZoom: 15, pitch: 55, bearing: -20, duration: 900 })
     else map.fitBounds(b, { padding, maxZoom: 15.5, duration: 900 })

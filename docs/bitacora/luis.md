@@ -19,6 +19,13 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 10:10 · Mapa: en tableta la zona se encuadra en el espacio libre
+- **Problema:** el encuadre al elegir una zona solo dejaba lugar al panel con el mapa a 760 px o más. En tableta (mapa de unos 720 px) la zona quedaba centrada y la tapaba el panel de 360 px.
+- **Qué:** con el mapa entre 560 y 760 px se reservan 420 px a la derecha para el panel. En celular sigue igual: allí el panel ocupa todo el ancho.
+- **Probado:** tableta con El Bosque: la zona queda en la mitad izquierda, a la vista. Build OK, 72/72.
+- **Archivos:** `src/components/Map.tsx`, esta bitácora.
+- **PR:** pendiente.
+
 ## 2026-12-09 09:55 · Tableta: el panel de zona deja ver el mapa
 - **Problema (768×1024):** con la regla de celular, el panel ocupaba todo el ancho del mapa y tapaba la zona seleccionada.
 - **Qué:** entre 600 y 900 px de ancho, el panel mide 360 px y queda a la derecha, y la mitad izquierda del mapa queda libre. En celular (< 600 px) sigue a todo el ancho.
