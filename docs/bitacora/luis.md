@@ -19,6 +19,15 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 00:45 · Mapa: insignias de zona por escalones de zoom, sin amontonarse
+- **Qué:** con la ciudad entera a la vista (zoom < 12,5) se rotulan solo las zonas del plan y las 6 primeras. Desde 12,5 se ven las 12 primeras, y desde zoom 14 todas.
+- **Por qué:** desde que las insignias se dibujan siempre (para que «2. El Bosque» no desapareciera), a zoom bajo se amontonaban unas sobre otras.
+- **Archivos:** `src/components/Map.tsx` (filtro de `zonas-label`).
+- **Cómo probarlo:** a 1280×720 se ven las zonas 1 a 7 con su rótulo y sin superponerse; al acercar aparecen las demás.
+- **Medido:** con el panel visible, el mapa carga en menos de 8 s. Los 30–40 s que se vieron antes eran del navegador de pruebas oculto, que frena el dibujado.
+- **README actualizado:** no aplica.
+- **PR:** pendiente.
+
 ## 2026-12-09 00:35 · Mapa: tooltip con nivel, lámina de agua y fuente en cada zona que se inunda
 - **Qué:**
   - Al pasar el cursor por una franja del U-11, el tooltip muestra «Zona que se inunda», el nivel de amenaza, la lámina de agua (por ejemplo, 1,5–3 m), el barrio y la fuente: POT de Barranquilla, mapa U-11, Decreto 0893 de 2024.

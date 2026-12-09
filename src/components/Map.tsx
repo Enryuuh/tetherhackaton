@@ -692,8 +692,14 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         id: 'zonas-label',
         type: 'symbol',
         source: 'zonas',
-        // Con muchos barrios, a zoom bajo solo se rotulan las zonas del plan y las 12 primeras
-        filter: ['any', ['>=', ['zoom'], 14], ['==', ['get', 'enPlan'], 1], ['<=', ['get', 'orden'], 12]],
+        // Con muchos barrios, se rotula por escalones: la ciudad entera solo con el plan y las 6 primeras
+        // (las insignias siempre se dibujan y a zoom bajo se amontonaban), luego las 12 primeras, y todas de cerca
+        filter: [
+          'any',
+          ['>=', ['zoom'], 14],
+          ['==', ['get', 'enPlan'], 1],
+          ['<=', ['get', 'orden'], ['step', ['zoom'], 6, 12.5, 12]],
+        ],
         layout: {
           'icon-image': ['get', 'icono'],
           // Las zonas del plan, más grandes que las que quedan fuera del presupuesto
