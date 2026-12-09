@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_COLOR, NIVELES, NIVEL_LABEL, type Nivel } from '../data/schema'
-import type { ResultadoPlan, Zona } from '../model/prioritize'
+import { NIVEL_COLOR, NIVELES, NIVEL_LABEL, type Nivel } from '../data/schema'
+import type { ResultadoPlan } from '../model/prioritize'
 import { fmtCOP } from './format'
 
 function useAnimado(valor: number, ms = 600) {
@@ -49,57 +49,44 @@ interface Props {
   onZona: (b: string) => void
 }
 
-/** Resumen compacto de las dos preguntas clave: KPIs de impacto y Top 3 zonas prioritarias. */
-export default function KeyAnswers({ r, despues, unidad = 'inmuebles', onZona }: Props) {
+/** Resumen compacto sin duplicar la lista de zonas: 3 KPIs legibles + barra de distribución de riesgo. */
+export default function KeyAnswers({ r, despues }: Props) {
   const t = r.totales
   const bajan = useAnimado(despues ? t.criticosQueBajan : 0)
-  const top: Zona[] = [...r.zonas].sort((a, b) => a.orden - b.orden).slice(0, 3)
   const reduccion = t.personasRiesgoAntes > 0 ? Math.round((1 - t.personasRiesgoDespues / t.personasRiesgoAntes) * 100) : 0
 
   return (
     <div className="resumen-compacto card">
       <div className="kpi-strip">
         <div className="kpi-box">
-          <span className="kpi-lbl">Críticos que bajan</span>
+          <span className="kpi-lbl">Críticos bajan</span>
           <b className={`kpi-val ${despues ? 'ok' : ''}`}>
             {despues ? Math.round(bajan) : t.criticosQueBajan}
-            <small> / {t.criticosAntes}</small>
+            <small>/{t.criticosAntes}</small>
           </b>
-          <span className="kpi-sub">{despues ? `−${reduccion}% riesgo` : `${unidad} con este presupuesto`}</span>
         </div>
         <div className="kpi-box">
           <span className="kpi-lbl">Zonas en plan</span>
-          <b className="kpi-val">{t.zonasEnPlan}</b>
-          <span className="kpi-sub">de {r.zonas.length} zonas</span>
+          <b className="kpi-val">
+            {t.zonasEnPlan}
+            <small>/{r.zonas.length}</small>
+          </b>
         </div>
         <div className="kpi-box">
           <span className="kpi-lbl">Inversión</span>
-          <b className="kpi-val">{fmtCOP(t.costoPlan)}</b>
-          <span className="kpi-sub">{despues ? 'plan ejecutado' : 'estimada'}</span>
+          <b className="kpi-val kpi-dinero">{fmtCOP(t.costoPlan)}</b>
         </div>
       </div>
 
-      {top.length > 0 && (
-        <div className="top-compacto">
-          <div className="small muted">Prioridad inmediata (Top 3)</div>
-          <ol className="top-mini">
-            {top.map((z) => (
-              <li
-                key={z.barrio}
-                onClick={() => onZona(z.barrio)}
-                tabIndex={0}
-                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onZona(z.barrio))}
-              >
-                <span className="orden">#{z.orden}</span>
-                <span className="top-mini-nombre">{z.barrio}</span>
-                <span className="chip" style={{ background: MEDIDA_COLOR[z.medida] }}>
-                  {MEDIDA_LABEL[z.medida]}
-                </span>
-              </li>
-            ))}
-          </ol>
+      <div className="barra-wrap">
+        <div className="row between small muted">
+          <span>{despues ? `Después del plan (−${reduccion}% riesgo)` : 'Distribución actual de riesgo'}</span>
+          <span>
+            <b>{t.criticosAntes}</b> crít. · <b>{t.nivelesAntes.alto}</b> altos
+          </span>
         </div>
-      )}
+        <BarraNiveles niveles={despues ? t.nivelesDespues : t.nivelesAntes} total={t.inmuebles} />
+      </div>
     </div>
   )
 }

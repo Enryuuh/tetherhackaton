@@ -17,7 +17,7 @@ import AlertaLluvia from './components/AlertaLluvia'
 import { ETIQUETA_VARIABLE } from './components/etiquetas'
 import { AMENAZA_BASE, PESOS_DEFAULT, SIN_DATO, VULN_ESTADO, VULN_MATERIAL } from './model/risk'
 import { COSTO_UNITARIO, REDUCCION_AMENAZA_MITIGAR, REDUCCION_REUBICAR, REDUCCION_VS_COMUNICAR } from './model/measures'
-import MapView, { type VistaMapa } from './components/Map'
+import MapView, { type ModoRetoMapa, type VistaMapa } from './components/Map'
 import { plural } from './components/plural'
 import KeyAnswers from './components/KeyAnswers'
 import ZonePanel from './components/ZonePanel'
@@ -192,7 +192,7 @@ export default function App() {
   const [localidad, setLocalidad] = useState('')
   const [verAlertas, setVerAlertas] = useState(false)
   const [centrarTick, setCentrarTick] = useState(0)
-  const [mostrarCapas, setMostrarCapas] = useState(false)
+  const [modoReto, setModoReto] = useState<ModoRetoMapa>('hex')
   const [vista, setVista] = useState<VistaMapa>('riesgo')
   const [tresD, setTresD] = useState(false)
   const [modoReporte, setModoReporte] = useState(false)
@@ -459,25 +459,24 @@ export default function App() {
 
                 <section className="paso">
                   <div className="row between">
-                    <span className="small muted">Presupuesto ({pct}%)</span>
-                    <b>{fmtCOP(presupuesto)}</b>
+                    <span className="small muted">
+                      Presupuesto ({pct}%) · <b>{plural(r.totales.zonasEnPlan, 'zona')}</b>
+                    </span>
+                    <b className="pres-val">{fmtCOP(presupuesto)}</b>
                   </div>
                   <input type="range" min={0} max={100} step={1} value={pct} onChange={(e) => setPct(+e.target.value)} aria-label="Presupuesto" />
-                  <div className="row between gap">
-                    <div className="row gap">
-                      {[10, 25, 50, 100].map((p) => (
-                        <button key={p} className={`pill ${pct === p ? 'on' : ''}`} onClick={() => setPct(p)}>
-                          {p}%
-                        </button>
-                      ))}
-                    </div>
-                    <span className="small muted">{plural(r.totales.zonasEnPlan, 'zona')}</span>
+                  <div className="pills-pres">
+                    {[10, 25, 50, 100].map((p) => (
+                      <button key={p} className={`pill ${pct === p ? 'on' : ''}`} onClick={() => setPct(p)}>
+                        {p}%
+                      </button>
+                    ))}
                   </div>
                   {!esReto && <ClimaPanel d={climaD} clim={clim} modo={modoClima} onModo={setModoClima} resultado={climaRes} />}
                 </section>
 
-                {/* Navegación por pestañas limpias (sin secciones apiladas) */}
-                <div className="seg cuatro pestanas" role="tablist">
+                {/* Navegación por pestañas limpias (sin huecos vacíos) */}
+                <div className="seg pestanas" role="tablist">
                   <button role="tab" aria-selected={pestana === 'zonas'} className={pestana === 'zonas' ? 'on' : ''} onClick={() => setPestana('zonas')}>
                     Zonas<small>{r.zonas.length}</small>
                   </button>
@@ -605,7 +604,7 @@ export default function App() {
             key={tema}
             tema={tema}
             centrarTick={centrarTick}
-            mostrarCapas={mostrarCapas}
+            modoReto={modoReto}
             inmuebles={r.inmuebles}
             zonas={r.zonas}
             barrios={barrios}
@@ -636,13 +635,19 @@ export default function App() {
               ⌖ Centrar
             </button>
             {esReto && (
-              <button
-                className={`btn-mapa ${mostrarCapas ? 'activo' : ''}`}
-                onClick={() => setMostrarCapas((v) => !v)}
-                title="Mostrar u ocultar polígonos y líneas de cauce sobre los puntos"
-              >
-                {mostrarCapas ? 'Ocultar líneas/zonas' : 'Mostrar zonas y cauces'}
-              </button>
+              <div className="seg-mapa" role="group" aria-label="Estilo de zonas en el mapa">
+                {(
+                  [
+                    ['hex', 'Hexágonos'],
+                    ['puntos', 'Puntos'],
+                    ['zonas', 'Calor y cauces'],
+                  ] as const
+                ).map(([m, label]) => (
+                  <button key={m} className={modoReto === m ? 'on' : ''} onClick={() => setModoReto(m)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
             )}
             {!funcionario && (
               <button
