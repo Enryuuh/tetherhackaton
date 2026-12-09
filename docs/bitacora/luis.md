@@ -19,6 +19,14 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 02:00 · Alertas: la lluvia se compara con la historia en vez de decir «percentil 100»
+- **Qué:** en el detalle del clima y de las alertas, «(percentil 100)» pasa a «(el mayor desde 2001)». Los demás casos dicen «mayor que el 87 % de los días desde 2001», y el mínimo dice «el menor desde 2001». El año sale de la primera fecha de la serie NASA POWER.
+- **Por qué:** «percentil 100» es jerga y se lee como texto generado. El jurado entiende de inmediato «el mayor desde 2001».
+- **Verificado:** panel de Alertas → «Simular el peor aguacero registrado» (30 abr. 2026): «Lluvia de 3 días 316 mm (el mayor desde 2001)», con alerta roja por inundación en 15 barrios.
+- **Archivos:** `src/model/clima.ts` (solo el texto: índices y multiplicadores sin cambios, 63/63 pruebas).
+- **README actualizado:** no aplica.
+- **PR:** pendiente.
+
 ## 2026-12-09 01:50 · Supuestos: los costos por hogar dicen que no están verificados y citan el tope VIS oficial
 - **Qué:** en «Ajustes avanzados y supuestos»:
   - los costos por hogar se presentan como supuestos del equipo, no presupuesto oficial, con enlace a `docs/investigacion/costos.md` (0 de 7 verificados);
