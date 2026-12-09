@@ -671,13 +671,12 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         type: 'heatmap',
         source: 'inmuebles',
         filter: ['==', ['get', 'expuesto'], 1],
-        maxzoom: 15.5,
         layout: { visibility: 'none' },
         paint: {
           'heatmap-weight': PESO_CALOR('score'),
-          'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 11, 0.7, 14, 1.3],
-          'heatmap-radius': ['interpolate', ['exponential', 1.5], ['zoom'], 11, 22, 13, 38, 15, 70],
-          'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0.8, 13.5, 0.55, 15.5, 0],
+          'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 11, 0.7, 14, 1.3, 17, 1.6],
+          'heatmap-radius': ['interpolate', ['exponential', 1.5], ['zoom'], 11, 22, 13, 38, 15, 62, 18, 90],
+          'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0.8, 13.5, 0.6, 17, 0.45],
           'heatmap-color': [
             'interpolate',
             ['linear'],
@@ -1070,7 +1069,16 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       const verCalor = !!amenaza && (mostrarCapas || publico)
       for (const id of ['reto-halo', 'reto-media', 'reto-alta', 'reto-borde', 'reto-cauce', 'arroyos-reales-reto'])
         if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis(verPoligonos))
-      if (map.getLayer('reto-calor')) map.setLayoutProperty('reto-calor', 'visibility', vis(verCalor))
+      if (map.getLayer('reto-calor')) {
+        map.setLayoutProperty('reto-calor', 'visibility', vis(verCalor))
+        map.setPaintProperty(
+          'reto-calor',
+          'heatmap-opacity',
+          publico
+            ? ['interpolate', ['linear'], ['zoom'], 11, 0.8, 14, 0.6, 18, 0.45]
+            : ['interpolate', ['linear'], ['zoom'], 11, 0.75, 13.5, 0.45, 15.5, 0],
+        )
+      }
       if (map.getLayer('barrios-fill')) map.setLayoutProperty('barrios-fill', 'visibility', vis(!tresDRef.current && (!amenaza || mostrarCapas)))
       for (const id of ['inundacion-pot', 'inundacion-pot-borde', 'arroyos-estado', 'arroyos-sin-canalizar', 'arroyos', 'arroyos-nombre'])
         if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis(capasCiudad))
