@@ -780,12 +780,24 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         const etiqueta = !f && map.queryRenderedFeatures(ev.point, { layers: ['zonas-label'] }).length > 0
         const poli = !f ? map.queryRenderedFeatures(ev.point, { layers: ['barrios-fill', 'barrios-3d'] })[0] : undefined
         const bajo = poli ?? map.queryRenderedFeatures(ev.point, { layers: ['barrios-fill', 'barrios-3d'] })[0]
+        const agua = !f && map.getLayer('inundacion-pot') ? map.queryRenderedFeatures(ev.point, { layers: ['inundacion-pot'] })[0] : undefined
         marcarHover(bajo && bajo.properties.nivelA !== 'nodata' ? String(bajo.properties.barrio) : null)
         map.getCanvas().style.cursor = f || etiqueta || (poli && poli.properties.nivelA !== 'nodata') ? 'pointer' : ''
         if (f) {
           tooltip
             .setLngLat((f.geometry as unknown as { coordinates: [number, number] }).coordinates)
             .setHTML(htmlTooltip(f.properties, datosRef.current.despues))
+            .addTo(map)
+        } else if (agua) {
+          // Franja oficial de inundación: nivel, lámina de agua y fuente (trazabilidad del dato)
+          const n = String(agua.properties.nivel)
+          tooltip
+            .setLngLat(ev.lngLat)
+            .setHTML(
+              `<div class="tt"><div class="tt-head"><b>Zona que se inunda</b><span>Amenaza ${esc(n)}</span></div>` +
+                `<div class="tt-sub">Lámina de agua: ${esc(String(agua.properties.profundidad))}${poli ? ` · ${esc(String(poli.properties.barrio))}` : ''}</div>` +
+                `<div class="tt-sub">POT de Barranquilla, mapa U-11 (Decreto 0893 de 2024)</div></div>`,
+            )
             .addTo(map)
         } else if (poli) {
           tooltip.setLngLat(ev.lngLat).setHTML(htmlBarrio(poli.properties, datosRef.current.despues)).addTo(map)

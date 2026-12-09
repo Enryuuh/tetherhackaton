@@ -19,6 +19,16 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 00:35 · Mapa: tooltip con nivel, lámina de agua y fuente en cada zona que se inunda
+- **Qué:**
+  - Al pasar el cursor por una franja del U-11, el tooltip muestra «Zona que se inunda», el nivel de amenaza, la lámina de agua (por ejemplo, 1,5–3 m), el barrio y la fuente: POT de Barranquilla, mapa U-11, Decreto 0893 de 2024.
+  - La leyenda pasa de «Calles que se inundan» a «Zonas que se inundan (POT)», porque la capa incluye la ribera además de los corredores de arroyo.
+- **Por qué:** trazabilidad. El jurado puede ver de dónde sale cada franja azul y cuánta agua llega, sin abrir `FUENTES.md`.
+- **Archivos:** `src/components/Map.tsx`, `src/App.tsx` (texto de la leyenda), `README.md`.
+- **Cómo probarlo:** `npm run build && npm run preview`. Acerca el mapa a La Chinita y pasa el cursor sobre lo azul.
+- **README actualizado:** «Estado de los datos reales» (nombre de la capa).
+- **PR:** pendiente.
+
 ## 2026-12-09 00:25 · Mapa: «Calles que se inundan», capa oficial del POT (U-11)
 - **Qué:**
   - `build_data.py` exporta `public/data/real/inundacion_pot.geojson`: las 2.301 zonas oficiales de inundación del U-11, simplificadas a 2 m (0,9 MB), con nivel, profundidad y código de fuente.
