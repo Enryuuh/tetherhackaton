@@ -19,6 +19,12 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 06:10 · Reportar: la leyenda se pliega mientras se llena el reporte
+- **Qué:** el formulario «Nuevo reporte ciudadano» aparecía encima de la leyenda desplegada y la tapaba a medias. Ahora la leyenda se pliega mientras el formulario está abierto, igual que con el panel de zona o el de alertas, y vuelve a abrirse al cerrarlo.
+- **Revisado sin cambios:** el flujo de reporte. Se toca el mapa, se elige el tipo, el texto es opcional y la nota dice que es una demostración que no cambia el puntaje.
+- **Archivos:** `src/App.tsx` (solo la condición visual `open` de la leyenda, una línea; parte visual de Luis), esta bitácora.
+- **PR:** pendiente.
+
 ## 2026-12-09 05:55 · Alertas: el panel ya no queda bajo la leyenda
 - **Qué:** con «Simular el peor aguacero registrado», el panel de alertas (a la izquierda del mapa) llegaba hasta abajo, y la barra plegada «Situación actual» de la leyenda tapaba su última tarjeta. Ahora el panel deja libre esa franja (`max-height: calc(100% - 124px)`). Se desplaza por dentro como antes.
 - **Revisado sin cambios:** el contenido de las alertas del 30 abr. 2026, que coincide con las fuentes:

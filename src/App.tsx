@@ -423,8 +423,8 @@ export default function App() {
               <span className="small muted">Demostración: se guarda solo en este navegador. No cambia el puntaje; marca la zona para inspección.</span>
             </div>
           )}
-          {/* Con el panel de zona o de alertas abierto, o en 3D, la leyenda se pliega para no tapar el mapa */}
-          <details className={`leyenda card ${zona ? 'con-panel' : ''}`} open={!zona && !verAlertas && !movil && !tresD}>
+          {/* Con el panel de zona, de alertas o el reporte abierto, o en 3D, la leyenda se pliega para no tapar el mapa */}
+          <details className={`leyenda card ${zona ? 'con-panel' : ''}`} open={!zona && !verAlertas && !pendiente && !movil && !tresD}>
             <summary>
               <b>{despues ? 'Después del plan' : 'Situación actual'}</b>
               <span className="muted">Leyenda</span>
