@@ -614,6 +614,30 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       map.addSource('zonas', { type: 'geojson', data: etiquetas(d.zonas, d.inmuebles) })
       map.addSource('barrios', { type: 'geojson', data: barriosConRiesgo(d.barrios, d.zonas, d.inmuebles), promoteId: 'barrio' })
 
+      // Polígonos oficiales de los 179 barrios de Barranquilla (POT U-17) como base seccionada para el sample
+      map.addSource('barrios-ciudad', { type: 'geojson', data: '/data/real/barrios.geojson' })
+      map.addLayer({
+        id: 'barrios-ciudad-fill',
+        type: 'fill',
+        source: 'barrios-ciudad',
+        layout: { visibility: 'none' },
+        paint: {
+          'fill-color': claro ? '#e2e8f0' : '#1e293b',
+          'fill-opacity': claro ? 0.3 : 0.22,
+        },
+      })
+      map.addLayer({
+        id: 'barrios-ciudad-line',
+        type: 'line',
+        source: 'barrios-ciudad',
+        layout: { visibility: 'none' },
+        paint: {
+          'line-color': claro ? '#64748b' : '#475569',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.7, 14, 1.15],
+          'line-opacity': claro ? 0.55 : 0.45,
+        },
+      })
+
       // Barrios: relleno por riesgo promedio (toda la ciudad queda pintada, incluso sin datos)
       map.addLayer({
         id: 'barrios-fill',
@@ -1186,6 +1210,8 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       const verPoligonos = !!amenaza && modoReto === 'zonas'
       const verCalor = !!amenaza && modoReto === 'zonas'
       const verPuntos = !tresDRef.current && (!publico || (!!amenaza && modoReto === 'puntos'))
+      for (const id of ['barrios-ciudad-fill', 'barrios-ciudad-line'])
+        if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis(!!amenaza))
       for (const id of ['hex-fill', 'hex-borde'])
         if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis(verHex))
       for (const id of ['reto-halo', 'reto-media', 'reto-alta', 'reto-borde', 'reto-cauce', 'arroyos-reales-reto'])
