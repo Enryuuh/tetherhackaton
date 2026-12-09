@@ -156,6 +156,7 @@ function aGeoJSON(items: InmuebleEvaluado[]): FeatureCollection {
         score: Math.round(e.riesgo.score),
         scoreD: Math.round(e.scoreDespues),
         personas: e.inmueble.personas,
+        pot: e.inmueble.riesgo_pot ?? '',
         r: Math.max(0.7, Math.min(1.5, Math.sqrt(e.inmueble.personas / med))),
         expuesto: e.inmueble.amenaza_tipo !== 'ninguna' ? 1 : 0,
       },
@@ -288,6 +289,7 @@ function htmlTooltip(p: Record<string, unknown>, despues: boolean): string {
     <div class="tt-head"><b>${esc(String(p.barrio))}</b><span>${esc(String(p.id))}</span></div>
     <div class="tt-row">${chip(antes, p.score)}${cambio ? ` → ${chip(desp, p.scoreD)}` : ''}</div>
     <div class="tt-sub">${AMENAZA_LABEL[p.amenaza as Amenaza]} · ${p.personas} personas · ${MEDIDA_LABEL[p.medida as Medida]}</div>
+    ${p.pot && p.pot !== 'ninguna' ? `<div class="tt-sub">Mapa oficial del Distrito: riesgo ${esc(String(p.pot))}</div>` : ''}
   </div>`
 }
 

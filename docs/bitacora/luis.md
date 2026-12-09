@@ -19,6 +19,14 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 06:55 · Tooltip de manzana con el nivel oficial del Distrito
+- **Qué:** al pasar el cursor por una manzana, el tooltip suma «Mapa oficial del Distrito: riesgo alto» (o el nivel que corresponda) cuando cae en un «Área en riesgo» oficial. Antes eso solo se veía al hacer clic. Ejemplo verificado: la manzana crítica de Villa del Rosario (75) está en riesgo alto según el Distrito.
+- **Revisado sin cambios:**
+  - La consola no muestra errores.
+  - Pesos de carga: JS 385 KB comprimido, `inmuebles.geojson` 5,8 MB sin comprimir y las capas de contexto bajo demanda.
+- **Archivos:** `src/components/Map.tsx`, esta bitácora.
+- **PR:** pendiente.
+
 ## 2026-12-09 06:40 · Supuestos: párrafo «Datos» con qué es oficial y qué es estimado
 - **Qué:** en «Ajustes avanzados y supuestos», con datos reales, hay un párrafo nuevo, «Datos»:
   - inundación y deslizamiento salen del POT (U-11 y U-10, Decreto 0893 de 2024);
