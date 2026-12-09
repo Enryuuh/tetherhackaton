@@ -138,6 +138,7 @@ Además de sus archivos, **todos** pueden editar: su bitácora `docs/bitacora/<n
 | `hogares` | Solo funcionarios (RLS) | Filas por hogar: teléfono enmascarado, canal, `acepta_notificaciones` |
 | `hogares_resumen` (tabla) | Lectura pública (`anon`), nadie escribe por la API | Agregado por inmueble que usa el modelo; igual a `hogares_resumen.csv`. Se recalcula con `privado.refrescar_resumen()` (lo llama `seed.sql`) |
 | `visitas` | Leer/insertar solo funcionarios | Visitas de campo; corrigen estado y material en el modelo |
+| `citas` | Leer/insertar/actualizar solo funcionarios | Agenda de citas de campo con canal sugerido por el agente, urgencia y estado (`20261209140000_citas_campo.sql`) |
 | `envios_alerta` | Leer/insertar solo funcionarios | Auditoría de cada envío de alerta (quién, cuándo, cuántos, canal) |
 
 - **Roles en la app:** «Consulta pública» (sin cuenta: zonas y agregados, sin inmuebles ni hogares) y «Funcionario» (inicia sesión con Supabase Auth; ve inmuebles, hogares, visitas y envío). Sin Supabase o sin red, el funcionario entra en modo demo sin filas de hogares.

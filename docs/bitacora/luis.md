@@ -19,6 +19,18 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 · Vista de Funcionario de Campo, agente de canal, FastAPI, UX clara y mapa hexagonal
+- **Qué:**
+  - **Funcionario de Campo y agente determinista:** nueva vista `CampoPanel.tsx` + motor puro `src/model/agendamiento.ts` (sin LLM) que ordena la cola por riesgo total, vulnerabilidad social/física o falta de visita, recomienda el canal óptimo (`Visita presencial`, `Llamada`, `WhatsApp`, `SMS`) según riesgo, estrato, SISBÉN, demografía y Ley 1581, agenda citas en `public.citas` (Supabase con RLS) y simula el envío de mensajes al celular ante cada cambio de estado.
+  - **API REST en FastAPI (`api/`):** endpoints `/api/v1` sobre Supabase y todos los archivos oficiales del reto (`zonas`, `inmuebles`, `campo/cola`, `campo/recomendar`, `campo/citas`, `campo/simular-envio`, `alertas`, `eventos`, `costos`, `datos/diccionario`), con Swagger en `/docs`.
+  - **Unificación `pulido/maxy` + limpieza UX:** tema claro por defecto con mapa CARTO Positron y botón Claro/Oscuro, header limpio con las 2 vistas principales, presupuesto editable por monto en millones, calendario climático NASA POWER activo en ambos datasets, y `maxBounds` aislado a Barranquilla con botón `⌖ Centrar`.
+  - **Mapa detallado y 100% en barrios reales:** malla hexagonal de ~115 m por celda con selector (`Hexágonos` | `Puntos` | `Calor y cauces`), capa base de los 179 barrios oficiales (POT U-17) en el sample, y ajuste de `ZF-01`/`ZF-02` para que los 910 inmuebles (100%) caigan dentro de barrios reales.
+- **Por qué:** dar flujo completo a los dos usuarios principales (Planeación y Funcionario de Campo), mejorar claridad visual en proyector/laptop y exponer una API unificada sobre Supabase.
+- **Archivos:** `src/model/agendamiento.ts`, `src/model/model.test.ts`, `src/components/CampoPanel.tsx`, `src/components/KeyAnswers.tsx`, `src/components/Map.tsx`, `src/App.tsx`, `src/styles.css`, `src/data/supabase.ts`, `supabase/migrations/20261209140000_citas_campo.sql`, `supabase/instalar.sql`, `api/*`, `scripts/ubicar_reto.py`, `public/data/reto/ubicacion_barranquilla.json`, `README.md`, `AGENTS.md`.
+- **Cómo probarlo:** `npm test` (109/109 pasan), `npm run build` (sin errores), `npm run dev` (`http://localhost:5173`) y `uvicorn api.main:app --app-dir . --port 8001` (`http://localhost:8001/docs`).
+- **README actualizado:** tabla «Reto «Territorio Previene»: cómo cumplimos» (fila Bonus) y «Estado actual».
+- **PR:** directo a `main`.
+
 ## 2026-12-09 · Mapa: zonas afectadas como manchas de riesgo, no como líneas
 - **Qué:** con el sample, cada zona se dibuja como una mancha del color de su nivel de riesgo:
   - polígono suavizado (Chaikin, solo para dibujar);

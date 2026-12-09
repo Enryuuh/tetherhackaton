@@ -27,7 +27,7 @@ La app abre con el **sample oficial del reto** (`public/data/reto/`, sintético:
 | Documento de integración | [`docs/integracion.md`](docs/integracion.md) (entregable 4) |
 | Resultados `id_inmueble, puntaje, nivel, posicion` | Botón **⬇ Resultados** o [`docs/entregables/`](docs/entregables/). Para regenerarlos: `npm run entregables` |
 | Privacidad: dos roles, vistas públicas agregadas, mensajes solo a quienes autorizaron | Botón **Rol**. La consulta pública no muestra inmuebles ni hogares. El envío simulado usa solo `acepta_notificaciones = True` |
-| **Bonus** | Alerta por lluvia sobre el umbral de cada zona, con envío simulado por canal; ficha imprimible para la familia; costeo con `costos_referencia.csv` y comparación mitigar vs. reubicar; detección de construcciones nuevas con control de la ocupación |
+| **Bonus** | Alerta por lluvia sobre el umbral de cada zona, con envío simulado por canal; ficha imprimible para la familia; costeo con `costos_referencia.csv` y comparación mitigar vs. reubicar; detección de construcciones nuevas con control de la ocupación; **vista de Funcionario de Campo** con agente determinista de recomendación de canal (Ley 1581 + estrato + SISBÉN + riesgo), agenda de citas (`public.citas` en Supabase) y simulador de envíos por celular; **API REST en FastAPI** (`api/`) sobre Supabase |
 
 ---
 
@@ -117,10 +117,11 @@ Como la app **mide el resultado** (críticos que bajan de nivel), permite **paga
 - **Rápido y sin dependencias:** web estática, sin servidor, publicable en Vercel con un link.
 
 ### Estado actual
-- ✅ App completa y funcionando: modelo, mapa, plan, antes/después, escenario climático con NASA POWER, exportar en CSV. Tiene 38 tests que pasan.
-- ✅ Repositorio con README completo y reglas para agentes. Cada integrante tiene su rama y su bitácora: Luis, Ronaldo, Maxy, Steven y Pimienta.
-- ✅ Datos reales generados: 7.812 manzanas con **amenazas oficiales del POT** (U-10/U-11), barrios U-17 y censo DANE. La app carga `public/data/real/inmuebles.geojson`; la semilla queda de respaldo.
-- ⏳ Pendiente: calibrar los costos con referencias reales, verificar las cifras del pitch, publicar en Vercel y ensayar la demo antes del congelamiento del 10 de diciembre a la 1:00 p. m.
+- ✅ **App completa y funcionando (109 tests en verde):** dos vistas principales (**Planeación del riesgo** y **Funcionario de campo**), tema claro por defecto (Positron) con selector Claro/Oscuro, mapa aislado a Barranquilla con **179 barrios oficiales (POT U-17)** y 3 modos de vista (**Hexágonos**, **Puntos**, **Calor y cauces**), presupuesto editable por monto o porcentaje, calendario climático NASA POWER activo en ambos datasets, y exportación CSV.
+- ✅ **Sample del reto 100% ubicado en barrios reales:** los 910 inmuebles limpios (14 zonas) caen al 100% dentro de barrios reales de Barranquilla (`public/data/reto/ubicacion_barranquilla.json`).
+- ✅ **Supabase + FastAPI (`api/`):** base instalada en `miclpsqgufsnvmuoqtzk` con 1.220 hogares, `visitas`, `envios_alerta` y `citas` protegidas por RLS (`privado.es_funcionario()`), más servicio FastAPI (`/api/v1/*`, Swagger en `/docs`) y agente determinista de recomendación de canal para citas de campo.
+- ✅ **Datos reales de Barranquilla:** 7.812 manzanas DANE 2018 con amenazas oficiales del POT (U-10/U-11) y barrios U-17.
+- ⏳ Pendiente: conectar Vercel al repo desde `main`, verificar cifras finales del pitch y ensayar la demo antes del congelamiento del 10 de diciembre a la 1:00 p. m.
 
 > El detalle técnico de cada parte está en las secciones siguientes.
 
