@@ -136,7 +136,7 @@ button:focus-visible, .ranking li:focus-visible, input:focus-visible, .btn:focus
 }
 
 /* Panel de zona */
-.panel { position: absolute; top: 12px; right: 52px; width: 380px; max-height: calc(100% - 24px); overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); background: rgba(12, 26, 43, 0.96); backdrop-filter: blur(6px); }
+.panel { position: absolute; top: 12px; right: 52px; width: 380px; max-height: calc(100% - 52px); overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); background: rgba(12, 26, 43, 0.96); backdrop-filter: blur(6px); }
 .panel h2 { margin: 0; font-size: 32px; font-weight: 800; font-stretch: 66%; line-height: 1; }
 .close { position: absolute; right: 10px; top: 6px; background: none; border: 0; font-size: 22px; color: var(--muted); }
 .razon { margin: 0; font-size: 13px; line-height: 1.45; padding: 2px 0 2px 12px; border-left: 2px solid var(--yellow); }
@@ -374,7 +374,7 @@ body {
 /* Con el panel de zona abierto y el mapa angosto, el panel baja para no tapar los botones del mapa */
 .map-wrap { container-type: inline-size; }
 @container (max-width: 980px) {
-  .panel:not(.alertas) { top: 110px; max-height: calc(100% - 122px); }
+  .panel:not(.alertas) { top: 110px; max-height: calc(100% - 150px); }
 }
 
 .top .cifra { color: var(--text, #e2e8f0); font-weight: 600; }

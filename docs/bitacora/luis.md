@@ -19,6 +19,16 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 01:35 · Flujo de la demo verificado; el panel ya no queda bajo el crédito del mapa
+- **Qué:** el panel de zona y de manzana deja 40 px abajo (`max-height` en `.panel` y en la regla de contenedor ≤ 980 px).
+- **Por qué:** la última línea de la trazabilidad, el enlace a `FUENTES.md` y el código DANE, quedaba tapada por el crédito de OpenStreetMap/CARTO.
+- **Verificado a 1280×720 con datos reales:**
+  - ranking → Nueva Colombia → clic en una manzana: el panel muestra la fórmula y la sección «De dónde sale cada dato» (7 medidos, 3 estimados) se despliega;
+  - «Ejecutar plan» en El Bosque: 11 de 31 manzanas críticas bajan de nivel, −15 % de personas en riesgo y $54,3 mil M.
+- **Archivos:** `src/styles.css`.
+- **README actualizado:** no aplica.
+- **PR:** pendiente.
+
 ## 2026-12-09 01:20 · Mapa: margen lateral para que los rótulos de zona no se corten en el celular
 - **Qué:** el encuadre deja a cada lado el 26 % del ancho del mapa, con un máximo de 90 px, para los rótulos de zona.
 - **Por qué:** en el celular (375 px), «3. Villanueva», en la ribera este, quedaba cortado en el borde.
