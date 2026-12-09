@@ -19,6 +19,13 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 10:25 · README: el mapa muestra 179 barrios oficiales, no 212
+- **Qué:** el README (funcionalidad «01 · Mapa interactivo») decía «212 barrios», la cifra de la capa OSM anterior. Desde que el pipeline usa el POT (capa U-17) son **179 barrios oficiales**. 178 tienen manzanas censadas y el único sin datos es Villa San Carlos II, por eso el encabezado de la app dice «en 178 barrios».
+- **Para Pimienta:** `docs/arquitectura-demo.md` (líneas 47, 170 y 576) y `docs/investigacion/respaldo.md` (líneas 35, 89 y 150) siguen diciendo «212 barrios». Debe decir «179 barrios oficiales del POT (178 con manzanas censadas)». Además, la fuente de `barrios.geojson` ya no es «OSM admin9» sino el «POT, capa 91 (U-17)».
+- **Para Steven:** si el pitch o `jurado.md` mencionan 212 barrios, aplica la misma corrección (hoy no aparece).
+- **Archivos:** `README.md` (sección 2), esta bitácora.
+- **PR:** pendiente.
+
 ## 2026-12-09 10:10 · Mapa: en tableta la zona se encuadra en el espacio libre
 - **Problema:** el encuadre al elegir una zona solo dejaba lugar al panel con el mapa a 760 px o más. En tableta (mapa de unos 720 px) la zona quedaba centrada y la tapaba el panel de 360 px.
 - **Qué:** con el mapa entre 560 y 760 px se reservan 420 px a la derecha para el panel. En celular sigue igual: allí el panel ocupa todo el ancho.

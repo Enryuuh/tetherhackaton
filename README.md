@@ -26,7 +26,7 @@ Una herramienta web que cruza datos de **amenaza, inmuebles y hogares** y arma u
 
 | Requisito | Cómo lo resolvemos |
 |---|---|
-| **01 · Mapa interactivo** | Los 212 barrios de Barranquilla se pintan según su riesgo promedio, así que ninguna zona queda en blanco: los que no tienen datos se marcan como «sin datos». Encima va cada manzana expuesta, coloreada por nivel y con tamaño según sus personas. Las zonas se rotulan con su orden de prioridad. |
+| **01 · Mapa interactivo** | Los 179 barrios oficiales del POT (capa U-17) se pintan según su riesgo promedio, así que ninguna zona queda en blanco: el único sin manzanas censadas (Villa San Carlos II) se marca como «sin datos». Encima va cada manzana expuesta, coloreada por nivel y con tamaño según sus personas. Las zonas se rotulan con su orden de prioridad. |
 | **02 · Riesgo explicable** | Puntaje de 0 a 100 por inmueble: **Riesgo = 100 × Amenaza × (peso · Vul. física + peso · Vul. social)**. Al hacer clic en un inmueble se ve su fórmula con números reales, qué factor pesa más y **de dónde sale cada dato** (oficial, dato abierto o estimado, con el código DANE de la manzana). Además se **contrasta con el mapa oficial de «Áreas en riesgo» del Distrito**: 22 de las 31 manzanas críticas caen en un área en riesgo oficial, 16 de ellas en riesgo alto o muy alto. |
 | **03 · Plan por zona** | Cada barrio recibe una medida, un orden de intervención, su costo y cuánto bajaría el riesgo. |
 
