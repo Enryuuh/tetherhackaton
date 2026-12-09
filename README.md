@@ -79,7 +79,7 @@ La amenaza de cada inmueble es **estructural** (dónde está). El **clima es el 
 Se elige la temporada con tres botones: **Año normal**, **Lluvias** (el mes más lluvioso, octubre típico, 233 mm) y **Sequía** (el mes más seco, marzo típico). En «Elegir otro mes o una fecha real» están las barras de lluvia mensual, una fecha exacta y los atajos «Peor aguacero» y «Más reciente». El plan y el ranking se recalculan solos.
 
 ### Alertas y reportes ciudadanos (prototipos)
-- **¿A quién avisar?** Cuando el clima real supera lo normal, la app dice qué barrios y cuántas personas hay que alertar, y deja listo el mensaje para la comunidad. Con el peor aguacero registrado (30 de abril de 2026, 316 mm en 3 días): alerta roja por inundación en 92 barrios, con 212.160 personas en manzanas de riesgo alto o crítico.
+- **¿A quién avisar?** Cuando el clima real supera lo normal, la app dice qué barrios y cuántas personas hay que alertar, y deja listo el mensaje para la comunidad. Con el peor aguacero registrado (30 de abril de 2026, 316 mm en 3 días): la amenaza sube 39 %. Hay alerta roja por inundación en 15 barrios (5.356 personas en manzanas de riesgo alto o crítico) y por deslizamiento en 22 barrios (25.979 personas), porque el suelo queda saturado tras 375 mm en 30 días.
 - **Reportes ciudadanos.** Cualquiera marca en el mapa un arroyo creciendo, una grieta o humo. El reporte aparece en la zona para que se inspeccione. Es una demostración: se guarda solo en el navegador.
 
 ### ¿Quién paga? Financiamiento mixto

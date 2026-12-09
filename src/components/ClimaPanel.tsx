@@ -147,7 +147,7 @@ export default function ClimaPanel({ d, clim, modo, onModo, resultado }: Props) 
             return (
               <div key={a} className="clima-fila" title={resultado.detalle[a]}>
                 <span>{AMENAZA_LABEL[a]}</span>
-                <span className={`mult ${clase}`}>×{m.toFixed(2)}</span>
+                <span className={`mult ${clase}`}>×{m.toFixed(2).replace('.', ',')}</span>
               </div>
             )
           })}

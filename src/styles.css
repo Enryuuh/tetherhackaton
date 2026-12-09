@@ -173,7 +173,7 @@ button:focus-visible, .ranking li:focus-visible, .top li:focus-visible, input:fo
 .clima-card { background: var(--card2); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; border-left: 3px solid #38bdf8; }
 .clima-fila { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; font-size: 12px; }
 .clima-det { grid-column: 1 / -1; font-size: 11px; }
-.mult { font-weight: 800; }
+.mult { font-weight: 800; white-space: nowrap; }
 .mult.sube { color: #ef4444; }
 .mult.baja { color: var(--teal); }
 

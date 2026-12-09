@@ -55,7 +55,7 @@ export default function AlertasPanel({ alertas, climaActivo, titulo, detalle, on
         </>
       ) : alertas.length === 0 ? (
         <p className="small">
-          <b>{titulo}:</b> ninguna amenaza supera ×{UMBRAL_NARANJA.toFixed(2)} sobre lo normal. No hay alerta.
+          <b>{titulo}:</b> ninguna amenaza sube más de {Math.round((UMBRAL_NARANJA - 1) * 100)} % sobre lo normal. No hay alerta.
         </p>
       ) : (
         <>
@@ -66,7 +66,7 @@ export default function AlertasPanel({ alertas, climaActivo, titulo, detalle, on
                 <b>
                   Alerta {a.nivel} · {AMENAZA_LABEL[a.amenaza]}
                 </b>
-                <span className="mult sube">×{a.mult.toFixed(2)}</span>
+                <span className="mult sube" title="Cuánto sube la amenaza frente a un año normal, según el clima de esa fecha (NASA POWER)">amenaza +{Math.round((a.mult - 1) * 100)} %</span>
               </div>
               {detalle[a.amenaza] && <div className="small muted">{detalle[a.amenaza]}</div>}
               <div className="alerta-kpi">

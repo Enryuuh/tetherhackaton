@@ -19,6 +19,18 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 12:55 · Alertas: cifras del README al día y multiplicador en palabras
+- **Hallazgo:** el README decía que con el peor aguacero (30 abr. 2026, 316 mm en 3 días) había alerta roja por inundación en **92 barrios, 212.160 personas**. La app hoy muestra **15 barrios y 5.356 personas** por inundación, y **22 barrios y 25.979 personas** por deslizamiento: el suelo queda saturado tras 375 mm en 30 días. La cifra vieja venía de los datos anteriores al POT.
+- **Qué:**
+  - README (pregunta «¿A quién avisar?») con las cifras actuales.
+  - En el panel de alertas, «×1.39» pasa a decir «amenaza +39 %», sin partir la línea y con explicación al pasar el cursor.
+  - El aviso sin alerta dice «ninguna amenaza sube más de X % sobre lo normal».
+  - En el panel de clima, los multiplicadores usan coma decimal (×1,39).
+- **Para Steven:** si el pitch o `jurado.md` citan 92 barrios o 212.160 personas en el peor aguacero, cambiar por «alerta roja por inundación en 15 barrios (5.356 personas) y por deslizamiento en 22 (25.979 personas)».
+- **Probado:** en el navegador, con «Simular el peor aguacero registrado». Build OK, 76/76.
+- **Archivos:** `src/components/AlertasPanel.tsx`, `src/components/ClimaPanel.tsx`, `src/styles.css`, `README.md` (sección 1, ¿A quién avisar?), esta bitácora.
+- **PR:** pendiente.
+
 ## 2026-12-09 12:40 · Texto: las razones de cada medida, más directas
 - **Problema:** las razones del top 3 encadenaban dos puntos y repetían «con» («…hay que bajar el peligro en la fuente con limpieza de lotes con vegetación…»), y sonaban a plantilla.
 - **Qué (sin cambiar ninguna regla):**
