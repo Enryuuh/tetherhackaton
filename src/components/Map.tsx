@@ -1405,7 +1405,7 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         el.className = 'plan-marca'
         el.style.setProperty('--medida', MEDIDA_COLOR[z.medida])
         el.title = `${z.barrio}: ver detalle`
-        el.innerHTML = `<span class="pm-tit"><b>#${z.orden}</b> ${MEDIDA_LABEL[z.medida]}</span><span class="pm-nom">${z.barrio.replace(/^Z[A-Z]-\d+\s*/, '')}</span><span class="pm-dato">Críticos <b>${z.niveles.critico} → ${z.nivelesDespues.critico}</b></span><span class="pm-dato">Riesgo <b>${Math.round(z.scoreMedio)} → ${Math.round(z.scoreMedioDespues)}</b></span>`
+        el.innerHTML = `<span class="pm-tit"><b>#${z.orden}</b> ${MEDIDA_LABEL[z.medida]}</span><span class="pm-nom">${esc(z.barrio.replace(/^Z[A-Z]-\d+\s*/, ''))}</span><span class="pm-dato">Críticos <b>${z.niveles.critico} → ${z.nivelesDespues.critico}</b></span><span class="pm-dato">Riesgo <b>${Math.round(z.scoreMedio)} → ${Math.round(z.scoreMedioDespues)}</b></span>`
         el.addEventListener('click', (ev) => (ev.stopPropagation(), onSelectRef.current(z.barrio, null)))
         marcas.push(new Marker({ element: el, anchor: 'bottom' }).setLngLat([lon, lat]).addTo(map))
       }
