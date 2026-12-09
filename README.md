@@ -237,7 +237,9 @@ Las pérdidas evitadas se estiman con la referencia internacional de 4:1.
 | Hogares y vulnerabilidad social | DANE CNPV 2018 por manzana (MGN) + IPM por manzana | ✅ Generado |
 | Inundación | **Mapa oficial de amenaza del POT** (U-11, Decreto 0893/2024) vía `miciudad` | ✅ Oficial (localizada en corredores de arroyo) |
 | Deslizamiento | **Mapa oficial de remoción en masa del POT** (U-10); pendiente del DEM como respaldo | ✅ Oficial |
-| Incendio | Focos de calor NASA FIRMS + cobertura vegetal (ESA WorldCover), atenuado | ✅ Indicativa |
+| Incendio | Focos de calor NASA FIRMS + cobertura vegetal (ESA WorldCover), atenuado. No hay mapa oficial de incendio: la app lo dice en el panel de cada zona de incendio | ✅ Indicativa |
+| Arroyos canalizados y sin canalizar | Distrito: zonificación por influencia de arroyos (`riesgos/influencia`) → `arroyos_estado.geojson` y campo opcional `arroyo` por manzana | ✅ Oficial (contexto: cambia la razón de la medida, no la fórmula) |
+| Áreas en riesgo | Distrito: «Áreas en riesgo» del POT vigente (`riesgos/riesgos`) → campo opcional `riesgo_pot` por manzana | ✅ Oficial (contraste: se muestra al lado del nivel del modelo, no entra en la fórmula) |
 | Barrios y localidades | **POT** (U-17, 179 barrios); localidad DANE `NMB_LC_CM` | ✅ Oficial |
 | Clima (lluvia, temperatura, humedad, viento) | NASA POWER, diario 2001–2026, punto 10,96 N −74,80 O | ✅ Listo (`scripts/clima_nasa_power.mjs`) |
 | **Semilla de demostración** | `scripts/seed.mjs`: 2.780 inmuebles sintéticos en 30 barrios (25 con coordenadas reales del POT) | ✅ Listo |
@@ -254,7 +256,8 @@ La app carga `public/data/real/inmuebles.geojson` si existe y, si no, la semilla
 - **Semilla** (`scripts/seed.mjs`) usa el centroide real de **25 de 30 barrios**, leído de `barrios.geojson`.
 - **Distribución de amenaza (manzanas):** ninguna 83,5 % · incendio 9,8 % · inundación 3,9 % · deslizamiento 2,8 %. La licuefacción del U-10 no cuenta como deslizamiento, porque es una amenaza sísmica de los suelos de ribera, no de ladera.
 - **No disponibles como dato abierto:** microzonificación sísmica de Barranquilla y estudio geotécnico por lote. Se documentan como límite; no se ingieren.
-- Verificado con `npm test` (15/15) y `npm run build`.
+- **Contraste con el Distrito:** 22 de las 31 manzanas críticas caen en «Áreas en riesgo» oficiales, 16 de ellas en riesgo alto o muy alto. Las 9 restantes son de incendio, que el mapa oficial no cubre.
+- Verificado con `npm test` (67/67) y `npm run build`.
 
 **Funciona con cualquier dataset.** [`src/data/adapter.ts`](src/data/adapter.ts) normaliza GeoJSON o CSV con nombres de columna distintos, por ejemplo `NOMBRE_BARRIO`, `NIVEL_AMENAZA = "Alta"` o `AMENAZA = "Remoción en masa"`. Desde la UI se puede cargar un archivo nuevo en «Ajustes avanzados» → «⬆ Cargar otros datos».
 

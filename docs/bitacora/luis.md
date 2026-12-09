@@ -19,6 +19,14 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 07:10 · README: sección de datos al día con las capas del Distrito
+- **Qué:** en la tabla de capas de la sección 3 del README:
+  - se agregaron las filas «Arroyos canalizados y sin canalizar» (`riesgos/influencia`) y «Áreas en riesgo» (`riesgos/riesgos`), con el papel de cada una: contexto o contraste, ninguna entra en la fórmula;
+  - la fila de incendio dice que no hay mapa oficial y que la app lo avisa.
+- En «Estado de los datos reales» se sumó el contraste (22 de 31 críticas en áreas en riesgo oficiales; las 9 restantes son de incendio), y el conteo de pruebas pasó de 15/15, que era viejo, a 67/67.
+- **Archivos:** `README.md`, esta bitácora.
+- **PR:** pendiente.
+
 ## 2026-12-09 06:55 · Tooltip de manzana con el nivel oficial del Distrito
 - **Qué:** al pasar el cursor por una manzana, el tooltip suma «Mapa oficial del Distrito: riesgo alto» (o el nivel que corresponda) cuando cae en un «Área en riesgo» oficial. Antes eso solo se veía al hacer clic. Ejemplo verificado: la manzana crítica de Villa del Rosario (75) está en riesgo alto según el Distrito.
 - **Revisado sin cambios:**
