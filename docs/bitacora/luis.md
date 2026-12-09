@@ -19,6 +19,15 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 11:10 · Prueba del CSV del plan: cuadra con la app, salvo las zonas de monitoreo
+- **Cómo:** en el navegador se capturó el archivo que genera «⬇ CSV» (`plan-barranquilla-previene.csv`, `text/csv;charset=utf-8`), sin descargarlo.
+- **Resultado:** 178 zonas, 15 columnas. Con el 50 %: 6 zonas con `en_plan = si`, costo $54.269 M (la app dice $54,3 mil M) y críticas de 31 a 20 (bajan 11). Todo cuadra con la pregunta 2.
+- **Inconsistencia encontrada:** 126 de las 127 zonas «vigilar» traen `costo_millones` mayor que 0 (3.730 M en total) y `en_plan = no`, pero la app las marca como «Monitoreo sin costo» y las deja fuera del costo total ($120,6 mil M). Quien sume la columna en Excel obtiene $124,3 mil M y cree que esas zonas quedaron fuera del plan por falta de dinero.
+- **Para Maxy (lógica del CSV en `src/App.tsx`, función que arma `cab`):** en las zonas donde `soloMonitoreo(z)` es verdadero, escribir `en_plan = monitoreo` y `costo_millones = 0`, para que el CSV cuadre con la app. Así la suma de la columna da $120,6 mil M.
+- **README:** la tarea de prueba completa queda con el CSV verificado; solo falta «Cargar otros datos», a mano.
+- **Archivos:** `README.md` (sección 5), esta bitácora.
+- **PR:** pendiente.
+
 ## 2026-12-09 10:55 · Accesibilidad: el top 3 de la pregunta 1 se usa con teclado
 - **Problema:** las tres zonas de «¿Qué zonas atiendo primero?» solo respondían al clic: no se podía llegar a ellas con Tab ni abrirlas con Enter. La lista «Orden de intervención» ya era accesible.
 - **Qué:** cada zona del top 3 recibe `tabIndex=0`, se abre con Enter o Espacio y muestra el contorno amarillo de foco (`.top li:focus-visible`), igual que el ranking.
