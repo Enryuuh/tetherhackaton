@@ -19,6 +19,18 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 13:45 · Vista independiente de Campo (?vista=campo), detalle inmediato e impacto del plan
+- **Qué:**
+  - **Vista separada de Funcionario de Campo (`VistaCampo.tsx`, `?vista=campo`):** pantalla completa con filtros por calificación (`0–100` y nivel), zona y «solo sin cita», selección individual o múltiple (`Top 5` / `Top 10`), agendamiento con método óptimo del agente o manual y simulador de envíos en vivo.
+  - **Detalle inmediato por inmueble (`ZonePanel.tsx`):** al hacer clic en un inmueble aparece arriba de inmediato su explicación completa, recomendación de contacto del agente y botones de ficha y agendamiento.
+  - **Desglose «Qué mejoró» al ejecutar el plan (`KeyAnswers.tsx`):** muestra antes → después de críticos, personas críticas, niveles altos, proporción `X de Y` de niños menores de 5 años / adultos mayores / discapacidad, doble barra visual y zonas intervenidas.
+  - **Cauces y KPIs:** en `Calor y cauces` se muestran los cauces del sample (`reto-cauce`) + arroyos reales del POT (U-11); se corrigió el recorte tipográfico en las 3 tarjetas de KPIs.
+- **Por qué:** mejorar la demostración en vivo frente al jurado y cumplir al 100% los 7 requisitos, privacidad y bonus del PDF oficial del reto.
+- **Archivos:** `src/components/VistaCampo.tsx`, `src/components/ZonePanel.tsx`, `src/components/KeyAnswers.tsx`, `src/components/Map.tsx`, `src/App.tsx`, `src/styles.css`, `README.md`.
+- **Cómo probarlo:** `npm test` (109/109), `npm run build`, abrir `http://localhost:5173/` (probar «Ejecutar plan» y clic en inmueble) y `http://localhost:5173/?vista=campo`.
+- **README actualizado:** sección «Estado actual».
+- **PR:** directo a `main`.
+
 ## 2026-12-09 · Vista de Funcionario de Campo, agente de canal, FastAPI, UX clara y mapa hexagonal
 - **Qué:**
   - **Funcionario de Campo y agente determinista:** nueva vista `CampoPanel.tsx` + motor puro `src/model/agendamiento.ts` (sin LLM) que ordena la cola por riesgo total, vulnerabilidad social/física o falta de visita, recomienda el canal óptimo (`Visita presencial`, `Llamada`, `WhatsApp`, `SMS`) según riesgo, estrato, SISBÉN, demografía y Ley 1581, agenda citas en `public.citas` (Supabase con RLS) y simula el envío de mensajes al celular ante cada cambio de estado.
