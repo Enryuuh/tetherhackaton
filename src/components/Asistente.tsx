@@ -30,6 +30,8 @@ export default function Asistente({ contexto }: { contexto: ContextoAsistente })
   const [texto, setTexto] = useState('')
   const [pensando, setPensando] = useState(false)
   const [velocidad, setVelocidad] = useState('')
+  /** Texto que el modelo está escribiendo ahora mismo (streaming) */
+  const [enVivo, setEnVivo] = useState('')
   const historial = useRef<Mensaje[]>([{ role: 'system', content: SISTEMA }])
   const ctx = useRef(contexto)
   const fin = useRef<HTMLDivElement>(null)
@@ -45,7 +47,7 @@ export default function Asistente({ contexto }: { contexto: ContextoAsistente })
   }, [abierto])
   useEffect(() => {
     fin.current?.scrollIntoView({ block: 'end' })
-  }, [burbujas, pensando])
+  }, [burbujas, pensando, enVivo])
 
   async function preguntar(pregunta: string) {
     const q = pregunta.trim()
@@ -59,7 +61,8 @@ export default function Asistente({ contexto }: { contexto: ContextoAsistente })
       let ms = 0
       // Hasta 4 vueltas: la IA pide herramientas, la app las ejecuta con su modelo y le devuelve los datos
       for (let vuelta = 0; vuelta < 4; vuelta++) {
-        const { mensaje, stats } = await chat(historial.current, HERRAMIENTAS)
+        const { mensaje, stats } = await chat(historial.current, HERRAMIENTAS, setEnVivo)
+        setEnVivo('')
         tokens += stats.tokens
         ms += stats.ms
         historial.current.push(mensaje)
@@ -79,6 +82,7 @@ export default function Asistente({ contexto }: { contexto: ContextoAsistente })
       setEstado('apagado')
       setBurbujas((b) => [...b, { quien: 'error', texto: e instanceof Error ? e.message : 'No se pudo hablar con QVAC' }])
     } finally {
+      setEnVivo('')
       setPensando(false)
     }
   }
@@ -142,7 +146,12 @@ export default function Asistente({ contexto }: { contexto: ContextoAsistente })
                 {b.quien === 'herramienta' ? <>Consultó: {b.texto}</> : b.texto}
               </div>
             ))}
-            {pensando && <div className="asis-burbuja ia pensando">Pensando en este equipo…</div>}
+            {pensando &&
+              (enVivo ? (
+                <div className="asis-burbuja ia escribiendo">{enVivo}</div>
+              ) : (
+                <div className="asis-burbuja ia pensando">Pensando en este equipo…</div>
+              ))}
             <div ref={fin} />
           </div>
 

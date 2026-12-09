@@ -76,7 +76,7 @@ npm run ia                           # servidor QVAC en 127.0.0.1:11435 (la prim
 npm run dev                          # la app en http://localhost:5173 → botón «✦ Asistente IA local»
 ```
 
-Configuración de modelos: `qvac/qvac.config.json` (alias `asistente` y `asistente-ligero`, contexto 8.192 tokens, herramientas activadas). La app usa `VITE_QVAC_URL` (por defecto `http://127.0.0.1:11435/v1`) y `VITE_QVAC_MODELO` (por defecto `asistente`).
+Configuración de modelos: `qvac/qvac.config.json` (alias `asistente` y `asistente-ligero`, contexto 8.192 tokens, herramientas activadas). La app usa `VITE_QVAC_URL` (en desarrollo `/qvac/v1`, un proxy de Vite hacia `127.0.0.1:11435`; QVAC no manda CORS en las respuestas en streaming y así la respuesta aparece palabra por palabra) y `VITE_QVAC_MODELO` (por defecto `asistente`).
 
 Prueba directa del servidor:
 

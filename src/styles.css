@@ -679,3 +679,6 @@ body {
 /* Logo oficial Previene Quilla (imagen tal cual, sin recortar) */
 .marca-img { height: 54px; width: auto; display: block; flex-shrink: 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.asis-burbuja.escribiendo::after { content: '▍'; margin-left: 2px; color: var(--teal); animation: asis-cursor 1s steps(2) infinite; }
+@keyframes asis-cursor { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .asis-burbuja.escribiendo::after { animation: none; } }
