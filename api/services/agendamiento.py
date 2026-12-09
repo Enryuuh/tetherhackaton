@@ -182,12 +182,12 @@ def recomendar_agendamiento(inm: dict[str, Any]) -> RecomendacionAgente:
         )
     elif canal_optimo == "WhatsApp":
         guion = (
-            f"Hola 👋, somos el equipo de Barranquilla Previene. Priorizamos tu vivienda ({iid}, {barrio}) "
+            f"Hola 👋, somos el equipo de Previene Quilla. Priorizamos tu vivienda ({iid}, {barrio}) "
             f"por riesgo {nv_txt} de {am_txt}. ¿Podemos agendar una visita técnica gratuita {franja_txt}? Responde SÍ para confirmar."
         )
     else:
         guion = (
-            f"Barranquilla Previene: visita tecnica prioritaria en {barrio} ({iid}) "
+            f"Previene Quilla: visita tecnica prioritaria en {barrio} ({iid}) "
             f"por riesgo {nv_txt} de {am_txt}. Sugerimos horario {franja_txt}. Confirme al responder SI."
         )
 
@@ -258,11 +258,11 @@ def simular_comunicacion(
     if evento == "agendada":
         if canal == "WhatsApp":
             mensaje = (nota_personalizada or "").strip() or (
-                f"Hola 👋, somos Barranquilla Previene. Agendamos tu visita técnica preventiva para el {fecha} "
+                f"Hola 👋, somos Previene Quilla. Agendamos tu visita técnica preventiva para el {fecha} "
                 f"en la {franja_txt} ({id_inmueble}, {barrio}). Responde SÍ para confirmar o CAMBIAR para otra hora."
             )
         elif canal == "SMS":
-            mensaje = f"Barranquilla Previene: cita preventiva {id_inmueble} ({barrio}) el {fecha}, {franja_txt}. Responda SI para confirmar."
+            mensaje = f"Previene Quilla: cita preventiva {id_inmueble} ({barrio}) el {fecha}, {franja_txt}. Responda SI para confirmar."
         elif canal == "Llamada":
             mensaje = (
                 f"Guion de llamada a {tel}: «Buenos días, Gestión del Riesgo de Barranquilla. "

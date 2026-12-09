@@ -1,4 +1,4 @@
-# El motor de decisiones · Barranquilla Previene
+# El motor de decisiones · Previene Quilla
 
 > **Versión:** 1.0 · **Fecha:** 8 de diciembre de 2026
 > **Documenta:** `src/data/schema.ts`, `src/data/adapter.ts`, `src/model/risk.ts`, `src/model/measures.ts`, `src/model/prioritize.ts`, `src/model/clima.ts`, `src/model/alertas.ts`, `src/model/financiamiento.ts`

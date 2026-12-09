@@ -1,4 +1,4 @@
-# FastAPI · Barranquilla Previene
+# FastAPI · Previene Quilla
 
 Capa de API REST sobre **Supabase** (Auth + Postgres + RLS) para servir:
 - Zonas, plan de prevención e indicadores (`/api/v1/zonas`, `/api/v1/indicadores`)

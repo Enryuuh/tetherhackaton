@@ -33,7 +33,7 @@ from api.services.supabase import (
 )
 
 app = FastAPI(
-    title="Barranquilla Previene · API",
+    title="Previene Quilla · API",
     version="1.0.0",
     description=(
         "API REST sobre Supabase para servir zonas, plan de prevención, inmuebles priorizados, "

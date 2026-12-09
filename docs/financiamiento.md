@@ -1,4 +1,4 @@
-# Justificación económica y financiamiento mixto · Barranquilla Previene
+# Justificación económica y financiamiento mixto · Previene Quilla
 
 > Borrador del equipo, 7 de diciembre de 2026. Las cifras del plan salen de la app con datos reales (DANE CNPV 2018) y costos **referenciales**. Los porcentajes de la mezcla son una **propuesta nuestra**, no compromisos de nadie. Cada dato externo lleva su fuente; lo que no se pudo verificar dice «por verificar».
 

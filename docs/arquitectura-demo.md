@@ -1,4 +1,4 @@
-# Arquitectura del demo · Barranquilla Previene
+# Arquitectura del demo · Previene Quilla
 
 > **Versión:** 1.0 · **Fecha:** 8 de diciembre de 2026 · **Estado:** propuesta para revisión de Luis
 > **Alcance:** lo que se construye y se demuestra hasta el **10 de diciembre, 1:00 p. m.** (congelamiento).
@@ -510,7 +510,7 @@ Cero cambios en `clima.ts`. Solo se añade `escenarioDesdePronostico(derivados, 
 
 ```
 🔴 ALERTA ROJA · Inundación
-Barranquilla Previene · 9 dic 2026, 6:00 p. m.
+Previene Quilla · 9 dic 2026, 6:00 p. m.
 
 Se esperan 118 mm en 72 h (percentil 96).
 80 % de probabilidad de lluvia intensa.

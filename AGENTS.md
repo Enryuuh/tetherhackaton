@@ -1,4 +1,4 @@
-# Reglas de trabajo para agentes de IA · Barranquilla Previene
+# Reglas de trabajo para agentes de IA · Previene Quilla
 
 Este archivo es para cualquier agente de IA (Claude Code, Cursor, Copilot, Codex, etc.) que trabaje en este repo. `CLAUDE.md` y `GEMINI.md` lo importan, así que Claude Code y Gemini CLI lo leen solos. **Léelo completo antes de tocar código.** El contexto del proyecto, la metodología y las tareas de cada integrante están en [`README.md`](README.md).
 

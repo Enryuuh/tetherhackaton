@@ -181,8 +181,8 @@ export function recomendarAgendamiento(e: InmuebleEvaluado): RecomendacionAgente
       : canalOptimo === 'Llamada'
         ? `Buenos días, le llamamos del equipo de Gestión del Riesgo de Barranquilla. Su vivienda en ${i.barrio} está priorizada por riesgo ${nivelTxt} de ${amenazaTxt}. Queremos agendar una visita técnica gratuita ${franjaTxt} para revisar medidas de protección.`
         : canalOptimo === 'WhatsApp'
-          ? `Hola 👋, somos el equipo de Barranquilla Previene. Priorizamos tu vivienda (${i.id}, ${i.barrio}) por riesgo ${nivelTxt} de ${amenazaTxt}. ¿Podemos agendar una visita técnica gratuita ${franjaTxt}? Responde SÍ para confirmar.`
-          : `Barranquilla Previene: visita tecnica prioritaria en ${i.barrio} (${i.id}) por riesgo ${nivelTxt} de ${amenazaTxt}. Sugerimos horario ${franjaTxt}. Confirme al responder SI.`
+          ? `Hola 👋, somos el equipo de Previene Quilla. Priorizamos tu vivienda (${i.id}, ${i.barrio}) por riesgo ${nivelTxt} de ${amenazaTxt}. ¿Podemos agendar una visita técnica gratuita ${franjaTxt}? Responde SÍ para confirmar.`
+          : `Previene Quilla: visita tecnica prioritaria en ${i.barrio} (${i.id}) por riesgo ${nivelTxt} de ${amenazaTxt}. Sugerimos horario ${franjaTxt}. Confirme al responder SI.`
 
   return {
     canalOptimo,
@@ -268,9 +268,9 @@ export function simularComunicacion(params: {
     if (canal === 'WhatsApp') {
       mensaje =
         notaPersonalizada?.trim() ||
-        `Hola 👋, somos Barranquilla Previene. Agendamos tu visita técnica preventiva para el ${fecha} en la ${franjaTxt} (${id_inmueble}, ${barrio}). Responde SÍ para confirmar o CAMBIAR para otra hora.`
+        `Hola 👋, somos Previene Quilla. Agendamos tu visita técnica preventiva para el ${fecha} en la ${franjaTxt} (${id_inmueble}, ${barrio}). Responde SÍ para confirmar o CAMBIAR para otra hora.`
     } else if (canal === 'SMS') {
-      mensaje = `Barranquilla Previene: cita preventiva ${id_inmueble} (${barrio}) el ${fecha}, ${franjaTxt}. Responda SI para confirmar.`
+      mensaje = `Previene Quilla: cita preventiva ${id_inmueble} (${barrio}) el ${fecha}, ${franjaTxt}. Responda SI para confirmar.`
     } else if (canal === 'Llamada') {
       mensaje = `Guion de llamada a ${tel}: «Buenos días, Gestión del Riesgo de Barranquilla. Confirmamos visita técnica gratuita el ${fecha} en la ${franjaTxt} para su vivienda en ${barrio}.»`
     } else {
