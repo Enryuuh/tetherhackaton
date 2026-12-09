@@ -19,6 +19,23 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-08 23:25 · Nombres de barrio legibles y Pregunta 1 que no queda vacía
+- **Qué:**
+  - Los nombres del POT llegaban en MAYÚSCULAS y sin tildes («SIMON BOLIVAR»). `build_data.py` ahora los escribe con mayúscula inicial, los conectores en minúscula y las tildes restituidas: «Simón Bolívar», «Villas de San Pablo», «Paseo de la Castellana», «Los Ángeles II». Se regeneraron los datos; las amenazas no cambian.
+  - La Pregunta 1 muestra siempre las 3 zonas de mayor prioridad y marca «Sin presupuesto» en las que no alcanzan. Antes, si el presupuesto no cubría la primera zona, la respuesta quedaba vacía.
+  - Si el 25 % inicial no financia ni la primera zona, la app arranca en el primer atajo que sí la cubre (50 % con los datos actuales).
+- **Por qué:**
+  - Tras corregir la licuefacción bajó el costo total, y el 25 % ($30,8 mil M) ya no cubría la primera zona ($35,3 mil M), así que la demo arrancaba sin plan.
+  - Los nombres en mayúsculas se leían como datos crudos.
+- **Archivos:** `scripts/build_data.py`, `public/data/real/*.geojson`, `src/components/KeyAnswers.tsx`, `src/App.tsx` (efecto del presupuesto inicial).
+- **Cómo probarlo:** `npm test` (61/61). Al abrir la app, la Pregunta 1 muestra 3 zonas y el presupuesto arranca en 50 %. Con el atajo 10 %, las zonas aparecen con «Sin presupuesto».
+- **README actualizado:** no aplica.
+- **Pendiente / avisos:**
+  - Maxy: se tocó la lógica de `App.tsx`, solo el efecto del presupuesto inicial.
+  - Ronaldo: `nombre_legible()` en tu pipeline.
+  - Revisado y descartado: el incendio en Rebolo y Villanueva viene de focos FIRMS en la vegetación de la orilla y de las islas del Magdalena. Los focos más persistentes de la ciudad son lotes del suroccidente que arden casi cada temporada seca, que es justo la amenaza del reto, así que no se filtran por persistencia.
+- **PR:** pendiente.
+
 ## 2026-12-08 23:15 · Fidelidad: la licuefacción del POT ya no se cuenta como deslizamiento
 - **Qué:** en `build_data.py`, la categoría «Licuefacción» de la capa oficial U-10 (remoción en masa) pesaba 0.60 como deslizamiento. Ahora vale 0. Se regeneraron los datos reales.
 - **Por qué:** unas 305 manzanas planas de la ribera (La Luz, Rebolo, La Chinita, Las Flores, Primero de Mayo, Villanueva) salían como «deslizamiento en ladera», y el panel recomendaba muros de contención en zonas sin ladera. La licuefacción es una amenaza sísmica del suelo, no de ladera, y el reto no pide sismo.

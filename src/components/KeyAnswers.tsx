@@ -53,7 +53,8 @@ interface Props {
 export default function KeyAnswers({ r, despues, unidad = 'inmuebles', onZona }: Props) {
   const t = r.totales
   const bajan = useAnimado(despues ? t.criticosQueBajan : 0)
-  const top: Zona[] = r.zonas.filter((z) => z.enPlan).slice(0, 3)
+  // La prioridad no depende del presupuesto: siempre las 3 primeras, marcando las que no alcanzan
+  const top: Zona[] = [...r.zonas].sort((a, b) => a.orden - b.orden).slice(0, 3)
   const reduccion = t.personasRiesgoAntes > 0 ? 1 - t.personasRiesgoDespues / t.personasRiesgoAntes : 0
   const red = useAnimado(despues ? reduccion * 100 : 0)
 
@@ -62,7 +63,7 @@ export default function KeyAnswers({ r, despues, unidad = 'inmuebles', onZona }:
       <section className="card q">
         <div className="eyebrow"><span className="qn">1</span> ¿Qué zonas atiendo primero, con qué medida y por qué?</div>
         {top.length === 0 ? (
-          <p className="muted">Aumenta el presupuesto para incluir zonas en el plan.</p>
+          <p className="muted">No hay zonas expuestas a la amenaza seleccionada.</p>
         ) : (
           <ol className="top">
             {top.map((z) => (
@@ -75,6 +76,7 @@ export default function KeyAnswers({ r, despues, unidad = 'inmuebles', onZona }:
                       {MEDIDA_LABEL[z.medida]}
                     </span>
                     <span className="muted small">{AMENAZA_LABEL[z.amenazaDominante]}</span>
+                    {!z.enPlan && <span className="tag">Sin presupuesto</span>}
                   </div>
                   <div className="small muted clamp2">{z.razon}</div>
                 </div>

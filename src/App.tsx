@@ -88,6 +88,17 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [data, pesos, amenazas, clima],
   )
+  // Al cargar un dataset: si el 25 % no financia ni la primera zona, arrancar en el primer atajo que sí
+  const primeraZona = useMemo(() => {
+    const zs = evaluar(data, { ...base, presupuesto: Infinity }).zonas
+    return zs.length ? Math.min(...zs.filter((z) => z.orden === 1).map((z) => z.costo)) : 0
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data])
+  useEffect(() => {
+    if (!costoTotal || !primeraZona) return
+    setPct((p) => (p === 25 && (costoTotal * 25) / 100 < primeraZona ? ([50, 100].find((x) => (costoTotal * x) / 100 >= primeraZona) ?? 100) : p))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data])
   const presupuesto = (costoTotal * pct) / 100
   const r = useMemo(
     () => evaluar(data, { ...base, presupuesto }),
