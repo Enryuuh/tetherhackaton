@@ -179,6 +179,33 @@ const colorMedida: ExpressionSpecification = [
 const colorPunto = (vista: VistaMapa, estado: 'antes' | 'despues'): ExpressionSpecification =>
   vista === 'amenaza' ? colorAmenaza : vista === 'medida' ? colorMedida : colorPorNivel(estado)
 
+/**
+ * Ola de «Ejecutar plan»: cada zona cambia de color en el orden de prioridad del plan (la #1 primero).
+ * T es el tiempo de la animación en segundos; cada figura avanza su propio progreso 0→1 según su `orden`.
+ */
+const OLA_PASO = 0.45
+const OLA_DUR = 0.7
+const progresoOla = (T: number): ExpressionSpecification => [
+  'min',
+  1,
+  ['max', 0, ['/', ['-', T, ['*', ['-', ['max', ['coalesce', ['get', 'orden'], 1], 1], 1], OLA_PASO]], OLA_DUR]],
+]
+const colorOla = (T: number): ExpressionSpecification => ['interpolate-lab', ['linear'], progresoOla(T), 0, colorBarrio('nivelA'), 1, colorBarrio('nivelD')]
+/** Capas de áreas que cambian de color con la ola, y la propiedad de color de cada una */
+const CAPAS_OLA: [string, 'fill-color' | 'line-color'][] = [
+  ['hex-fill', 'fill-color'],
+  ['barrios-fill', 'fill-color'],
+  ['reto-media', 'fill-color'],
+  ['reto-alta', 'fill-color'],
+  ['reto-borde', 'line-color'],
+  ['reto-halo', 'line-color'],
+]
+/** Agua que corre por los cauces: secuencia de guiones que se desplaza (técnica de los ejemplos de MapLibre) */
+const FLUJO: number[][] = [
+  [0, 4, 3], [0.5, 4, 2.5], [1, 4, 2], [1.5, 4, 1.5], [2, 4, 1], [2.5, 4, 0.5], [3, 4, 0],
+  [0, 0.5, 3, 3.5], [0, 1, 3, 3], [0, 1.5, 3, 2.5], [0, 2, 3, 2], [0, 2.5, 3, 1.5], [0, 3, 3, 1], [0, 3.5, 3, 0.5],
+]
+
 /** Altura de la columna 3D: mezcla antes (t=0) y después (t=1) para animar «Ejecutar plan». */
 const altura3D = (t: number): ExpressionSpecification => ['+', ['*', 1 - t, ['get', 'hA']], ['*', t, ['get', 'hD']]]
 
@@ -335,7 +362,8 @@ function htmlBarrio(p: Record<string, unknown>, despues: boolean): string {
  * exactamente dónde están las zonas afectadas sin líneas artificiales ni nubes borrosas.
  * Cumple Ley 1581: cada celda muestra solo cifras agregadas (nunca identifica una vivienda).
  */
-function mallaHexagonal(items: InmuebleEvaluado[]): FeatureCollection {
+function mallaHexagonal(items: InmuebleEvaluado[], zonas: Zona[] = []): FeatureCollection {
+  const ordenZona = new Map(zonas.map((z) => [z.barrio, z.orden]))
   const R = 0.00105
   const cosLat = Math.cos((10.97 * Math.PI) / 180)
   const sqrt3 = Math.sqrt(3)
@@ -395,7 +423,7 @@ function mallaHexagonal(items: InmuebleEvaluado[]): FeatureCollection {
       return {
         type: 'Feature',
         geometry: { type: 'Polygon', coordinates: [ring] },
-        properties: { barrio, n: c.n, personas: c.personas, criticos: c.critA, criticosD: c.critD, scoreA, scoreD, nivelA, nivelD },
+        properties: { barrio, n: c.n, personas: c.personas, criticos: c.critA, criticosD: c.critD, scoreA, scoreD, nivelA, nivelD, orden: ordenZona.get(barrio) ?? 0 },
       }
     }),
   }
@@ -812,6 +840,15 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: { 'line-color': '#0ea5e9', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1, 15, 2.6], 'line-opacity': 0.85 },
       })
+      // Agua corriendo por el cauce (guiones animados encima de la línea azul)
+      map.addLayer({
+        id: 'reto-cauce-flujo',
+        type: 'line',
+        source: 'reto-amenaza',
+        filter: ['==', ['get', 'elemento'], 'cauce'],
+        layout: { 'line-cap': 'butt', 'line-join': 'round' },
+        paint: { 'line-color': '#e0f2fe', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1, 15, 2.4], 'line-opacity': 0.9, 'line-dasharray': FLUJO[0] },
+      })
       // Zonas oficiales de inundación del Distrito (POT U-11): en Barranquilla el arroyo corre por la
       // calle, así que estas franjas son las calles que se vuelven río. OSM casi no las tiene.
       map.addSource('inundacion-pot', { type: 'geojson', data: '/data/real/inundacion_pot.geojson' })
@@ -896,7 +933,7 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
           paint: { 'text-color': '#7dd3fc', 'text-halo-color': '#08121f', 'text-halo-width': 1.6 },
         })
       }
-      map.addSource('hex', { type: 'geojson', data: mallaHexagonal(d.inmuebles) })
+      map.addSource('hex', { type: 'geojson', data: mallaHexagonal(d.inmuebles, d.zonas) })
       map.addLayer({
         id: 'hex-fill',
         type: 'fill',
@@ -1176,7 +1213,7 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
     if (!map) return
     cuandoListo(() => {
       ;(map.getSource('inmuebles') as GeoJSONSource | undefined)?.setData(aGeoJSON(inmuebles))
-      ;(map.getSource('hex') as GeoJSONSource | undefined)?.setData(mallaHexagonal(inmuebles))
+      ;(map.getSource('hex') as GeoJSONSource | undefined)?.setData(mallaHexagonal(inmuebles, zonas))
       ;(map.getSource('zonas') as GeoJSONSource | undefined)?.setData(etiquetas(zonas, inmuebles))
       const conRiesgo = barriosConRiesgo(barrios, zonas, inmuebles)
       // Con el sample, el área de cada zona se dibuja suavizada y la mancha toma el color de su riesgo
@@ -1215,7 +1252,7 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       for (const id of ['hex-fill', 'hex-borde'])
         if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis(verHex))
       // En «Calor y cauces» muestra polígonos y cauces del sample (requisito 2) + arroyos reales del POT
-      for (const id of ['reto-halo', 'reto-media', 'reto-alta', 'reto-borde', 'reto-cauce', 'arroyos-reales-reto'])
+      for (const id of ['reto-halo', 'reto-media', 'reto-alta', 'reto-borde', 'reto-cauce', 'reto-cauce-flujo', 'arroyos-reales-reto'])
         if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis(verPoligonos))
       if (map.getLayer('reto-calor')) {
         map.setLayoutProperty('reto-calor', 'visibility', vis(verCalor))
@@ -1239,6 +1276,72 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [amenaza, capasCiudad, publico, modoReto])
 
+  /**
+   * Ola de color: hacia «después», las zonas cambian una a una en orden de prioridad; de vuelta a «antes»,
+   * todas regresan juntas y rápido. Con «menos movimiento» del sistema, el cambio es inmediato.
+   */
+  const animarOla = (haciaDespues: boolean) => {
+    let raf = 0
+    const map = mapRef.current
+    const pintar = (T: number) => {
+      if (!map || !listo.current) return
+      for (const [id, prop] of CAPAS_OLA) if (map.getLayer(id)) map.setPaintProperty(id, prop, colorOla(T))
+    }
+    const maxOrden = Math.max(1, ...datosRef.current.zonas.filter((z) => z.enPlan).map((z) => z.orden))
+    const total = (maxOrden - 1) * OLA_PASO + OLA_DUR
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      cuandoListo(() => pintar(haciaDespues ? total : 0))
+      return { cancelar: () => undefined }
+    }
+    const dur = haciaDespues ? total * 1000 : 600
+    let inicio = -1
+    const paso = (t: number) => {
+      if (inicio < 0) inicio = t
+      const k = Math.min(1, (t - inicio) / dur)
+      pintar(haciaDespues ? k * total : (1 - k) * total)
+      if (k < 1) raf = requestAnimationFrame(paso)
+    }
+    cuandoListo(() => (raf = requestAnimationFrame(paso)))
+    return { cancelar: () => cancelAnimationFrame(raf) }
+  }
+
+  // Pulso suave de los críticos y agua corriendo por los cauces (30 cuadros/s; nada si el sistema pide menos movimiento)
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let raf = 0
+    let ultimo = 0
+    let ultimoFlujo = 0
+    let k = 0
+    const radioGlow = (m: number): ExpressionSpecification => [
+      'interpolate',
+      ['linear'],
+      ['zoom'],
+      11,
+      ['*', 3.5 * m, ['get', 'r']],
+      14,
+      ['*', 8 * m, ['get', 'r']],
+      17,
+      ['*', 14 * m, ['get', 'r']],
+    ]
+    const cuadro = (t: number) => {
+      raf = requestAnimationFrame(cuadro)
+      if (!listo.current || t - ultimo < 33) return
+      ultimo = t
+      const m = 1 + 0.35 * ((Math.sin(t / 420) + 1) / 2)
+      for (const id of ['glow-antes', 'glow-despues'])
+        if (map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none') map.setPaintProperty(id, 'circle-radius', radioGlow(m))
+      if (t - ultimoFlujo > 70 && map.getLayer('reto-cauce-flujo') && map.getLayoutProperty('reto-cauce-flujo', 'visibility') !== 'none') {
+        ultimoFlujo = t
+        k = (k + 1) % FLUJO.length
+        map.setPaintProperty('reto-cauce-flujo', 'line-dasharray', FLUJO[k])
+      }
+    }
+    raf = requestAnimationFrame(cuadro)
+    return () => cancelAnimationFrame(raf)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   // Antes / después: fundido cruzado
   useEffect(() => {
     const map = mapRef.current
@@ -1255,20 +1358,15 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       map.setPaintProperty('plan-brillo', 'line-opacity', despues ? 0.55 : 0)
       // Con el plan ejecutado, cada zona atendida muestra bajo su nombre cuánto baja su gente en riesgo
       map.setLayoutProperty('zonas-label', 'text-field', despues ? TEXTO_ZONA_PLAN : ['get', 'label'])
-      map.setPaintProperty('barrios-fill', 'fill-color', colorBarrio(despues ? 'nivelD' : 'nivelA'))
-      map.setPaintProperty('hex-fill', 'fill-color', colorBarrio(despues ? 'nivelD' : 'nivelA'))
       map.setPaintProperty('barrios-3d', 'fill-extrusion-color', colorBarrio(despues ? 'nivelD' : 'nivelA'))
-      map.setPaintProperty('reto-halo', 'line-color', colorBarrio(despues ? 'nivelD' : 'nivelA'))
       map.setPaintProperty('reto-calor', 'heatmap-weight', PESO_CALOR(despues ? 'scoreD' : 'score'))
-      map.setPaintProperty('reto-media', 'fill-color', colorBarrio(despues ? 'nivelD' : 'nivelA'))
-      map.setPaintProperty('reto-alta', 'fill-color', colorBarrio(despues ? 'nivelD' : 'nivelA'))
-      map.setPaintProperty('reto-borde', 'line-color', colorBarrio(despues ? 'nivelD' : 'nivelA'))
       if (vistaRef.current !== 'riesgo') pintarVista(map, vistaRef.current, tresDRef.current)
     })
+    const olaRaf = animarOla(despues)
     // Columnas 3D: bajan (o suben) en ~1 s; las expresiones por dato no tienen transición propia
     if (!tresD) {
       cuandoListo(() => map.setPaintProperty('barrios-3d', 'fill-extrusion-height', altura3D(despues ? 1 : 0)))
-      return
+      return () => olaRaf.cancelar()
     }
     // La cámara acompaña: se acerca a las zonas del plan mientras bajan sus columnas, y vuelve al núcleo
     cuandoListo(() => {
@@ -1287,7 +1385,7 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       if (k < 1) raf = requestAnimationFrame(animar)
     }
     raf = requestAnimationFrame(animar)
-    return () => cancelAnimationFrame(raf)
+    return () => (cancelAnimationFrame(raf), olaRaf.cancelar())
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [despues])
 

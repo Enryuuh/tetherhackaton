@@ -699,3 +699,6 @@ body {
 .tabla-proy td:not(:first-child), .tabla-proy th:not(:first-child) { text-align: right; white-space: nowrap; }
 .tabla-proy .sig { color: var(--text); font-weight: 600; }
 .tabla-proy .nosig { color: var(--muted); }
+.reproducir { align-items: center; }
+.reproducir input[type='range'] { flex: 1; min-width: 0; }
+.reproducir input.en-alerta { accent-color: #ef4444; }

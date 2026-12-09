@@ -19,6 +19,13 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 16:10 · Animaciones del mapa: ola del plan, pulso, flujo de cauces y reproducción de la lluvia
+- **Qué:** al «Ejecutar plan», las áreas (hexágonos, manchas, polígonos) cambian de color en el orden de prioridad del plan (`colorOla`, `interpolate-lab` por figura con su `orden`); pulso suave de los críticos; guiones animados sobre los cauces (`reto-cauce-flujo`); botón «▶ Reproducir el mes» en la alerta por lluvia (rápido en horas sin alerta, 1,1 s en cada alerta). Todo respeta `prefers-reduced-motion`.
+- **Por qué:** mejorar las animaciones del mapa para la demo.
+- **Archivos:** `src/components/Map.tsx`, `src/components/AlertaLluvia.tsx`, `src/styles.css`, `README.md`.
+- **Cómo probarlo:** presupuesto 100 % → «Ejecutar plan» (la ola dura ~6,5 s con 14 zonas); modo «Calor y cauces» y acercar a un cauce; «Alertas» → «▶ Reproducir el mes».
+- **README actualizado:** fila del mapa en «Reto «Territorio Previene»: cómo cumplimos».
+
 ## 2026-12-09 15:30 · Proyección climática a años futuros (2030–2050)
 - **Qué:** tendencias anuales de NASA POWER 2001–2025 con Theil–Sen y Mann–Kendall (aguacero de 3 días +23 mm/década, lluvia de 30 días +78 mm/década, racha seca −22 días/década, significativas). Botones 2030/2035/2040/2050 en el panel de clima, gráfica con banda de confianza y tabla; el plan se recalcula con el clima proyectado (2050: críticos 45 → 58). El asistente de IA tiene la herramienta `proyeccion_clima`.
 - **Por qué:** pedido de proyecciones del clima a años futuros según los datos del pasado.

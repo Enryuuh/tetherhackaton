@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { Fila, ZonaReto } from '../data/reto'
 import type { Inmueble } from '../data/schema'
 import { horasConAlerta, mensajeZona, zonasEnAlerta, type SerieLluvia, type ZonaEnAlerta } from '../model/lluvia'
@@ -72,6 +72,18 @@ export default function AlertaLluvia({ serie, zonas, data, hogares, hora, onHora
   const etiqueta = serie.horas[hora] ?? ''
   const anterior = [...conAlerta].reverse().find((k) => k < hora)
   const siguiente = conAlerta.find((k) => k > hora)
+  // Reproducir el mes: corre rápido por las horas sin alerta y se detiene un momento en las que sí tienen
+  const [reproduciendo, setReproduciendo] = useState(false)
+  const enAlertaAhora = conAlerta.includes(hora)
+  useEffect(() => {
+    if (!reproduciendo) return
+    if (hora >= serie.horas.length - 1) {
+      setReproduciendo(false)
+      return
+    }
+    const id = setTimeout(() => onHora(hora + 1), enAlertaAhora ? 1100 : 35)
+    return () => clearTimeout(id)
+  }, [reproduciendo, hora, enAlertaAhora, serie.horas.length, onHora])
   return (
     <aside className="panel card alertas">
       <button className="close" onClick={onCerrar} aria-label="Cerrar">
@@ -91,7 +103,28 @@ export default function AlertaLluvia({ serie, zonas, data, hogares, hora, onHora
           Siguiente ▶
         </button>
       </div>
-      <input type="range" min={0} max={serie.horas.length - 1} value={hora} onChange={(e) => onHora(+e.target.value)} aria-label="Hora de septiembre de 2026" />
+      <div className="row gap reproducir">
+        <button
+          className="btn"
+          onClick={() => {
+            if (!reproduciendo && hora >= serie.horas.length - 1) onHora(0)
+            setReproduciendo((r) => !r)
+          }}
+          aria-pressed={reproduciendo}
+          title="Recorre septiembre hora por hora y se detiene en cada alerta"
+        >
+          {reproduciendo ? '❚❚ Pausa' : '▶ Reproducir el mes'}
+        </button>
+        <input
+          type="range"
+          min={0}
+          max={serie.horas.length - 1}
+          value={hora}
+          onChange={(e) => (setReproduciendo(false), onHora(+e.target.value))}
+          aria-label="Hora de septiembre de 2026"
+          className={enAlertaAhora ? 'en-alerta' : ''}
+        />
+      </div>
       {alertas.length === 0 ? (
         <p className="small">Sin zonas sobre el umbral a esta hora.</p>
       ) : (
