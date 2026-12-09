@@ -19,6 +19,22 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 09:05 · Simulación: cómo cambiaría el plan con la asignación de barrio POT → OSM
+- **Qué:** simulación sobre una copia temporal fuera del repo; no se tocaron los datos. Las 81 manzanas asignadas por cercanía que caen en un polígono de barrio OSM (`admin_level=9`) se reasignaron a ese barrio, y se corrió el plan con los parámetros por defecto.
+- **Resultado:**
+
+| | Actual | Con POT → OSM |
+|---|---|---|
+| Top 3 | Villas de San Pablo, El Bosque, Villanueva | **igual** |
+| Villas de San Pablo | 20.428 personas expuestas, 3 críticas | 9.628 personas, 1 crítica |
+| 25 % del costo total | 0 de 31 críticas bajan | 6 de 31 (890 personas), −9 % |
+| 50 % del costo total | 6 zonas, 11 de 31 (1.218 personas), −15 % | 13 zonas, 15 de 31 (2.020 personas), −21 % |
+| 100 % | 31 de 31, −37 % | 31 de 31, −37 % |
+
+- **Lectura:** el orden de las zonas prioritarias no cambia. Las cifras del plan con presupuesto parcial mejoran, porque las zonas quedan más pequeñas y homogéneas y el presupuesto alcanza para más. Si se aplica, hay que actualizar el README, el guion del pitch (Steven) y el pipeline (Ronaldo).
+- **Archivos:** solo esta bitácora.
+- **PR:** pendiente.
+
 ## 2026-12-09 08:45 · Datos: la zona #1 «Villas de San Pablo» mezcla varias urbanizaciones (verificado con OSM)
 - **Qué se revisó:** las manzanas que el pipeline asigna al barrio del POT más cercano, porque no caen en ningún polígono U-17. Se contrastaron con OpenStreetMap (Overpass, consultado el 9 dic. 2026): la relación `boundary=administrative`, `admin_level=9` «Villas de San Pablo», de 0,57 km², y los polígonos de barrio de OSM que el pipeline ya tiene en caché (`osm_admin.json`, 120 barrios).
 - **Resultado:**
