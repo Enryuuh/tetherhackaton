@@ -19,6 +19,16 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 12:10 · Modelo: la localidad de cada zona es la de la mayoría de su gente
+- **Hallazgo:**
+  - 273 manzanas tienen una localidad distinta a la de su barrio, porque 22 barrios cruzan el límite entre dos localidades.
+  - El modelo tomaba la localidad de la **primera manzana del archivo** (`items[0]`), así que era arbitraria. Ejemplos: el barrio **Riomar** salía en «Norte - Centro Histórico», y Alto Prado, El Recreo, Cevillar y Chiquinquirá en una localidad distinta a la de `barrios.geojson`.
+  - Los totales de manzanas y personas por barrio sí cuadran con `barrios.geojson` (0 diferencias).
+- **Qué:** `localidadPrincipal()` en `prioritize.ts` elige la localidad donde vive la mayoría de las personas de la zona. Cambian 9 zonas (Juan Mina, La Alboraya, Zona Franca, Riomar, Alto Prado, El Recreo, Chiquinquirá, San José y Cevillar), y todas quedan como en `barrios.geojson`. No cambia ningún puntaje, costo ni orden: solo la etiqueta y el filtro «Todas las localidades».
+- **Prueba nueva:** en un barrio limítrofe gana la localidad con más gente, no la del primer inmueble (73/73).
+- **Archivos:** `src/model/prioritize.ts`, `src/model/model.test.ts`, esta bitácora.
+- **PR:** pendiente.
+
 ## 2026-12-09 11:55 · Rendimiento: el GeoJSON pesa 5,8 MB sin comprimir y 225 KB con gzip
 - **Medición (build de producción, `vite preview`):** HTML listo en 130 ms. Lo que más pesa:
 

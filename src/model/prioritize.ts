@@ -85,6 +85,13 @@ export interface OpcionesPlan {
 }
 
 /** Vigilar sin casos críticos puntuales es monitoreo comunitario: no consume presupuesto ni entra al plan. */
+/** Localidad donde vive la mayoría de la gente de la zona (un barrio puede cruzar el límite entre dos localidades). */
+const localidadPrincipal = (items: { inmueble: Inmueble }[]) => {
+  const personas = new Map<string, number>()
+  for (const e of items) personas.set(e.inmueble.localidad, (personas.get(e.inmueble.localidad) ?? 0) + e.inmueble.personas + 1e-6)
+  return [...personas].sort((a, b) => b[1] - a[1])[0][0]
+}
+
 /** El barrio se asignó por cercanía (la manzana no cae dentro de ningún polígono de barrio). */
 const porCercania = (f?: string) => !!f && (f.endsWith('-cercano') || f === 'OSM-place-nodo')
 
@@ -138,7 +145,7 @@ export function evaluar(data: Inmueble[], opts: OpcionesPlan): ResultadoPlan {
     zonas.push({
       ...decision,
       barrio,
-      localidad: items[0].inmueble.localidad,
+      localidad: localidadPrincipal(items),
       n: items.length,
       expuestos: exp.length,
       personas: items.reduce((a, e) => a + e.inmueble.personas, 0),

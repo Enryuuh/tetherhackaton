@@ -350,3 +350,15 @@ describe('decidirMedida con arroyo canalizado', () => {
     expect(decidirMedida({ ...base, canalizado: 0.2 }).razon).toContain('canalización')
   })
 })
+
+describe('localidad de la zona', () => {
+  it('es la localidad donde vive la mayoría de la gente, no la del primer inmueble', () => {
+    const datos: Inmueble[] = [
+      { ...base, id: 'a', barrio: 'Limítrofe', localidad: 'Riomar', personas: 10 },
+      { ...base, id: 'b', barrio: 'Limítrofe', localidad: 'Metropolitana', personas: 200 },
+      { ...base, id: 'c', barrio: 'Limítrofe', localidad: 'Metropolitana', personas: 50 },
+    ]
+    const r = evaluar(datos, { pesos: { fisica: 0.5 }, presupuesto: 0 })
+    expect(r.zonas[0].localidad).toBe('Metropolitana')
+  })
+})
