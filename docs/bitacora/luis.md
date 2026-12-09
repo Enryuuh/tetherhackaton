@@ -19,6 +19,12 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 07:25 · Panel de zona: fuente oficial también en inundación y deslizamiento
+- **Qué:** las zonas con inundación o deslizamiento como amenaza dominante (datos reales) muestran bajo la razón: «Amenaza tomada del mapa oficial del POT de Barranquilla (U-11, inundación / U-10, remoción en masa; Decreto 0893 de 2024)». Así las tres amenazas dicen de dónde salen, y el contraste con la nota de incendio (indicador satelital) queda explícito.
+- **Pruebas:** 67/67 y build. Verificado en el navegador con El Bosque.
+- **Archivos:** `src/components/ZonePanel.tsx`, esta bitácora.
+- **PR:** pendiente.
+
 ## 2026-12-09 07:10 · README: sección de datos al día con las capas del Distrito
 - **Qué:** en la tabla de capas de la sección 3 del README:
   - se agregaron las filas «Arroyos canalizados y sin canalizar» (`riesgos/influencia`) y «Áreas en riesgo» (`riesgos/riesgos`), con el papel de cada una: contexto o contraste, ninguna entra en la fórmula;
