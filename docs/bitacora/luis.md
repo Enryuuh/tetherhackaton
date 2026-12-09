@@ -19,6 +19,14 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 05:40 · «¿Quién paga?»: la relación 4:1 se marca como referencia junto a la cifra
+- **Qué:** la línea «Pérdidas evitadas estimadas: ≈ $217,1 mil M» ahora dice al lado «4 por cada $1 invertido, referencia internacional, no un estudio local». Antes esa aclaración solo estaba dentro del desplegable «Ver fuentes y supuestos».
+- **Por qué:** es la cifra más llamativa del panel y viene de una referencia externa (NIBS 2019; Banco Mundial, *Lifelines* 2019), no de un cálculo con datos de Barranquilla. Debe leerse así sin abrir nada.
+- **Revisado sin cambios:** los demás bloques del panel izquierdo (temporada, amenaza, presupuesto y orden de intervención).
+- **No tocado:** el CSV del plan no trae la fuente de la amenaza de cada zona, pero `exportarCSV` es lógica de `App.tsx` (Maxy). Propuesta para Maxy: agregar una columna `fuente_amenaza` («POT U-11/U-10» para inundación y deslizamiento, «indicador NASA FIRMS + ESA WorldCover» para incendio).
+- **Archivos:** `src/components/QuienPaga.tsx`.
+- **PR:** pendiente.
+
 ## 2026-12-09 05:20 · README: guion de la demo con las cifras que muestra la app hoy
 - **Qué:** el guion del pitch en el README (sección 6) decía «con $20 mil M, 32 de 49 críticos bajan» y «en lluvias los críticos se multiplican por 4». Se comprobó en la app con datos reales:
   - en año normal hay 31 manzanas críticas (4.254 personas);
