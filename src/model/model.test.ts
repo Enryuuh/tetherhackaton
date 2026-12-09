@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Inmueble } from '../data/schema'
 import { calcularRiesgo, nivelDe, normalizadorRelativo } from './risk'
 import { aplicarMedida, COSTO_UNITARIO, decidirMedida } from './measures'
-import { evaluar } from './prioritize'
+import { evaluar, soloMonitoreo } from './prioritize'
 import { calcularAlertas, nivelAlerta } from './alertas'
 import { financiar, MEZCLA } from './financiamiento'
 import { desdeCSV, desdeGeoJSON, normalizarAmenaza, normalizarNivel } from '../data/adapter'
@@ -319,5 +319,13 @@ describe('financiamiento mixto', () => {
   it('presupuesto 0 => nada que financiar', () => {
     const f = financiar(evaluar(data, { pesos: { fisica: 0.5 }, presupuesto: 0 }))
     expect(f.total).toBe(0)
+  })
+})
+
+describe('soloMonitoreo', () => {
+  it('vigilar sin críticos puntuales no cuesta; con puntuales o con otra medida sí', () => {
+    expect(soloMonitoreo({ medida: 'vigilar', puntuales: 0 })).toBe(true)
+    expect(soloMonitoreo({ medida: 'vigilar', puntuales: 2 })).toBe(false)
+    expect(soloMonitoreo({ medida: 'comunicar', puntuales: 0 })).toBe(false)
   })
 })

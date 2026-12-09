@@ -80,6 +80,9 @@ export interface OpcionesPlan {
   vulnerabilidad?: 'absoluta' | 'relativa'
 }
 
+/** Vigilar sin casos críticos puntuales es monitoreo comunitario: no consume presupuesto ni entra al plan. */
+export const soloMonitoreo = (z: Pick<Zona, 'medida' | 'puntuales'>) => z.medida === 'vigilar' && z.puntuales === 0
+
 export function evaluar(data: Inmueble[], opts: OpcionesPlan): ResultadoPlan {
   const filtrados = opts.amenazas
     ? data.filter((i) => i.amenaza_tipo === 'ninguna' || opts.amenazas!.has(i.amenaza_tipo))
@@ -186,7 +189,7 @@ export function evaluar(data: Inmueble[], opts: OpcionesPlan): ResultadoPlan {
   //    y el orden de intervención se respeta. (Vigilar no consume presupuesto del plan.)
   let gastado = 0
   for (const z of zonas) {
-    if (z.medida === 'vigilar' && z.puntuales === 0) continue
+    if (soloMonitoreo(z)) continue
     if (gastado + z.costo > opts.presupuesto) break
     z.enPlan = true
     gastado += z.costo

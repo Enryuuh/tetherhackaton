@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_COLOR, NIVELES, NIVEL_LABEL, type Nivel } from '../data/schema'
-import type { ResultadoPlan, Zona } from '../model/prioritize'
+import { soloMonitoreo, type ResultadoPlan, type Zona } from '../model/prioritize'
 import { fmtCOP } from './format'
 
 function useAnimado(valor: number, ms = 700) {
@@ -76,7 +76,7 @@ export default function KeyAnswers({ r, despues, unidad = 'inmuebles', onZona }:
                       {MEDIDA_LABEL[z.medida]}
                     </span>
                     <span className="muted small">{AMENAZA_LABEL[z.amenazaDominante]}</span>
-                    {!z.enPlan && <span className="tag">Sin presupuesto</span>}
+                    {soloMonitoreo(z) ? <span className="tag">Monitoreo sin costo</span> : !z.enPlan && <span className="tag">Sin presupuesto</span>}
                   </div>
                   <div className="small muted clamp2">{z.razon}</div>
                 </div>

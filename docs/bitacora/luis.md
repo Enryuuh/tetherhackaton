@@ -19,6 +19,16 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-08 23:45 · Las zonas «Vigilar» ya no salen como «Sin presupuesto»
+- **Qué:**
+  - Nueva función `soloMonitoreo(z)` en `src/model/prioritize.ts`. La usan el modelo, `App.tsx`, la Pregunta 1 y el panel de zona.
+  - Una zona «Vigilar» sin casos críticos puntuales ahora muestra «Monitoreo sin costo», en vez de «Sin presupuesto» o «Fuera de presupuesto».
+- **Por qué:** «Vigilar» es monitoreo comunitario y nunca consume presupuesto del plan. Con el filtro Inundación, el Corregimiento La Playa aparecía «Sin presupuesto» mientras zonas más caras sí entraban. Parecía un error del plan, cuando era solo una etiqueta mal puesta.
+- **Archivos:** `src/model/prioritize.ts`, `src/model/model.test.ts` (prueba nueva), `src/App.tsx`, `src/components/KeyAnswers.tsx`, `src/components/ZonePanel.tsx`.
+- **Cómo probarlo:** `npm test` (62/62). Filtra por «Inundación»: La Playa debe mostrar «Vigilar · Monitoreo sin costo».
+- **README actualizado:** no aplica, porque la regla de financiación ya estaba descrita.
+- **PR:** pendiente.
+
 ## 2026-12-08 23:35 · Fidelidad: las casas con frente a un arroyo cuentan como inundación
 - **Qué:** en `build_data.py`, la inundación oficial (U-11) se cruza ahora con la manzana ampliada 10 m hacia la calle (`FRENTE_CALLE_M`), en vez de con el polígono exacto de la manzana.
 - **Por qué:** los corredores de arroyo del U-11 miden unos 7 m de ancho (mediana) porque el arroyo corre por la calle, y la manzana DANE termina en el andén. Sin el margen, las casas con frente al arroyo quedaban sin amenaza. Se usa media calzada (10 m) para no contar la manzana del otro lado de una avenida ancha.

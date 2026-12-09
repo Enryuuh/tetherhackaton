@@ -1,6 +1,6 @@
 import { AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_COLOR, NIVEL_LABEL } from '../data/schema'
 import { COLOR_AMENAZA, Icono } from './iconos'
-import type { InmuebleEvaluado, Zona } from '../model/prioritize'
+import { soloMonitoreo, type InmuebleEvaluado, type Zona } from '../model/prioritize'
 import type { Pesos } from '../model/risk'
 import { BarraNiveles } from './KeyAnswers'
 import { fmt1, fmt2, fmtCOP } from './format'
@@ -116,7 +116,7 @@ function Desglose({ e, pesos, unidad }: { e: InmuebleEvaluado; pesos: Pesos; uni
             {' '}→ riesgo {fmt1(r.score)} → <b>{fmt1(e.scoreDespues)}</b> ({NIVEL_LABEL[e.nivelDespues]})
           </>
         ) : (
-          ' (zona fuera del presupuesto actual)'
+          e.medida === 'vigilar' ? ' (monitoreo comunitario, sin obra)' : ' (zona fuera del presupuesto actual)'
         )}
       </div>
       {i.fuentes && <Trazabilidad fuentes={i.fuentes} id={i.id} />}
@@ -143,7 +143,7 @@ export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmueble
           <Icono n={z.amenazaDominante} size={14} color={COLOR_AMENAZA[z.amenazaDominante]} grosor={2.4} />
           {AMENAZA_LABEL[z.amenazaDominante]} dominante
         </span>
-        {z.enPlan ? <span className="tag ok">En el plan</span> : <span className="tag">Fuera de presupuesto</span>}
+        {soloMonitoreo(z) ? <span className="tag">Monitoreo sin costo</span> : z.enPlan ? <span className="tag ok">En el plan</span> : <span className="tag">Fuera de presupuesto</span>}
       </div>
       {alerta && <div className={`alerta-zona ${alerta}`}><Icono n="alerta" size={15} /> Alerta {alerta} con el clima seleccionado: avisar a la comunidad.</div>}
       <p className="razon">{z.razon}</p>

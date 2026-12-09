@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import type { FeatureCollection } from 'geojson'
 import { AMENAZAS, AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_LABEL, type Amenaza, type Inmueble, type Medida } from './data/schema'
 import { cargarArchivo, cargarDatos } from './data/adapter'
-import { evaluar, type ResultadoPlan, type Zona } from './model/prioritize'
+import { evaluar, soloMonitoreo, type ResultadoPlan, type Zona } from './model/prioritize'
 import { PESOS_DEFAULT } from './model/risk'
 import { COSTO_UNITARIO, REDUCCION_AMENAZA_MITIGAR, REDUCCION_REUBICAR, REDUCCION_VS_COMUNICAR } from './model/measures'
 import MapView, { type VistaMapa } from './components/Map'
@@ -34,7 +34,7 @@ function exportarCSV(r: ResultadoPlan) {
 }
 
 /** Zonas que consumen presupuesto (vigilar sin críticos no cuesta nada al plan). */
-const cuesta = (z: Zona) => !(z.medida === 'vigilar' && z.puntuales === 0)
+const cuesta = (z: Zona) => !soloMonitoreo(z)
 
 export default function App() {
   const [data, setData] = useState<Inmueble[]>([])
