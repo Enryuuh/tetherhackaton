@@ -74,6 +74,21 @@ export default function App() {
   const [rol, setRol] = useState<'funcionario' | 'publico'>('funcionario')
   const [vistaPrincipal, setVistaPrincipal] = useState<VistaPrincipal>('planeacion')
   const [pestana, setPestana] = useState<PestanaPlaneacion>('zonas')
+  const [tema, setTema] = useState<'claro' | 'oscuro'>(() => {
+    try {
+      return localStorage.getItem('bp-tema') === 'oscuro' ? 'oscuro' : 'claro'
+    } catch {
+      return 'claro'
+    }
+  })
+  useEffect(() => {
+    document.documentElement.dataset.theme = tema === 'claro' ? 'light' : 'dark'
+    try {
+      localStorage.setItem('bp-tema', tema)
+    } catch {
+      // ignorar
+    }
+  }, [tema])
   const [reto, setReto] = useState<DatosRetoCargados | null>(null)
   const [horaLluvia, setHoraLluvia] = useState(0)
 
@@ -365,6 +380,14 @@ export default function App() {
         </nav>
 
         <div className="controles-top">
+          <button
+            className="btn-tema"
+            onClick={() => setTema((t) => (t === 'claro' ? 'oscuro' : 'claro'))}
+            title="Cambiar entre tema claro y oscuro"
+            aria-label="Cambiar tema visual"
+          >
+            {tema === 'claro' ? '🌙 Oscuro' : '☀️ Claro'}
+          </button>
           <div className="seg-mapa" role="group" aria-label="Dataset">
             <button className={dataset === 'reto' ? 'on' : ''} onClick={() => setDataset('reto')}>
               Sample
@@ -577,6 +600,8 @@ export default function App() {
 
         <div className="map-wrap">
           <MapView
+            key={tema}
+            tema={tema}
             inmuebles={r.inmuebles}
             zonas={r.zonas}
             barrios={barrios}

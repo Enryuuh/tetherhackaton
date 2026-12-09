@@ -51,6 +51,8 @@ interface Props {
   publico?: boolean
   /** Cambia al cambiar de conjunto de datos: vuelve a encuadrar el mapa */
   datasetId?: string
+  /** Tema visual del mapa: claro (Positron) u oscuro (Dark Matter) */
+  tema?: 'claro' | 'oscuro'
 }
 
 export type VistaMapa = 'riesgo' | 'amenaza' | 'medida'
@@ -58,7 +60,8 @@ export type VistaMapa = 'riesgo' | 'amenaza' | 'medida'
 /** Altura máxima de las columnas 3D (m): la zona con más personas en riesgo llega a esta altura. */
 const ALTURA_MAX = 2600
 
-const ESTILO = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'
+const ESTILO_OSCURO = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'
+const ESTILO_CLARO = 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json'
 const TRANSICION = { duration: 900, delay: 0 }
 // El radio crece con las personas del punto (propiedad r, relativa a la mediana de la ciudad)
 const RADIO: ExpressionSpecification = ['interpolate', ['linear'], ['zoom'], 11, ['*', 1.6, ['get', 'r']], 14, ['*', 4.5, ['get', 'r']], 17, ['*', 10, ['get', 'r']]]
@@ -307,9 +310,19 @@ function htmlTooltip(p: Record<string, unknown>, despues: boolean): string {
  * arroyos y caños resaltados (contexto de la amenaza de inundación) y menos ruido de etiquetas.
  * Cada cambio va protegido: si CARTO renombra una capa, simplemente no se aplica.
  */
-function tematizarBase(map: MLMap) {
+function tematizarBase(map: MLMap, claro: boolean) {
   const pintar = (id: string, prop: string, valor: unknown) => {
     if (map.getLayer(id)) map.setPaintProperty(id, prop as never, valor as never)
+  }
+  if (claro) {
+    pintar('waterway', 'line-color', '#0284c7')
+    pintar('waterway', 'line-opacity', 0.45)
+    for (const l of map.getStyle().layers ?? []) {
+      const id = l.id
+      if (l.type === 'symbol' && /^(housenumber|poi_|roadname_minor|roadname_major|place_suburb|place_hamlet|watername_lake_pois)/.test(id))
+        map.setLayoutProperty(id, 'visibility', 'none')
+    }
+    return
   }
   pintar('background', 'background-color', '#0a1524')
   for (const id of ['landcover', 'landuse', 'landuse_residential', 'park_national_park', 'park_nature_reserve']) pintar(id, 'fill-opacity', 0.35)
@@ -419,7 +432,8 @@ function masCercano(map: MLMap, ev: MapMouseEvent, capas: string[], tol = 7): Ma
   return mejor
 }
 
-export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSel, onSelect, barrios, alerta = [], reportes = [], modoReporte = false, onReportar, vista = 'riesgo', tresD = false, capasCiudad = true, amenaza = null, publico = false, datasetId = '' }: Props) {
+export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSel, onSelect, barrios, alerta = [], reportes = [], modoReporte = false, onReportar, vista = 'riesgo', tresD = false, capasCiudad = true, amenaza = null, publico = false, datasetId = '', tema = 'claro' }: Props) {
+  const claro = tema === 'claro'
   const ref = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MLMap | null>(null)
   const listo = useRef(false)
@@ -443,7 +457,7 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
   useEffect(() => {
     const map = new MLMap({
       container: ref.current!,
-      style: ESTILO,
+      style: claro ? ESTILO_CLARO : ESTILO_OSCURO,
       center: [-74.805, 10.97],
       zoom: 12.2,
       attributionControl: { compact: true },
@@ -456,7 +470,7 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
     map.on('error', () => setError((e) => e || !map.loaded()))
     map.on('load', () => {
       const d = datosRef.current
-      tematizarBase(map)
+      tematizarBase(map, claro)
       registrarIconos(map)
       map.addSource('inmuebles', { type: 'geojson', data: aGeoJSON(d.inmuebles) })
       map.addSource('zonas', { type: 'geojson', data: etiquetas(d.zonas, d.inmuebles) })
@@ -700,9 +714,9 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
             'circle-color': colorPorNivel(estado),
             'circle-opacity': estado === 'antes' ? 0.94 : 0,
             'circle-opacity-transition': TRANSICION,
-            'circle-stroke-width': 0.85,
-            'circle-stroke-color': '#08121f',
-            'circle-stroke-opacity': estado === 'antes' ? 0.85 : 0,
+            'circle-stroke-width': claro ? 1 : 0.85,
+            'circle-stroke-color': claro ? '#ffffff' : '#08121f',
+            'circle-stroke-opacity': estado === 'antes' ? 0.9 : 0,
             'circle-stroke-opacity-transition': TRANSICION,
           },
         })
@@ -783,9 +797,9 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
           'symbol-sort-key': ['get', 'orden'],
         },
         paint: {
-          'icon-opacity': ['case', ['==', ['get', 'enPlan'], 1], 1, 0.75],
-          'text-color': ['case', ['==', ['get', 'enPlan'], 1], '#f1f5f9', '#94a3b8'],
-          'text-halo-color': '#08121f',
+          'icon-opacity': ['case', ['==', ['get', 'enPlan'], 1], 1, 0.78],
+          'text-color': claro ? ['case', ['==', ['get', 'enPlan'], 1], '#0f172a', '#475569'] : ['case', ['==', ['get', 'enPlan'], 1], '#f1f5f9', '#94a3b8'],
+          'text-halo-color': claro ? '#ffffff' : '#08121f',
           'text-halo-width': 1.8,
         },
       })

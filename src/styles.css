@@ -526,3 +526,74 @@ body {
   .vistas-nav button { flex: 1; justify-content: center; }
   .leyenda-mini.con-panel { max-width: calc(100% - 24px); }
 }
+
+/* ——— Botón de tema y versión clara enfocada en UX (alto contraste, limpia y descansada) ——— */
+.btn-tema { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: var(--r); padding: 5px 10px; font-size: 12px; font-weight: 700; }
+.btn-tema:hover { border-color: var(--teal); }
+
+:root[data-theme='light'] {
+  --bg: #f1f5f9;
+  --card: #ffffff;
+  --card2: #f8fafc;
+  --line: #dbe4ee;
+  --regla: #e2e8f0;
+  --text: #0f172a;
+  --muted: #475569;
+  --teal: #0d9488;
+  --yellow: #d97706;
+}
+:root[data-theme='light'] body { background: var(--bg); color: var(--text); }
+:root[data-theme='light'] .card { box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04); }
+:root[data-theme='light'] .side { background: #ffffff; border-color: var(--line); }
+:root[data-theme='light'] .marca-logo rect { fill: #0d9488; stroke: #0d9488; }
+:root[data-theme='light'] .marca-logo path { stroke: #ffffff; }
+:root[data-theme='light'] .marca-logo .gota { fill: #fde68a; stroke: none; }
+:root[data-theme='light'] .vistas-nav { background: #e2e8f0; border-color: #cbd5e1; }
+:root[data-theme='light'] .vistas-nav button { color: #334155; }
+:root[data-theme='light'] .vistas-nav button.on { background: #ffffff; color: #0f172a; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12); }
+:root[data-theme='light'] .badge-n { background: #0d9488; color: #ffffff; }
+:root[data-theme='light'] .seg,
+:root[data-theme='light'] .seg-mapa { background: #e2e8f0; border-color: #cbd5e1; }
+:root[data-theme='light'] .seg button,
+:root[data-theme='light'] .seg-mapa button { color: #334155; }
+:root[data-theme='light'] .seg button.on,
+:root[data-theme='light'] .seg-mapa button.on { background: #ffffff; color: #0f172a; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1); }
+:root[data-theme='light'] .kpi-box { background: #f8fafc; border-color: #e2e8f0; }
+:root[data-theme='light'] .top-mini li { background: #f8fafc; border: 1px solid #e2e8f0; }
+:root[data-theme='light'] .top-mini li:hover { background: #f1f5f9; }
+:root[data-theme='light'] .run { background: #0d9488; color: #ffffff; box-shadow: 0 2px 6px rgba(13, 148, 136, 0.28); }
+:root[data-theme='light'] .run.on { background: #d97706; color: #ffffff; }
+:root[data-theme='light'] .btn,
+:root[data-theme='light'] .btn-mapa { background: #ffffff; color: #0f172a; border-color: #cbd5e1; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08); }
+:root[data-theme='light'] .btn-mapa.activo { background: #0f172a; color: #ffffff; border-color: #0f172a; }
+:root[data-theme='light'] .btn-mapa.aviso-pub { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
+:root[data-theme='light'] .buscar,
+:root[data-theme='light'] select.buscar,
+:root[data-theme='light'] textarea.buscar { background: #ffffff; color: #0f172a; border-color: #cbd5e1; }
+:root[data-theme='light'] .paso h3 { color: #0f172a; }
+:root[data-theme='light'] .pill { border-color: #cbd5e1; color: #334155; background: #ffffff; }
+:root[data-theme='light'] .pill.on { border-color: #0d9488; color: #0f766e; background: #ccfbf1; }
+:root[data-theme='light'] .chip { color: #ffffff; text-shadow: 0 1px 1px rgba(15, 23, 42, 0.2); }
+:root[data-theme='light'] .crit { color: #dc2626; }
+:root[data-theme='light'] .leyenda-mini { background: rgba(255, 255, 255, 0.94); border-color: #cbd5e1; color: #0f172a; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12); }
+:root[data-theme='light'] .tt-popup .maplibregl-popup-content { background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16); }
+:root[data-theme='light'] .tt-chip { color: #ffffff; }
+:root[data-theme='light'] .panel { background: rgba(255, 255, 255, 0.97); color: #0f172a; border-color: #cbd5e1; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14); }
+:root[data-theme='light'] .campo-card { background: #ffffff; border-color: #dbe4ee; }
+:root[data-theme='light'] .campo-agente { background: #f8fafc; border-color: #e2e8f0; }
+:root[data-theme='light'] .campo-puntajes { background: #ffffff; border: 1px solid #e2e8f0; }
+:root[data-theme='light'] .sim-card,
+:root[data-theme='light'] .sim-preview { background: #f8fafc; }
+:root[data-theme='light'] .sim-card.wa,
+:root[data-theme='light'] .sim-preview.wa { background: #ecfdf5; border-color: #10b981; }
+:root[data-theme='light'] .sim-card.sms,
+:root[data-theme='light'] .sim-preview.sms { background: #f0f9ff; border-color: #0284c7; }
+:root[data-theme='light'] .sim-card.tel,
+:root[data-theme='light'] .sim-preview.tel { background: #fffbeb; border-color: #d97706; }
+:root[data-theme='light'] .sim-card.vis,
+:root[data-theme='light'] .sim-preview.vis { background: #f0fdfa; border-color: #0d9488; }
+:root[data-theme='light'] .sim-burbuja { background: #ffffff; border-color: #dbe4ee; color: #0f172a; }
+:root[data-theme='light'] .sim-estado { color: #0f766e; }
+:root[data-theme='light'] .sim-next { color: #b45309; }
+:root[data-theme='light'] .aviso-dato { color: #b45309; border-left-color: #d97706; background: #fffbeb; }
+:root[data-theme='light'] .map-estado { background: rgba(241, 245, 249, 0.9); color: #334155; }
