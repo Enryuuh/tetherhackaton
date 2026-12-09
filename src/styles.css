@@ -382,6 +382,10 @@ body {
 @media (max-width: 900px) {
   .panel:not(.alertas) { position: absolute; top: 152px; left: 8px; right: 8px; width: auto; max-height: calc(100% - 200px); }
 }
+/* En tableta el panel no ocupa todo el ancho: así se sigue viendo la zona en el mapa */
+@media (min-width: 600px) and (max-width: 900px) {
+  .panel:not(.alertas) { left: auto; right: 52px; width: 360px; }
+}
 
 .top .cifra { color: var(--text, #e2e8f0); font-weight: 600; }
 
