@@ -1214,8 +1214,10 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis(!!amenaza))
       for (const id of ['hex-fill', 'hex-borde'])
         if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis(verHex))
-      for (const id of ['reto-halo', 'reto-media', 'reto-alta', 'reto-borde', 'reto-cauce', 'arroyos-reales-reto'])
+      // Oculta la línea sintética reto-cauce (cruza manzanas en diagonal) y usa los arroyos reales del POT por las calles
+      for (const id of ['reto-halo', 'reto-media', 'reto-alta', 'reto-borde', 'arroyos-reales-reto'])
         if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis(verPoligonos))
+      if (map.getLayer('reto-cauce')) map.setLayoutProperty('reto-cauce', 'visibility', 'none')
       if (map.getLayer('reto-calor')) {
         map.setLayoutProperty('reto-calor', 'visibility', vis(verCalor))
         map.setPaintProperty(
@@ -1227,7 +1229,9 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         )
       }
       if (map.getLayer('barrios-fill')) map.setLayoutProperty('barrios-fill', 'visibility', vis(!tresDRef.current && (!amenaza || modoReto === 'zonas')))
-      for (const id of ['inundacion-pot', 'inundacion-pot-borde', 'arroyos-estado', 'arroyos-sin-canalizar', 'arroyos', 'arroyos-nombre'])
+      for (const id of ['inundacion-pot', 'inundacion-pot-borde'])
+        if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis(capasCiudad || verPoligonos))
+      for (const id of ['arroyos-estado', 'arroyos-sin-canalizar', 'arroyos', 'arroyos-nombre'])
         if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis(capasCiudad))
       // En modo Puntos se muestran los puntos agrupados (en consulta pública son anónimos: sin clic ni tooltip de vivienda)
       for (const id of ['sin-amenaza', 'zona-halo', 'glow-antes', 'glow-despues', 'riesgo-antes', 'riesgo-despues', 'bajaron', 'inmueble-sel', 'riesgo-glifo'])
