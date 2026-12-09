@@ -461,6 +461,10 @@ export default function App() {
                   <i className="ley-inund-pot" />
                   Zonas que se inundan (POT)
                 </span>
+                <span className="ley-i" title="Zonificación por influencia de arroyos del Distrito de Barranquilla (servicio riesgos/influencia): zona de arroyos que aún no están canalizados.">
+                  <i className="ley-sin-canalizar" />
+                  Arroyo sin canalizar
+                </span>
                 <span className="ley-i">
                   <i className="ley-arroyo" />
                   Arroyos y caños (OSM)

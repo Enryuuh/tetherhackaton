@@ -6,6 +6,7 @@ import barriosTxt from '../../public/data/real/barrios.geojson?raw'
 import seedTxt from '../../public/data/seed/inmuebles.geojson?raw'
 import climaTxt from '../../public/data/clima/barranquilla.json?raw'
 import inundTxt from '../../public/data/real/inundacion_pot.geojson?raw'
+import arroyosTxt from '../../public/data/real/arroyos_estado.geojson?raw'
 import { desdeGeoJSON } from './adapter'
 import { AMENAZAS } from './schema'
 import { evaluar } from '../model/prioritize'
@@ -172,5 +173,15 @@ describe('inundacion_pot.geojson (capa oficial U-11 del mapa)', () => {
       expect(f.properties.fuente).toBe('POT-U11-miciudad')
     }
     expect(inundTxt.length).toBeLessThan(2e6)
+  })
+})
+
+describe('arroyos_estado.geojson (influencia de arroyos del Distrito)', () => {
+  it('trae las zonas canalizada y no canalizada con su fuente', () => {
+    const fc = JSON.parse(arroyosTxt) as { features: { properties: Record<string, string> }[] }
+    const estados = fc.features.map((f) => f.properties.estado).sort()
+    expect(estados).toEqual(['canalizado', 'no canalizado'])
+    for (const f of fc.features) expect(f.properties.fuente).toBe('Distrito-influencia-arroyos')
+    expect(arroyosTxt.length).toBeLessThan(2e6)
   })
 })

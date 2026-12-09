@@ -353,6 +353,8 @@ POT_UA = {
 POT_URBANO = ("https://geopendata.barranquilla.gov.co/arcgis/rest/services/"
               "SDP_Plan_Ordenamiento_Territorial/POT_Componente_Urbano/MapServer")
 POT_AMENAZAS = "https://miciudad.barranquilla.gov.co/gis/rest/services/riesgos/amenazas/MapServer"
+# Zonificacion por influencia de arroyos (Distrito): canalizado / no canalizado / sin influencia
+POT_INFLUENCIA = "https://miciudad.barranquilla.gov.co/gis/rest/services/riesgos/influencia/MapServer/1"
 
 # Etiquetas oficiales de amenaza -> valor 0-1 (compatible con el modelo de riesgo).
 # La capa de remocion usa "Media/Baja" como fondo de susceptibilidad (no amenaza
@@ -974,7 +976,27 @@ def write_outputs(mz, bar, pot_bar=None):
         OUT / "barrios.geojson", driver="GeoJSON", COORDINATE_PRECISION=6)
 
     write_inundacion_pot()
+    write_arroyos_estado()
     validate()
+
+
+def write_arroyos_estado():
+    """Capa de contexto: zonas bajo influencia de arroyos canalizados y NO canalizados
+    (servicio riesgos/influencia del Distrito). Dice si la canalizacion ya se hizo."""
+    try:
+        fc = arcgis_fetch(POT_INFLUENCIA, ["estado"], "pot_influencia_arroyos")
+    except Exception as ex:  # noqa: BLE001
+        log(f"  arroyos_estado.geojson: servicio no disponible ({ex})")
+        return
+    g = gpd.GeoDataFrame.from_features(fc["features"], crs="EPSG:4326")
+    g["estado"] = g["estado"].astype(str).str.strip().str.lower()
+    g = g[g.estado.isin(["canalizado", "no canalizado"])].copy()
+    u = g.to_crs(UTM)
+    u["geometry"] = u.geometry.apply(lambda x: make_valid(x)).simplify(3.0, preserve_topology=True)
+    g = u.to_crs("EPSG:4326")
+    g["fuente"] = "Distrito-influencia-arroyos"
+    g[["estado", "fuente", "geometry"]].to_file(OUT / "arroyos_estado.geojson", driver="GeoJSON", COORDINATE_PRECISION=5)
+    log(f"  arroyos_estado.geojson: {len(g)} zonas, {(OUT / 'arroyos_estado.geojson').stat().st_size / 1e6:.2f} MB")
 
 
 def write_inundacion_pot():

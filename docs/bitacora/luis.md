@@ -19,6 +19,23 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 02:45 · Datos: arroyos canalizados y sin canalizar (zonificación oficial del Distrito)
+- **Qué:**
+  - En el servidor GIS del Distrito (`miciudad`, carpeta `riesgos`) apareció la capa «Zonificación por influencia de arroyos», con tres clases: canalizado, no canalizado y sin influencia.
+  - `build_data.py` exporta `public/data/real/arroyos_estado.geojson` (0,8 MB) con las zonas canalizada y no canalizada.
+  - El mapa marca con línea blanca punteada la zona de arroyos sin canalizar, y el tooltip de cada zona que se inunda dice si su arroyo ya está canalizado.
+  - Hay leyenda nueva, prueba nueva (64/64), y quedaron actualizados FUENTES y el README.
+- **Por qué:** la app recomienda «canalización del arroyo» sin saber si ya se hizo. Cruce con las 305 manzanas de inundación: 123 bajo arroyo canalizado, 32 bajo arroyo sin canalizar y 150 fuera de la zonificación (ribera y corregimientos).
+  - Sin canalizar: Las Américas (9), Por Fin (5), Evaristo Sourdis (3).
+  - Canalizado: La Chinita (26), Santo Domingo de Guzmán (24).
+- **También revisado:**
+  - `riesgos/riesgos` («Áreas en riesgo», 1.568 polígonos, bajo a muy alto) queda para una próxima iteración.
+  - El servidor no tiene una capa oficial de amenaza por incendio: solo inundación y remoción en masa. El incendio sigue saliendo de FIRMS y WorldCover.
+- **Siguiente:** usar el estado en la medida. Donde el arroyo ya está canalizado, mitigar debería decir «mantenimiento y limpieza del canal» en vez de «canalización».
+- **Archivos:** `scripts/build_data.py`, `public/data/real/arroyos_estado.geojson` (nuevo), `src/components/Map.tsx`, `src/App.tsx` (leyenda), `src/styles.css`, `src/data/datos.test.ts`, `public/data/real/FUENTES.md`, `README.md`.
+- **Pendiente / avisos:** Ronaldo: nueva función `write_arroyos_estado()` en tu pipeline.
+- **PR:** pendiente.
+
 ## 2026-12-09 02:25 · Aviso para Steven: el guion del pitch no coincide con la app actual
 No se editó `docs/pitch.md`, porque es de Steven. Correcciones sugeridas, con los datos reales que carga la app por defecto (9 dic. 2026):
 - **Línea 51.** Dice: «El Top 3 es Nueva Colombia, Rebolo y La Chinita. Nueva Colombia recibe reubicar…». Debe decir: «El Top 3 es Villas de San Pablo (mitigar, incendio de vegetación), El Bosque (mitigar, deslizamiento en ladera) y Villanueva (comunicar, incendio de vegetación)». Ninguna de las tres es «reubicar»: la única zona con reubicación es El Valle, en el puesto 44.

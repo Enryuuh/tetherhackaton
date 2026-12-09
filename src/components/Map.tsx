@@ -563,6 +563,24 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
           'line-opacity': 0.85,
         },
       })
+      // Influencia de arroyos del Distrito: dónde el arroyo ya está canalizado y dónde no. Solo se
+      // dibuja el borde de lo NO canalizado (ahí la canalización sigue pendiente); lo canalizado va en el tooltip.
+      map.addSource('arroyos-estado', { type: 'geojson', data: '/data/real/arroyos_estado.geojson' })
+      map.addLayer({
+        id: 'arroyos-estado',
+        type: 'fill',
+        source: 'arroyos-estado',
+        minzoom: 11,
+        paint: { 'fill-color': '#000', 'fill-opacity': 0 },
+      })
+      map.addLayer({
+        id: 'arroyos-sin-canalizar',
+        type: 'line',
+        source: 'arroyos-estado',
+        minzoom: 11,
+        filter: ['==', ['get', 'estado'], 'no canalizado'],
+        paint: { 'line-color': '#e2e8f0', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.8, 15, 1.8], 'line-dasharray': [1.5, 1.5], 'line-opacity': 0.75 },
+      })
       // Arroyos y caños de OSM (vienen en las teselas de CARTO) por encima de los barrios:
       // son el contexto de la amenaza de inundación, con su nombre al acercarse
       const agua = map.getLayer('waterway')
@@ -790,6 +808,7 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         const poli = !f ? map.queryRenderedFeatures(ev.point, { layers: ['barrios-fill', 'barrios-3d'] })[0] : undefined
         const bajo = poli ?? map.queryRenderedFeatures(ev.point, { layers: ['barrios-fill', 'barrios-3d'] })[0]
         const agua = !f && map.getLayer('inundacion-pot') ? map.queryRenderedFeatures(ev.point, { layers: ['inundacion-pot'] })[0] : undefined
+        const arroyo = agua && map.getLayer('arroyos-estado') ? map.queryRenderedFeatures(ev.point, { layers: ['arroyos-estado'] })[0] : undefined
         marcarHover(bajo && bajo.properties.nivelA !== 'nodata' ? String(bajo.properties.barrio) : null)
         map.getCanvas().style.cursor = f || etiqueta || (poli && poli.properties.nivelA !== 'nodata') ? 'pointer' : ''
         if (f) {
@@ -805,6 +824,9 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
             .setHTML(
               `<div class="tt"><div class="tt-head"><b>Zona que se inunda</b><span>Amenaza ${esc(n)}</span></div>` +
                 `<div class="tt-sub">Lámina de agua: ${esc(String(agua.properties.profundidad))}${poli ? ` · ${esc(String(poli.properties.barrio))}` : ''}</div>` +
+                (arroyo
+                  ? `<div class="tt-sub">Arroyo ${arroyo.properties.estado === 'canalizado' ? 'ya canalizado' : '<b>sin canalizar</b>'} (Distrito, influencia de arroyos)</div>`
+                  : '') +
                 `<div class="tt-sub">POT de Barranquilla, mapa U-11 (Decreto 0893 de 2024)</div></div>`,
             )
             .addTo(map)
