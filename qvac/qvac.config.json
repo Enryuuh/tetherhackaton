@@ -1,0 +1,16 @@
+{
+  "serve": {
+    "models": {
+      "asistente": {
+        "model": "QWEN3_4B_INST_Q4_K_M",
+        "default": true,
+        "preload": true,
+        "config": { "ctxSize": 8192, "tools": true }
+      },
+      "asistente-ligero": {
+        "model": "QWEN3_1_7B_INST_Q4",
+        "config": { "ctxSize": 8192, "tools": true }
+      }
+    }
+  }
+}

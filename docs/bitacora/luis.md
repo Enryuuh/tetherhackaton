@@ -19,6 +19,14 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 14:30 · Asistente con IA local (QVAC) y P2P con Holesail; nombre «Previene Quilla»
+- **Qué:** asistente del plan con Qwen3 4B servido por QVAC en el portátil (`qvac serve --openai`), que responde llamando como herramientas al modelo determinista de la app (resumen, ranking, ficha de zona, simulación de presupuesto, alertas de lluvia). La IA del equipo central se comparte P2P con Holesail. La app pasa a llamarse **Previene Quilla**.
+- **Por qué:** track QVAC by Tether del Tether Caribe Hack 2026 (IA 100 % local, Pears/Holesail).
+- **Archivos:** `src/ia/qvac.ts`, `src/ia/herramientas.ts`, `src/components/Asistente.tsx`, `src/App.tsx`, `src/styles.css`, `qvac/qvac.config.json`, `package.json` (scripts `ia`, `ia:compartir`, `ia:conectar`), `.env.example`, `docs/qvac.md`.
+- **Cómo probarlo:** `npm install -g @qvac/cli holesail`, `npm run ia`, `npm run dev`, botón «✦ Asistente IA local». P2P: `npm run ia:compartir` y en el otro equipo `npm run ia:conectar -- <llave>`.
+- **README actualizado:** «Estado actual» y «Lo que nos diferencia»; detalle en `docs/qvac.md`.
+- **Pendiente / avisos:** respaldo con el servidor de la organización (Qwen 27B) pendiente del token.
+
 ## 2026-12-09 13:45 · Vista independiente de Campo (?vista=campo), detalle inmediato e impacto del plan
 - **Qué:**
   - **Vista separada de Funcionario de Campo (`VistaCampo.tsx`, `?vista=campo`):** pantalla completa con filtros por calificación (`0–100` y nivel), zona y «solo sin cita», selección individual o múltiple (`Top 5` / `Top 10`), agendamiento con método óptimo del agente o manual y simulador de envíos en vivo.

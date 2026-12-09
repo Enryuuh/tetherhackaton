@@ -9,6 +9,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "seed": "node scripts/seed.mjs",
+    "ia": "qvac serve --openai -c qvac/qvac.config.json -p 11435 --cors-origin http://localhost:5173 --cors-origin http://127.0.0.1:5173 --cors-origin http://localhost:4173",
+    "ia:compartir": "holesail --live 11435",
+    "ia:conectar": "holesail --port 11435 --connect",
     "entregables": "vitest run --config vitest.entregables.config.ts scripts/supabase_datos.ts && vitest run --config vitest.entregables.config.ts scripts/entregables.ts"
   },
   "dependencies": {

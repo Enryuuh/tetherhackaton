@@ -1,4 +1,4 @@
-# Barranquilla Previene · Plan de prevención por zona
+# Previene Quilla · Plan de prevención por zona
 
 > Tether Caribe Hack · Hackathon de Ciudades Inteligentes · Barranquilla, 9 y 10 de diciembre de 2026
 
@@ -7,7 +7,7 @@ Herramienta web que cruza datos de **amenaza, inmuebles y hogares** para respond
 1. **¿Qué zonas atiendo primero, con qué medida y por qué?**
 2. **¿Cuántos inmuebles críticos bajarían de nivel si se ejecuta el plan?**
 
-> **«Barranquilla Previene le dice a la ciudad dónde intervenir primero, con qué medida y por qué, y cuántas familias dejan de estar en riesgo crítico con el presupuesto que tiene.»**
+> **«Previene Quilla le dice a la ciudad dónde intervenir primero, con qué medida y por qué, y cuántas familias dejan de estar en riesgo crítico con el presupuesto que tiene.»**
 
 ---
 
@@ -114,12 +114,14 @@ Como la app **mide el resultado** (críticos que bajan de nivel), permite **paga
 - **Transparente.** Pesos, efectos y costos son supuestos visibles en la app y documentados. Nada es una caja negra.
 - **Funciona con cualquier dato.** Acepta GeoJSON o CSV con columnas distintas, así que se pueden cargar datos oficiales sin tocar código.
 - **Datos abiertos reales.** El script cruza el censo del DANE 2018 por manzana (7.812 manzanas habitadas), edificios de OpenStreetMap, las **amenazas oficiales del POT** (inundación U-11 y remoción en masa U-10), elevación del terreno, focos de calor de la NASA y cobertura vegetal.
+- **IA soberana:** el asistente corre con QVAC en hardware del Distrito, sin APIs en la nube; los datos de los hogares nunca salen del equipo.
 - **Rápido y sin dependencias:** web estática, sin servidor, publicable en Vercel con un link.
 
 ### Estado actual
 - ✅ **App completa y funcionando (109 tests en verde):** dos vistas principales independientes (**Planeación del riesgo** y **Funcionario de campo** en `?vista=campo` con filtro por calificación `0–100`, selección múltiple y método de contacto óptimo/manual), tema claro por defecto (Positron) con selector Claro/Oscuro, mapa aislado a Barranquilla con **179 barrios oficiales (POT U-17)** y 3 modos (**Hexágonos**, **Puntos**, **Calor y cauces**), presupuesto editable por monto o porcentaje, calendario climático NASA POWER activo en ambos datasets, detalle inmediato por inmueble al hacer clic, desglose «Qué mejoró» al ejecutar el plan y exportación CSV.
 - ✅ **Sample del reto 100% ubicado en barrios reales:** los 910 inmuebles limpios (14 zonas) caen al 100% dentro de barrios reales de Barranquilla (`public/data/reto/ubicacion_barranquilla.json`).
 - ✅ **Supabase + FastAPI (`api/`):** base instalada en `miclpsqgufsnvmuoqtzk` con 1.220 hogares, `visitas`, `envios_alerta` y `citas` protegidas por RLS (`privado.es_funcionario()`), más servicio FastAPI (`/api/v1/*`, Swagger en `/docs`) y agente determinista de recomendación de canal para citas de campo.
+- ✅ **IA 100 % local con QVAC (track QVAC by Tether):** «✦ Asistente IA local» con Qwen3 4B corriendo en el portátil (`npm run ia`, servidor QVAC compatible con OpenAI). Responde sobre el plan usando el modelo de la app como herramientas (no inventa cifras) y se comparte P2P con **Holesail** (Pears) a equipos de campo. Arquitectura, ruta de datos e instalación: [`docs/qvac.md`](docs/qvac.md).
 - ✅ **Datos reales de Barranquilla:** 7.812 manzanas DANE 2018 con amenazas oficiales del POT (U-10/U-11) y barrios U-17.
 - ⏳ Pendiente: conectar Vercel al repo desde `main`, verificar cifras finales del pitch y ensayar la demo antes del congelamiento del 10 de diciembre a la 1:00 p. m.
 

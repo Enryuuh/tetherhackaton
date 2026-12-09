@@ -1,0 +1,174 @@
+/**
+ * Herramientas del asistente: el modelo de lenguaje NO calcula ni inventa cifras. Cada número sale del
+ * modelo determinista de la app (src/model/*) a través de estas funciones; la IA solo elige qué consultar
+ * y lo explica o lo redacta. Solo salen agregados por zona: ninguna fila de hogar ni teléfono.
+ */
+import { AMENAZA_LABEL, MEDIDA_LABEL } from '../data/schema'
+import type { ZonaEnAlerta } from '../model/lluvia'
+import type { ResultadoPlan, Zona } from '../model/prioritize'
+import { fmtCOP } from '../components/format'
+import type { Herramienta } from './qvac'
+
+export interface ContextoAsistente {
+  plan: ResultadoPlan
+  /** Presupuesto actual en millones de COP y su % del costo de atender todo */
+  presupuesto: number
+  pct: number
+  /** Vuelve a correr el plan con otro % del costo total (mismo modelo que la app) */
+  simular: (pct: number) => ResultadoPlan
+  alertasLluvia: ZonaEnAlerta[]
+  horaLluvia: string
+}
+
+const n = (x: number) => Math.round(x).toLocaleString('es-CO')
+
+function fichaZona(z: Zona) {
+  return {
+    zona: z.barrio,
+    localidad: z.localidad,
+    prioridad: z.orden,
+    medida: MEDIDA_LABEL[z.medida],
+    porque: z.razon,
+    amenaza_dominante: AMENAZA_LABEL[z.amenazaDominante],
+    inmuebles: z.n,
+    personas: z.personas,
+    criticos_antes: z.niveles.critico,
+    criticos_despues: z.nivelesDespues.critico,
+    riesgo_medio_antes: Math.round(z.scoreMedio),
+    riesgo_medio_despues: Math.round(z.scoreMedioDespues),
+    costo: fmtCOP(z.costo),
+    financiada_con_el_presupuesto_actual: z.enPlan,
+    vulnerabilidad: { fisica: +z.Vf.toFixed(2), social: +z.Vs.toFixed(2), informalidad: `${Math.round(z.informal * 100)} %` },
+  }
+}
+
+function buscarZona(plan: ResultadoPlan, texto: string): Zona | undefined {
+  const t = texto.trim().toLowerCase()
+  return (
+    plan.zonas.find((z) => z.barrio.toLowerCase() === t) ??
+    plan.zonas.find((z) => z.barrio.toLowerCase().startsWith(t)) ??
+    plan.zonas.find((z) => z.barrio.toLowerCase().includes(t))
+  )
+}
+
+export const HERRAMIENTAS: Herramienta[] = [
+  {
+    type: 'function',
+    function: {
+      name: 'resumen_plan',
+      description: 'Resumen del plan de prevención con el presupuesto actual: críticos antes y después, personas protegidas, costo y zonas financiadas.',
+      parameters: { type: 'object', properties: {} },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'ranking_zonas',
+      description: 'Zonas en orden de prioridad (qué atender primero), con su medida (reubicar, mitigar, comunicar, vigilar), el porqué y el costo.',
+      parameters: { type: 'object', properties: { cuantas: { type: 'integer', description: 'Cuántas zonas devolver (1 a 14). Por defecto 5.' } } },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'detalle_zona',
+      description: 'Ficha completa de una zona: medida, porqué, inmuebles, personas, críticos antes y después, costo y vulnerabilidad. Acepta el código (ZI-01) o el nombre.',
+      parameters: { type: 'object', properties: { zona: { type: 'string', description: 'Código o nombre de la zona, ej. "ZI-01" o "San Isidro"' } }, required: ['zona'] },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'simular_presupuesto',
+      description: 'Qué pasaría con otro presupuesto: corre el mismo modelo con un porcentaje del costo de atender todo y devuelve críticos que bajan, personas y zonas financiadas.',
+      parameters: { type: 'object', properties: { porcentaje: { type: 'number', description: 'Porcentaje del costo total, de 0 a 100' } }, required: ['porcentaje'] },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'alertas_lluvia',
+      description: 'Zonas cuya estación de lluvia supera el umbral en la hora elegida, con hogares que autorizaron mensajes y por qué canal (WhatsApp, SMS, llamada, visita).',
+      parameters: { type: 'object', properties: {} },
+    },
+  },
+]
+
+export function ejecutarHerramienta(nombre: string, argumentos: string, c: ContextoAsistente): unknown {
+  let a: Record<string, unknown> = {}
+  try {
+    a = argumentos ? JSON.parse(argumentos) : {}
+  } catch {
+    /* argumentos mal formados: se usan los valores por defecto */
+  }
+  const t = c.plan.totales
+  switch (nombre) {
+    case 'resumen_plan':
+      return {
+        presupuesto: `${fmtCOP(c.presupuesto)} (${Math.round(c.pct)} % del costo de atender todo)`,
+        inmuebles_evaluados: t.inmuebles,
+        criticos_antes: t.criticosAntes,
+        criticos_que_bajan_de_nivel: t.criticosQueBajan,
+        criticos_despues: t.criticosDespues,
+        personas_en_criticos_antes: t.personasCriticasAntes,
+        personas_que_salen_de_critico: t.personasQueBajan,
+        zonas_financiadas: t.zonasEnPlan,
+        costo_del_plan: fmtCOP(t.costoPlan),
+        primeras_zonas: c.plan.zonas
+          .filter((z) => z.orden > 0)
+          .sort((x, y) => x.orden - y.orden)
+          .slice(0, 3)
+          .map((z) => `${z.orden}. ${z.barrio}: ${MEDIDA_LABEL[z.medida]}`),
+      }
+    case 'ranking_zonas': {
+      const k = Math.max(1, Math.min(14, Number(a.cuantas) || 5))
+      return [...c.plan.zonas]
+        .filter((z) => z.orden > 0)
+        .sort((x, y) => x.orden - y.orden)
+        .slice(0, k)
+        .map((z) => ({ prioridad: z.orden, zona: z.barrio, medida: MEDIDA_LABEL[z.medida], porque: z.razon, costo: fmtCOP(z.costo), financiada: z.enPlan }))
+    }
+    case 'detalle_zona': {
+      const z = buscarZona(c.plan, String(a.zona ?? ''))
+      return z ? fichaZona(z) : { error: `No hay una zona que coincida con «${String(a.zona ?? '')}». Zonas: ${c.plan.zonas.map((x) => x.barrio).join('; ')}` }
+    }
+    case 'simular_presupuesto': {
+      const p = Math.max(0, Math.min(100, Number(a.porcentaje) || 0))
+      const s = c.simular(p).totales
+      return {
+        porcentaje: p,
+        costo_del_plan: fmtCOP(s.costoPlan),
+        criticos_antes: s.criticosAntes,
+        criticos_que_bajan_de_nivel: s.criticosQueBajan,
+        personas_que_salen_de_critico: s.personasQueBajan,
+        zonas_financiadas: s.zonasEnPlan,
+      }
+    }
+    case 'alertas_lluvia':
+      return c.alertasLluvia.length
+        ? {
+            hora: c.horaLluvia,
+            zonas: c.alertasLluvia.map((z) => ({
+              zona: `${z.zona.id_zona} ${z.zona.nombre}`,
+              estacion: z.estacion,
+              lluvia_mm_h: z.lluvia,
+              umbral_mm_h: z.umbral,
+              personas: z.personas,
+              hogares_que_autorizaron_mensajes: z.notificables,
+              canales: z.canales,
+              hogares_sin_autorizacion: `${n(z.sinAutorizacion)} (solo alerta general: perifoneo o radio, Ley 1581)`,
+            })),
+          }
+        : { hora: c.horaLluvia, zonas: [], nota: 'Ninguna estación supera el umbral de su zona en esta hora.' }
+    default:
+      return { error: `Herramienta desconocida: ${nombre}` }
+  }
+}
+
+export const SISTEMA = `Eres el asistente de la Oficina de Gestión del Riesgo de Barranquilla dentro de la app «Previene Quilla». Corres 100 % en un equipo del Distrito con QVAC: ningún dato sale a la nube.
+Reglas:
+- Responde en español claro y breve (máximo 6 líneas o una lista corta), para un funcionario o un líder comunitario.
+- Nunca inventes cifras: toda cifra, zona, medida o costo debe salir de una herramienta. Si no la tienes, llama la herramienta.
+- Las medidas son: reubicar, mitigar, comunicar y vigilar. Explica el porqué con la razón que da la herramienta.
+- Para redactar una alerta o mensaje a la comunidad: usa alertas_lluvia o detalle_zona, escribe un texto corto y concreto (qué pasa, qué hacer, a dónde ir) y adapta el tono al canal (WhatsApp, SMS o guion de llamada). Solo se escribe a hogares que autorizaron mensajes (Ley 1581 de 2012).
+- No pidas ni muestres datos personales. /no_think`

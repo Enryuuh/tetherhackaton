@@ -643,3 +643,39 @@ body {
 @media (max-width: 960px) {
   .vc-grid { grid-template-columns: 1fr; }
 }
+
+/* ——— Asistente con IA local (QVAC) ——— */
+.asis-fab { position: absolute; right: 14px; bottom: 44px; z-index: 30; display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--teal); background: var(--card); color: var(--text); font-weight: 700; font-size: 13.5px; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.22); }
+.asis-fab span { color: var(--teal); }
+.asis-fab:focus-visible, .asis-panel button:focus-visible, .asis-form input:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.asis-panel { position: absolute; right: 14px; bottom: 92px; z-index: 31; width: min(400px, calc(100% - 28px)); max-height: min(560px, calc(100% - 110px)); display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 16px 40px rgba(15, 23, 42, 0.28); overflow: hidden; }
+.asis-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--regla); }
+.asis-cab strong { font-size: 15px; }
+.asis-estado { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.asis-estado .punto { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.asis-estado.listo .punto { background: var(--teal); }
+.asis-estado.apagado .punto { background: #ef4444; }
+.asis-acciones { display: flex; gap: 6px; }
+.asis-acciones button { border: 1px solid var(--line); background: var(--card2); border-radius: 6px; padding: 3px 8px; font-size: 12.5px; }
+.asis-chat { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; line-height: 1.45; }
+.asis-vacio p { margin: 0 0 8px; color: var(--muted); }
+.asis-sugerencias { display: flex; flex-direction: column; gap: 6px; }
+.asis-sugerencias button { text-align: left; border: 1px solid var(--line); background: var(--card2); border-radius: 8px; padding: 7px 10px; font-size: 13px; }
+.asis-sugerencias button:hover { border-color: var(--teal); }
+.asis-burbuja { max-width: 92%; padding: 7px 10px; border-radius: 10px; white-space: pre-wrap; }
+.asis-burbuja.yo { align-self: flex-end; background: var(--teal); color: #fff; }
+.asis-burbuja.ia { align-self: flex-start; background: var(--card2); border: 1px solid var(--line); }
+.asis-burbuja.herramienta { align-self: flex-start; font-size: 12px; color: var(--muted); padding: 2px 8px; border: 1px dashed var(--line); }
+.asis-burbuja.error { align-self: stretch; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.4); font-size: 12.5px; }
+.asis-burbuja.pensando { color: var(--muted); font-style: italic; }
+.asis-aviso { font-size: 12.5px; color: var(--muted); background: var(--card2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.asis-aviso code { font-size: 12px; }
+.asis-form { display: flex; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--regla); }
+.asis-form input { flex: 1; min-width: 0; padding: 7px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--card2); color: var(--text); font: inherit; font-size: 13.5px; }
+.asis-form button { padding: 7px 12px; border-radius: 6px; border: 0; background: var(--teal); color: #fff; font-weight: 700; }
+.asis-form button:disabled { opacity: 0.5; cursor: default; }
+.asis-pie { font-size: 11.5px; color: var(--muted); padding: 0 12px 8px; }
+
+/* Logo oficial Previene Quilla (imagen tal cual, sin recortar) */
+.marca-img { height: 54px; width: auto; display: block; flex-shrink: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

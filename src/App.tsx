@@ -14,6 +14,7 @@ import Indicadores from './components/Indicadores'
 import ListaInmuebles from './components/ListaInmuebles'
 import LimpiezaPanel from './components/LimpiezaPanel'
 import AlertaLluvia from './components/AlertaLluvia'
+import Asistente from './components/Asistente'
 import { ETIQUETA_VARIABLE } from './components/etiquetas'
 import { AMENAZA_BASE, PESOS_DEFAULT, SIN_DATO, VULN_ESTADO, VULN_MATERIAL } from './model/risk'
 import { COSTO_UNITARIO, REDUCCION_AMENAZA_MITIGAR, REDUCCION_REUBICAR, REDUCCION_VS_COMUNICAR } from './model/measures'
@@ -363,14 +364,9 @@ export default function App() {
     <div className="app">
       <header className="top-bar limpia">
         <div className="marca">
-          <svg className="marca-logo" viewBox="0 0 40 40" aria-hidden="true">
-            <rect x="1" y="1" width="38" height="38" rx="5" />
-            <path d="M6 27c5-6 9-12 14-12s7 4 14 2" />
-            <path d="M6 33c6-4 10-8 15-8s8 3 13 2" />
-            <path d="M24 6c2.6 3.4 4 5.6 4 7.4a4 4 0 0 1-8 0c0-1.8 1.4-4 4-7.4z" className="gota" />
-          </svg>
+          <img className="marca-img" src="/marca/previene-quilla.png" alt="Previene Quilla" width="1536" height="1024" />
           <div>
-            <h1>Barranquilla Previene</h1>
+            <h1 className="sr-only">Previene Quilla</h1>
             <div className="brand">
               {esReto
                 ? `${data.length} inmuebles · ${r.zonas.length} zonas de amenaza`
@@ -786,6 +782,18 @@ export default function App() {
               <b>No hay datos para mostrar</b>
               <span>Carga un GeoJSON o CSV en la pestaña «Datos».</span>
             </div>
+          )}
+          {esReto && (
+            <Asistente
+              contexto={{
+                plan: r,
+                presupuesto,
+                pct: costoTotal > 0 ? (presupuesto / costoTotal) * 100 : pct,
+                simular: (p) => evaluar(datos, { ...base, presupuesto: (costoTotal * p) / 100 }),
+                alertasLluvia,
+                horaLluvia: serie?.horas[horaLluvia] ?? '',
+              }}
+            />
           )}
           {verLogin && <Login onEntrar={entrar} onDemo={() => (setRol('funcionario'), setVerLogin(false))} onCerrar={() => setVerLogin(false)} />}
           {zona && (
