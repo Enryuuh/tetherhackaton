@@ -19,6 +19,17 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 12:25 · Tests: coherencia de los datos reales
+- **Revisión:** las 7.812 manzanas no tienen valores imposibles. No hay IDs ni coordenadas repetidos, ni hogares sin personas, y el promedio va de 1 a 8 personas por hogar (rango real: 5–3.551 personas y 3–860 hogares por manzana; pisos de 1 a 25).
+- **Qué:** 3 pruebas nuevas en `src/data/datos.test.ts` para que una regeneración del pipeline no rompa esto sin aviso:
+  - en cada manzana, personas ≥ hogares y como mucho 8 personas por hogar;
+  - los totales de manzanas y personas de cada barrio en `barrios.geojson` cuadran con las manzanas;
+  - la población total es la del README: 1.114.754 personas en 7.812 manzanas.
+- **Resultado:** 76/76.
+- **Para Ronaldo:** si regeneras los datos y cambia la población total, actualiza el README y esta prueba.
+- **Archivos:** `src/data/datos.test.ts`, esta bitácora.
+- **PR:** pendiente.
+
 ## 2026-12-09 12:10 · Modelo: la localidad de cada zona es la de la mayoría de su gente
 - **Hallazgo:**
   - 273 manzanas tienen una localidad distinta a la de su barrio, porque 22 barrios cruzan el límite entre dos localidades.

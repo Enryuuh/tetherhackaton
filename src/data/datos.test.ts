@@ -229,3 +229,32 @@ describe('barrio asignado por cercanía (trazabilidad por zona)', () => {
     expect(r.zonas.reduce((a, z) => a + z.fueraDeBarrio, 0)).toBe(marcadas)
   })
 })
+
+describe('coherencia de los datos reales', () => {
+  it('cada manzana tiene al menos una persona por hogar y no más de 8', () => {
+    for (const f of real.features) {
+      const p = f.properties as { id: string; personas: number; hogares: number }
+      expect(p.personas, p.id).toBeGreaterThanOrEqual(p.hogares)
+      expect(p.personas / p.hogares, p.id).toBeLessThanOrEqual(8)
+    }
+  })
+
+  it('los totales por barrio de barrios.geojson cuadran con las manzanas', () => {
+    const suma = new Map<string, { n: number; p: number }>()
+    for (const f of real.features) {
+      const b = String(f.properties.barrio)
+      const s = suma.get(b) ?? { n: 0, p: 0 }
+      suma.set(b, { n: s.n + 1, p: s.p + Number(f.properties.personas) })
+    }
+    for (const f of barrios.features) {
+      const s = suma.get(String(f.properties.barrio)) ?? { n: 0, p: 0 }
+      expect(Number(f.properties.manzanas), String(f.properties.barrio)).toBe(s.n)
+      expect(Number(f.properties.personas), String(f.properties.barrio)).toBe(s.p)
+    }
+  })
+
+  it('la población total es la que cita el README (1.114.754 personas en 7.812 manzanas)', () => {
+    expect(real.features).toHaveLength(7812)
+    expect(real.features.reduce((a, f) => a + Number(f.properties.personas), 0)).toBe(1114754)
+  })
+})
