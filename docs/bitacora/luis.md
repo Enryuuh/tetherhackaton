@@ -19,6 +19,13 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 10:40 · Pregunta 2: la barra «Después del plan» no aparenta un resultado antes de ejecutar
+- **Problema:** antes de pulsar «Ejecutar plan», la barra «Después del plan» mostraba los mismos colores que «Antes», lo que se leía como «el plan no cambia nada».
+- **Qué:** hasta que se ejecuta el plan, la barra sale en gris tenue (`.barra-sin-ejecutar`) y la etiqueta dice «Después del plan · sin ejecutar». Al ejecutarlo vuelve a sus colores.
+- **Probado:** en el navegador, antes y después de «Ejecutar plan». Build OK, 72/72.
+- **Archivos:** `src/components/KeyAnswers.tsx`, `src/styles.css`, esta bitácora.
+- **PR:** pendiente.
+
 ## 2026-12-09 10:25 · README: el mapa muestra 179 barrios oficiales, no 212
 - **Qué:** el README (funcionalidad «01 · Mapa interactivo») decía «212 barrios», la cifra de la capa OSM anterior. Desde que el pipeline usa el POT (capa U-17) son **179 barrios oficiales**. 178 tienen manzanas censadas y el único sin datos es Villa San Carlos II, por eso el encabezado de la app dice «en 178 barrios».
 - **Para Pimienta:** `docs/arquitectura-demo.md` (líneas 47, 170 y 576) y `docs/investigacion/respaldo.md` (líneas 35, 89 y 150) siguen diciendo «212 barrios». Debe decir «179 barrios oficiales del POT (178 con manzanas censadas)». Además, la fuente de `barrios.geojson` ya no es «OSM admin9» sino el «POT, capa 91 (U-17)».

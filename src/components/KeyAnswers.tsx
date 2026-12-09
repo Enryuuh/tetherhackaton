@@ -128,8 +128,10 @@ export default function KeyAnswers({ r, despues, unidad = 'inmuebles', onZona }:
         </div>
         <div className="small muted">Antes</div>
         <BarraNiveles niveles={t.nivelesAntes} total={t.inmuebles} />
-        <div className="small muted">Después del plan</div>
-        <BarraNiveles niveles={despues ? t.nivelesDespues : t.nivelesAntes} total={t.inmuebles} />
+        <div className="small muted">Después del plan{!despues && ' · sin ejecutar'}</div>
+        <div className={despues ? undefined : 'barra-sin-ejecutar'}>
+          <BarraNiveles niveles={despues ? t.nivelesDespues : t.nivelesAntes} total={t.inmuebles} />
+        </div>
         {!despues && <div className="small hint">Pulsa «Ejecutar plan» para ver el resultado</div>}
       </section>
     </div>
