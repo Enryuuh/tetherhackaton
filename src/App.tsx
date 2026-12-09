@@ -255,6 +255,7 @@ export default function App() {
   }, [dataset])
 
   useEffect(() => {
+    if (SOLO_CONSULTA) return
     cargarClima().then((s) => s && setClimaD(derivar(s)))
   }, [])
 

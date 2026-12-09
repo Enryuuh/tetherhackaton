@@ -81,6 +81,19 @@ const RADIO: ExpressionSpecification = ['interpolate', ['linear'], ['zoom'], 11,
 const RADIO_HALO: ExpressionSpecification = ['interpolate', ['linear'], ['zoom'], 11, ['+', 2.5, ['*', 2.2, ['get', 'r']]], 14, ['+', 3.5, ['*', 5, ['get', 'r']]], 17, ['+', 4, ['*', 10, ['get', 'r']]]]
 const VACIO: FeatureCollection = { type: 'FeatureCollection', features: [] }
 const COLOR_SIN = '#64748b'
+
+// Caché en memoria para capas estáticas grandes (evita re-descargar al cambiar tema o abrir /consulta)
+const CACHE_GEO = new Map<string, Promise<FeatureCollection>>()
+function cargarGeoCache(url: string): Promise<FeatureCollection> {
+  let p = CACHE_GEO.get(url)
+  if (!p) {
+    p = fetch(url)
+      .then((r) => (r.ok ? r.json() : VACIO))
+      .catch(() => VACIO)
+    CACHE_GEO.set(url, p)
+  }
+  return p
+}
 /** Peso de cada inmueble en el calor de riesgo: el puntaje al cuadrado, para que pesen más los críticos. */
 const PESO_CALOR = (prop: 'score' | 'scoreD'): ExpressionSpecification => ['^', ['/', ['get', prop], 100], 2]
 
@@ -593,6 +606,7 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
   const pendientes = useRef<(() => void)[]>([])
   const cuandoListo = (fn: () => void) => (listo.current ? fn() : pendientes.current.push(fn))
   const encuadradoId = useRef<string | null>(null)
+  const cargadas = useRef(new Set<string>())
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState(false)
 
@@ -630,12 +644,13 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       const d = datosRef.current
       tematizarBase(map, claro)
       registrarIconos(map)
-      map.addSource('inmuebles', { type: 'geojson', data: aGeoJSON(d.inmuebles) })
-      map.addSource('zonas', { type: 'geojson', data: etiquetas(d.zonas, d.inmuebles) })
-      map.addSource('barrios', { type: 'geojson', data: barriosConRiesgo(d.barrios, d.zonas, d.inmuebles), promoteId: 'barrio' })
+      // Se inician vacías: el efecto de datos las llena una sola vez (evita doble cálculo y doble setData)
+      map.addSource('inmuebles', { type: 'geojson', data: VACIO })
+      map.addSource('zonas', { type: 'geojson', data: VACIO })
+      map.addSource('barrios', { type: 'geojson', data: VACIO, promoteId: 'barrio' })
 
-      // Polígonos oficiales de los 179 barrios de Barranquilla (POT U-17) como base seccionada para el sample
-      map.addSource('barrios-ciudad', { type: 'geojson', data: '/data/real/barrios.geojson' })
+      // Polígonos oficiales de los 179 barrios de Barranquilla (se cargan bajo demanda con caché en memoria)
+      map.addSource('barrios-ciudad', { type: 'geojson', data: VACIO })
       map.addLayer({
         id: 'barrios-ciudad-fill',
         type: 'fill',
@@ -841,9 +856,8 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         layout: { 'line-cap': 'butt', 'line-join': 'round' },
         paint: { 'line-color': '#e0f2fe', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1, 15, 2.4], 'line-opacity': 0.9, 'line-dasharray': FLUJO[0] },
       })
-      // Zonas oficiales de inundación del Distrito (POT U-11): en Barranquilla el arroyo corre por la
-      // calle, así que estas franjas son las calles que se vuelven río. OSM casi no las tiene.
-      map.addSource('inundacion-pot', { type: 'geojson', data: '/data/real/inundacion_pot.geojson' })
+      // Zonas oficiales de inundación del Distrito (POT U-11): se cargan bajo demanda (~872 KB) solo cuando se activan
+      map.addSource('inundacion-pot', { type: 'geojson', data: VACIO })
       map.addLayer({
         id: 'inundacion-pot',
         type: 'fill',
@@ -866,9 +880,8 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
           'line-opacity': 0.85,
         },
       })
-      // Influencia de arroyos del Distrito: dónde el arroyo ya está canalizado y dónde no. Solo se
-      // dibuja el borde de lo NO canalizado (ahí la canalización sigue pendiente); lo canalizado va en el tooltip.
-      map.addSource('arroyos-estado', { type: 'geojson', data: '/data/real/arroyos_estado.geojson' })
+      // Influencia de arroyos del Distrito (~807 KB): se carga bajo demanda solo en capas de ciudad o Calor y cauces
+      map.addSource('arroyos-estado', { type: 'geojson', data: VACIO })
       map.addLayer({
         id: 'arroyos-estado',
         type: 'fill',
@@ -925,7 +938,7 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
           paint: { 'text-color': '#7dd3fc', 'text-halo-color': '#08121f', 'text-halo-width': 1.6 },
         })
       }
-      map.addSource('hex', { type: 'geojson', data: mallaHexagonal(d.inmuebles, d.zonas) })
+      map.addSource('hex', { type: 'geojson', data: VACIO })
       map.addLayer({
         id: 'hex-fill',
         type: 'fill',
@@ -1188,11 +1201,14 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
 
       listo.current = true
       pendientes.current.splice(0).forEach((fn) => fn())
-      map.once('idle', () => setCargando(false))
+      // Oculta el spinner en cuanto arranca el primer render (sin bloquear esperando cada tesela lejana)
+      map.once('render', () => setCargando(false))
+      setTimeout(() => setCargando(false), 600)
     })
     return () => {
       listo.current = false
       pendientes.current = []
+      cargadas.current.clear()
       tooltip.remove()
       map.remove()
       mapRef.current = null
@@ -1239,6 +1255,18 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       const verPoligonos = !!amenaza && modoReto === 'zonas'
       const verCalor = !!amenaza && modoReto === 'zonas'
       const verPuntos = !tresDRef.current && (!publico || (!!amenaza && modoReto === 'puntos'))
+      const asegurarGeo = (sourceId: string, url: string) => {
+        if (cargadas.current.has(sourceId)) return
+        cargadas.current.add(sourceId)
+        cargarGeoCache(url).then((g) => {
+          if (listo.current && mapRef.current === map) (map.getSource(sourceId) as GeoJSONSource | undefined)?.setData(g)
+        })
+      }
+      if (amenaza) asegurarGeo('barrios-ciudad', '/data/real/barrios.geojson')
+      if (capasCiudad || verPoligonos) {
+        asegurarGeo('inundacion-pot', '/data/real/inundacion_pot.geojson')
+        asegurarGeo('arroyos-estado', '/data/real/arroyos_estado.geojson')
+      }
       for (const id of ['barrios-ciudad-fill', 'barrios-ciudad-line'])
         if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis(!!amenaza))
       for (const id of ['hex-fill', 'hex-borde'])
