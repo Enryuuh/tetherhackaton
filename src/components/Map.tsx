@@ -332,6 +332,28 @@ function nucleo(items: InmuebleEvaluado[]): LngLatBounds {
   return b
 }
 
+/**
+ * Margen real que tapan los controles flotantes: mide los botones de arriba y la leyenda abierta
+ * de abajo (en el proyector la leyenda ocupa ~25 % del alto y tapaba la ladera sur).
+ */
+function margenesOcupados(map: MLMap) {
+  const cont = map.getContainer()
+  const r = cont.getBoundingClientRect()
+  const H = r.height || 1
+  let top = 16
+  let bottom = 16
+  const wrap = cont.closest('.map-wrap')
+  if (wrap)
+    for (const el of Array.from(wrap.children) as HTMLElement[]) {
+      if (el.contains(cont) || el.classList.contains('panel')) continue
+      const e = el.getBoundingClientRect()
+      if (!e.height || !e.width) continue
+      if (e.top - r.top < H / 2) top = Math.max(top, e.bottom - r.top + 12)
+      else bottom = Math.max(bottom, r.bottom - e.top + 12)
+    }
+  return { top: Math.min(top, H * 0.3), bottom: Math.min(bottom, H * 0.35), left: 20, right: 20 }
+}
+
 /** Cámara inclinada sobre una caja: deja aire arriba (botones) y abajo (rótulos y leyenda). */
 function encuadre3D(map: MLMap, b: LngLatBounds, duracion: number, acercar = 0.35) {
   const alto = map.getContainer().clientHeight
@@ -775,9 +797,8 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         encuadrado.current = n
         const b = new LngLatBounds()
         inmuebles.forEach((e) => b.extend([e.inmueble.lon, e.inmueble.lat]))
-        // Margen para los botones de arriba y la leyenda de abajo
-        const alto = map.getContainer().clientHeight
-        map.fitBounds(b, { padding: { top: Math.min(70, alto * 0.12), bottom: Math.min(120, alto * 0.1), left: 20, right: 20 }, duration: 0 })
+        // Margen para los botones de arriba y la leyenda de abajo, medidos en pantalla
+        map.fitBounds(b, { padding: margenesOcupados(map), duration: 0 })
       }
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -861,7 +882,7 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         if (datosRef.current.despues && !plan.isEmpty()) encuadre3D(map, plan, 1300, 0.2)
         else encuadre3D(map, b, 1300)
       }
-      else map.fitBounds(b, { pitch: 0, bearing: 0, padding: { top: 70, bottom: 70, left: 20, right: 20 }, duration: 900 })
+      else map.fitBounds(b, { pitch: 0, bearing: 0, padding: margenesOcupados(map), duration: 900 })
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tresD])

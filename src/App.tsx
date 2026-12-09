@@ -52,8 +52,8 @@ export default function App() {
   const [buscar, setBuscar] = useState('')
   const [localidad, setLocalidad] = useState('')
   const [verAlertas, setVerAlertas] = useState(false)
-  // En el celular la leyenda arranca plegada para dejar ver el mapa
-  const [movil] = useState(() => window.matchMedia('(max-width: 900px)').matches)
+  // En el celular y en el proyector (720 px de alto) la leyenda arranca plegada para dejar ver la ciudad entera
+  const [movil] = useState(() => window.matchMedia('(max-width: 900px), (max-height: 760px)').matches)
   // Cómo se ve el mapa: color de los puntos y vista 3D por barrio
   const [vista, setVista] = useState<VistaMapa>('riesgo')
   const [tresD, setTresD] = useState(false)

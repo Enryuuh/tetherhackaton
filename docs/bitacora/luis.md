@@ -19,6 +19,16 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-08 23:55 · Proyector: el mapa encuadra la ciudad entera sin que la tapen los controles
+- **Qué:**
+  - El encuadre inicial y la vuelta a 2D del mapa miden en pantalla los botones de arriba y la leyenda de abajo (`margenesOcupados` en `Map.tsx`), en vez de usar márgenes fijos.
+  - En pantallas de poca altura (≤ 760 px, como el proyector de 1280×720), la leyenda arranca plegada, igual que en el celular. Se abre con «Leyenda».
+- **Por qué:** a 1280×720 la leyenda abierta ocupaba cerca del 25 % del alto del mapa y tapaba la ladera suroccidental, donde está El Bosque, la zona #2 de la Pregunta 1.
+- **Archivos:** `src/components/Map.tsx`, `src/App.tsx` (estado inicial de la leyenda).
+- **Cómo probarlo:** `npm run build && npm run preview`. Con la ventana a 1280×720, debe verse la ciudad completa de norte a sur y la leyenda plegada.
+- **README actualizado:** no aplica.
+- **PR:** pendiente.
+
 ## 2026-12-08 23:45 · Las zonas «Vigilar» ya no salen como «Sin presupuesto»
 - **Qué:**
   - Nueva función `soloMonitoreo(z)` en `src/model/prioritize.ts`. La usan el modelo, `App.tsx`, la Pregunta 1 y el panel de zona.
