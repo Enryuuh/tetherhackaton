@@ -19,6 +19,22 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 11:55 · Rendimiento: el GeoJSON pesa 5,8 MB sin comprimir y 225 KB con gzip
+- **Medición (build de producción, `vite preview`):** HTML listo en 130 ms. Lo que más pesa:
+
+| Archivo | Sin comprimir | Con gzip -9 |
+|---|---|---|
+| `data/real/inmuebles.geojson` | 5.770 KB | 225 KB |
+| `data/real/inundacion_pot.geojson` | 869 KB | 61 KB |
+| `data/real/arroyos_estado.geojson` | 806 KB | 145 KB |
+| `data/real/barrios.geojson` | 157 KB | 30 KB |
+| JS (`index-*.js`) | 1.368 KB | 385 KB (transferido) |
+
+- **Riesgo para la demo:** si el servidor no comprime los `.geojson`, en la red del evento se bajan 5,8 MB antes de ver el mapa, 25 veces más que comprimido. `vite preview` no los comprime y el repo no tiene `vercel.json`.
+- **Para Maxy (deploy):** en el deploy de Vercel, revisar que `/data/real/inmuebles.geojson` llegue comprimido: en las DevTools del navegador, pestaña Red, columna «Content-Encoding» = `br` o `gzip`. Si llega sin comprimir, servirlo como `.json` (Vercel siempre comprime `application/json`) o fijar en `vercel.json` el encabezado `Content-Type: application/json` para `/data/(.*).geojson`. Por verificar el día del deploy.
+- **Archivos:** solo esta bitácora.
+- **PR:** pendiente.
+
 ## 2026-12-09 11:40 · Contraste: todo el texto pasa WCAG AA
 - **Cómo:** script en el navegador que calcula la relación de contraste de cada texto visible contra su fondo real (incluye el panel de zona abierto y los desplegables abiertos), con umbral AA: 4,5:1 para texto normal y 3:1 para grande.
 - **Fallaban 2:**
