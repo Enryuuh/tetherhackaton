@@ -19,6 +19,16 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 05:20 · README: guion de la demo con las cifras que muestra la app hoy
+- **Qué:** el guion del pitch en el README (sección 6) decía «con $20 mil M, 32 de 49 críticos bajan» y «en lluvias los críticos se multiplican por 4». Se comprobó en la app con datos reales:
+  - en año normal hay 31 manzanas críticas (4.254 personas);
+  - con «Lluvias», 53 (8.259 personas), es decir ×1,7, no ×4;
+  - con «Sequía», 34.
+- El guion ahora usa el top 3 actual, el ejemplo de la manzana de Me Quejo (75,5, que el Distrito también pone en riesgo alto), «50 % = $60,3 mil M → 11 de 31, −15 %» y «lluvias: de 31 a 53».
+- **Aviso a Steven:** si `docs/pitch.md` usa el «×4» de lluvias, cambiarlo por «de 31 a 53 manzanas críticas».
+- **Archivos:** `README.md` (sección 6, guion).
+- **PR:** pendiente.
+
 ## 2026-12-09 05:05 · Panel de zona: el incendio se presenta como indicador satelital, no como mapa oficial
 - **Qué:** en las zonas con incendio como amenaza dominante (datos reales), el panel agrega una nota bajo la razón: Barranquilla no publica un mapa oficial de amenaza por incendio. El nivel es un indicador hecho con focos de calor satelitales (NASA FIRMS, 2001–2025) y vegetación de ESA WorldCover; cada foco tiene ~375 m de precisión y puede ser una quema de lote o de basura.
 - **Por qué:** dos de las tres primeras zonas son de incendio (Villas de San Pablo y Villanueva). El jurado debe ver en la app, no solo en `FUENTES.md`, qué tan firme es esa amenaza frente a las de inundación y deslizamiento, que sí son oficiales (POT).

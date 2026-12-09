@@ -471,10 +471,10 @@ git push origin pulido/<tu-nombre>
 ### Guion del pitch (5 min)
 1. **(45 s) Problema:** las tres amenazas, con un dato real verificado por cada una.
 2. **(2 min 30 s) Demo:**
-   - Pregunta 1: el ranking y la razón de la zona #1.
-   - Clic en un inmueble: «este 72 sale de…».
-   - **Ejecutar plan:** «con $20 mil M, 32 de 49 críticos bajan de nivel».
-   - **Clima:** clic en octubre → «en temporada de lluvias los críticos se multiplican por 4; el plan se reordena solo».
+   - Pregunta 1: el top 3 (Villas de San Pablo, El Bosque, Villanueva) y la razón de cada una.
+   - Clic en una manzana crítica de Me Quejo: «este 75,5 sale de amenaza 0,85 × vulnerabilidad…, y el mapa oficial del Distrito también la pone en riesgo alto».
+   - **Ejecutar plan:** «con $60,3 mil M (el 50 %), 11 de 31 manzanas críticas bajan de nivel y las personas en riesgo bajan 15 %».
+   - **Clima:** clic en «Lluvias» → «en temporada de lluvias las manzanas críticas pasan de 31 a 53 (de 4.254 a 8.259 personas); el plan se reordena solo».
    - Mover el presupuesto y el peso social para mostrar que la herramienta sirve para decidir.
 3. **(1 min) Cómo funciona:** fórmula, datos abiertos y que acepta cualquier dataset.
 4. **(45 s) Impacto y siguiente paso:** integración con la Oficina de Gestión del Riesgo, datos catastrales oficiales y alertas.
