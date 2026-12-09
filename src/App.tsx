@@ -489,7 +489,7 @@ export default function App() {
               )}
               <span className="muted ley-nota">
                 {tresD
-                  ? 'Altura: personas-equivalentes en riesgo del barrio (Σ riesgo × personas) · color: riesgo promedio'
+                  ? 'Altura: cuánta gente hay en riesgo en el barrio (más personas y más riesgo, columna más alta) · color: riesgo promedio · al ejecutar el plan, las columnas bajan'
                   : `${barrios ? 'Relleno: riesgo promedio del barrio · ' : ''}punto: ${fuente === 'real' ? 'manzana' : 'inmueble'} (tamaño = personas)${vista === 'riesgo' ? ' · resplandor rojo: crítico' : ` · color del punto: ${vista}`}`}
               </span>
             </div>

@@ -19,6 +19,14 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 06:25 · Vista 3D: la leyenda explica la altura en palabras
+- **Qué:** la nota de la leyenda en 3D decía «Altura: personas-equivalentes en riesgo del barrio (Σ riesgo × personas)». Ahora dice «Altura: cuánta gente hay en riesgo en el barrio (más personas y más riesgo, columna más alta) · color: riesgo promedio · al ejecutar el plan, las columnas bajan». El cálculo no cambia.
+- **Revisado sin cambios:**
+  - Los modos «Amenaza» y «Medida» del mapa coinciden con su leyenda.
+  - En 3D, la columna más alta es Villas de San Pablo (20.428 personas expuestas), lo que cuadra con el ranking.
+- **Archivos:** `src/App.tsx` (solo el texto de la leyenda), esta bitácora.
+- **PR:** pendiente.
+
 ## 2026-12-09 06:10 · Reportar: la leyenda se pliega mientras se llena el reporte
 - **Qué:** el formulario «Nuevo reporte ciudadano» aparecía encima de la leyenda desplegada y la tapaba a medias. Ahora la leyenda se pliega mientras el formulario está abierto, igual que con el panel de zona o el de alertas, y vuelve a abrirse al cerrarlo.
 - **Revisado sin cambios:** el flujo de reporte. Se toca el mapa, se elige el tipo, el texto es opcional y la nota dice que es una demostración que no cambia el puntaje.
