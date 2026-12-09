@@ -791,6 +791,7 @@ export default function App() {
           {zona && (
             <ZonePanel
               onVisita={sesion && funcionario ? guardarVisita : undefined}
+              onAgendarEnCampo={() => setVistaPrincipal('campo')}
               zona={zona}
               inmueble={funcionario ? inmueble : null}
               publico={!funcionario}

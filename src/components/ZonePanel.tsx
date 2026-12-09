@@ -11,6 +11,7 @@ import { TIPO_REPORTE_LABEL, type Reporte } from '../data/reportes'
 import { codigoDane, fuenteLegible, TIPO_FUENTE_LABEL, VARIABLES_FUENTE } from '../data/fuentes'
 import { ETIQUETA_VARIABLE } from './etiquetas'
 import { imprimirFicha } from './ficha'
+import { recomendarAgendamiento, URGENCIA_COLOR, URGENCIA_LABEL } from '../model/agendamiento'
 
 interface Props {
   zona: Zona
@@ -26,6 +27,8 @@ interface Props {
   posicion?: number
   /** Registrar visita de campo (solo con sesión de funcionario en Supabase) */
   onVisita?: (v: Visita) => Promise<void>
+  /** Abrir vista de Funcionario de Campo para agendar este inmueble */
+  onAgendarEnCampo?: () => void
   onClose: () => void
 }
 
@@ -122,9 +125,10 @@ function Trazabilidad({ fuentes, id }: { fuentes: Record<string, string>; id: st
   )
 }
 
-function Desglose({ e, z, pesos, unidad, posicion, onVisita }: { e: InmuebleEvaluado; z: Zona; pesos: Pesos; unidad: string; posicion?: number; onVisita?: (v: Visita) => Promise<void> }) {
+function Desglose({ e, z, pesos, unidad, posicion, onVisita, onAgendarEnCampo }: { e: InmuebleEvaluado; z: Zona; pesos: Pesos; unidad: string; posicion?: number; onVisita?: (v: Visita) => Promise<void>; onAgendarEnCampo?: () => void }) {
   const r = e.riesgo
   const i = e.inmueble
+  const rec = recomendarAgendamiento(e)
   return (
     <div className="desglose">
       <div className="row between">
@@ -211,32 +215,53 @@ function Desglose({ e, z, pesos, unidad, posicion, onVisita }: { e: InmuebleEval
         </div>
       )}
       {i.fuentes && <Trazabilidad fuentes={i.fuentes} id={i.id} />}
-      {i.reto && (
-        <div className="row gap wrap">
+      <div className="campo-agente">
+        <div className="row between gap wrap">
+          <span className="campo-canal">
+            <b>Contacto óptimo: {rec.canalOptimo}</b>
+            {rec.canalRespaldo ? <span className="muted"> · respaldo {rec.canalRespaldo}</span> : null}
+          </span>
+          <span className="chip" style={{ background: URGENCIA_COLOR[rec.urgencia] }}>
+            {URGENCIA_LABEL[rec.urgencia]}
+          </span>
+        </div>
+        <div className="small muted">{rec.razon}</div>
+      </div>
+      <div className="row gap wrap">
+        {i.reto && (
           <button className="btn" onClick={() => imprimirFicha(e, z, pesos.fisica)}>
             🖨 Ficha para la familia
           </button>
-          {onVisita && <FormVisita key={i.id} id={i.id} onVisita={onVisita} />}
-        </div>
-      )}
+        )}
+        {onAgendarEnCampo && (
+          <button className="btn" onClick={onAgendarEnCampo}>
+            📅 Agendar cita
+          </button>
+        )}
+        {i.reto && onVisita && <FormVisita key={i.id} id={i.id} onVisita={onVisita} />}
+      </div>
     </div>
   )
 }
 
-export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmuebles', reportes = [], onBorrarReporte, alerta, publico = false, posicion, onVisita, onClose }: Props) {
+export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmuebles', reportes = [], onBorrarReporte, alerta, publico = false, posicion, onVisita, onAgendarEnCampo, onClose }: Props) {
   const ref = useRef<HTMLElement>(null)
-  // En celular el panel vive dentro del mapa: si la zona se eligió desde la lista de abajo, quedaría fuera de la vista.
   useEffect(() => {
     const el = ref.current
-    if (!el || !window.matchMedia('(max-width: 900px)').matches) return
+    if (!el) return
     el.scrollTop = 0
-    if (el.getBoundingClientRect().top < 0 || el.getBoundingClientRect().top > window.innerHeight * 0.6) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [z.barrio])
+    if (window.matchMedia('(max-width: 760px)').matches) {
+      if (el.getBoundingClientRect().top < 0 || el.getBoundingClientRect().top > window.innerHeight * 0.6) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [z.barrio, inmueble?.inmueble.id])
   return (
     <aside ref={ref} className="panel card">
       <button className="close" onClick={onClose} aria-label="Cerrar">
         ×
       </button>
+      {!publico && inmueble && (
+        <Desglose e={inmueble} z={z} pesos={pesos} unidad={unidad} posicion={posicion} onVisita={onVisita} onAgendarEnCampo={onAgendarEnCampo} />
+      )}
       <div className="eyebrow">
         Prioridad {z.orden}, {/^localidad /i.test(z.localidad) ? z.localidad : `localidad ${z.localidad}`}
       </div>
@@ -347,11 +372,9 @@ export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmueble
       )}
       {publico ? (
         <p className="small hint">Consulta pública: se muestran solo cifras de la zona. El detalle por inmueble y por hogar es solo para funcionarios.</p>
-      ) : inmueble ? (
-        <Desglose e={inmueble} z={z} pesos={pesos} unidad={unidad} posicion={posicion} onVisita={onVisita} />
-      ) : (
+      ) : !inmueble ? (
         <p className="small hint">Haz clic en un punto del mapa o en la lista de inmuebles para ver por qué tiene ese riesgo.</p>
-      )}
+      ) : null}
     </aside>
   )
 }
