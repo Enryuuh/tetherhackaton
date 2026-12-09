@@ -55,6 +55,7 @@ export default function KeyAnswers({ r, despues, onZona }: Props) {
   const bajan = useAnimado(despues ? t.criticosQueBajan : 0)
   const reduccion = t.personasRiesgoAntes > 0 ? Math.round((1 - t.personasRiesgoDespues / t.personasRiesgoAntes) * 100) : 0
   const atendidas = r.zonas.filter((z) => z.enPlan)
+  const vc = t.vulnerablesCriticos
   const vb = t.vulnerablesQueBajan
   const hayVuln = vb.menores_5 + vb.adultos_mayores + vb.discapacidad > 0
 
@@ -119,7 +120,8 @@ export default function KeyAnswers({ r, despues, onZona }: Props) {
 
           {hayVuln && (
             <div className="small impacto-vuln">
-              Salen de riesgo crítico: <b>{vb.menores_5}</b> menores de 5 · <b>{vb.adultos_mayores}</b> adultos mayores · <b>{vb.discapacidad}</b> con discapacidad.
+              Población vulnerable que sale de riesgo crítico: <b>{vb.menores_5}</b> de {vc.menores_5} niños menores de 5 años ·{' '}
+              <b>{vb.adultos_mayores}</b> de {vc.adultos_mayores} adultos mayores · <b>{vb.discapacidad}</b> de {vc.discapacidad} personas con discapacidad.
             </div>
           )}
 
