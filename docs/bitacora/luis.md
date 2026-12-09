@@ -19,6 +19,18 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 06:40 · Supuestos: párrafo «Datos» con qué es oficial y qué es estimado
+- **Qué:** en «Ajustes avanzados y supuestos», con datos reales, hay un párrafo nuevo, «Datos»:
+  - inundación y deslizamiento salen del POT (U-11 y U-10, Decreto 0893 de 2024);
+  - el incendio es un indicador (NASA FIRMS + ESA WorldCover) porque no hay mapa oficial;
+  - personas y hogares vienen del censo DANE 2018 por manzana, y el estado de la vivienda y la informalidad son estimados del censo y OSM;
+  - las «Áreas en riesgo» y los arroyos canalizados solo son contraste y contexto.
+  - Remite a `FUENTES.md`.
+- **También:** «Prioridad: Σ riesgo × personas (personas-equivalentes)» pasa a «primero va la zona con más gente en más peligro (suma de riesgo × personas de sus manzanas)».
+- **Por qué:** el reto pide trazabilidad. El jurado debe poder ver en la app, en un solo lugar, qué parte del resultado es oficial y qué parte es estimada.
+- **Archivos:** `src/App.tsx` (solo texto de supuestos), esta bitácora.
+- **PR:** pendiente.
+
 ## 2026-12-09 06:25 · Vista 3D: la leyenda explica la altura en palabras
 - **Qué:** la nota de la leyenda en 3D decía «Altura: personas-equivalentes en riesgo del barrio (Σ riesgo × personas)». Ahora dice «Altura: cuánta gente hay en riesgo en el barrio (más personas y más riesgo, columna más alta) · color: riesgo promedio · al ejecutar el plan, las columnas bajan». El cálculo no cambia.
 - **Revisado sin cambios:**

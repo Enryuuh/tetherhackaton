@@ -322,8 +322,16 @@ export default function App() {
               escala use todo el rango aunque los datos vengan agregados por manzana. Con temporada, la amenaza se multiplica por 0,6 a 1,4 según el percentil
               histórico de lluvia, calor y días secos (NASA POWER, 2001–2026). Niveles: bajo &lt;25, medio 25–50, alto 50–75, crítico ≥75.
             </p>
+            {fuente === 'real' && (
+              <p>
+                <b>Datos</b>: inundación y deslizamiento salen de los mapas oficiales del POT (U-11 y U-10, Decreto 0893 de 2024). El incendio es un indicador
+                hecho con focos satelitales (NASA FIRMS) y vegetación (ESA WorldCover), porque no hay mapa oficial. Personas y hogares vienen del censo DANE 2018 por
+                manzana; el estado de la vivienda y la informalidad son estimados a partir del censo (servicios, pobreza) y OpenStreetMap. Las «Áreas en riesgo» y los arroyos canalizados del Distrito solo se usan como contraste y contexto: no entran en la fórmula.
+                Detalle y licencias en <code>public/data/real/FUENTES.md</code>.
+              </p>
+            )}
             <p>
-              <b>Prioridad</b>: Σ riesgo × personas (personas-equivalentes en riesgo). Se financian zonas en ese orden estricto hasta que la siguiente no alcance
+              <b>Prioridad</b>: primero va la zona con más gente en más peligro (suma de riesgo × personas de sus manzanas). Se financian zonas en ese orden estricto hasta que la siguiente no alcance
               (más presupuesto nunca da peor resultado). Los críticos de zonas en vigilar o comunicar reciben mitigación puntual.
             </p>
             <p>
