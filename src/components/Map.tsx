@@ -1214,10 +1214,9 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
         if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis(!!amenaza))
       for (const id of ['hex-fill', 'hex-borde'])
         if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis(verHex))
-      // Oculta la línea sintética reto-cauce (cruza manzanas en diagonal) y usa los arroyos reales del POT por las calles
-      for (const id of ['reto-halo', 'reto-media', 'reto-alta', 'reto-borde', 'arroyos-reales-reto'])
+      // En «Calor y cauces» muestra polígonos y cauces del sample (requisito 2) + arroyos reales del POT
+      for (const id of ['reto-halo', 'reto-media', 'reto-alta', 'reto-borde', 'reto-cauce', 'arroyos-reales-reto'])
         if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis(verPoligonos))
-      if (map.getLayer('reto-cauce')) map.setLayoutProperty('reto-cauce', 'visibility', 'none')
       if (map.getLayer('reto-calor')) {
         map.setLayoutProperty('reto-calor', 'visibility', vis(verCalor))
         map.setPaintProperty(
