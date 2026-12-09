@@ -16,6 +16,8 @@ interface Props {
   onEnviado?: (e: { id_zona: string; hora: string; mensajes: number; canales: Record<string, number> }) => Promise<void>
   onZona: (clave: string) => void
   onCerrar: () => void
+  /** Volver a las alertas por temporada */
+  onTemporada?: () => void
 }
 
 function Copiar({ texto }: { texto: string }) {
@@ -66,7 +68,7 @@ function Envio({ a, hogares, data, hora, onEnviado }: { a: ZonaEnAlerta; hogares
   )
 }
 
-export default function AlertaLluvia({ serie, zonas, data, hogares, hora, onHora, funcionario, onEnviado, onZona, onCerrar }: Props) {
+export default function AlertaLluvia({ serie, zonas, data, hogares, hora, onHora, funcionario, onEnviado, onZona, onCerrar, onTemporada }: Props) {
   const conAlerta = useMemo(() => horasConAlerta(serie, zonas), [serie, zonas])
   const alertas = useMemo(() => zonasEnAlerta(serie, hora, zonas, data), [serie, hora, zonas, data])
   const etiqueta = serie.horas[hora] ?? ''
@@ -89,6 +91,12 @@ export default function AlertaLluvia({ serie, zonas, data, hogares, hora, onHora
       <button className="close" onClick={onCerrar} aria-label="Cerrar">
         ×
       </button>
+      {onTemporada && (
+        <div className="seg-mapa modo-alerta" role="group" aria-label="Tipo de alerta">
+          <button onClick={onTemporada}>Temporada</button>
+          <button className="on">Lluvia por hora</button>
+        </div>
+      )}
       <div className="eyebrow">Alerta temprana por lluvia · septiembre 2026</div>
       <h2>¿A quién avisar?</h2>
       <p className="small muted">

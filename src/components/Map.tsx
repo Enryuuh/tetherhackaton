@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   LngLatBounds,
   Map as MLMap,
+  Marker,
   NavigationControl,
   Popup,
   ScaleControl,
@@ -208,15 +209,6 @@ const FLUJO: number[][] = [
 
 /** Altura de la columna 3D: mezcla antes (t=0) y después (t=1) para animar «Ejecutar plan». */
 const altura3D = (t: number): ExpressionSpecification => ['+', ['*', 1 - t, ['get', 'hA']], ['*', t, ['get', 'hD']]]
-
-/** Rótulo de zona tras ejecutar el plan: nombre y, en verde, «−X % en riesgo». */
-const TEXTO_ZONA_PLAN: ExpressionSpecification = [
-  'format',
-  ['get', 'label'],
-  {},
-  ['case', ['>', ['get', 'baja'], 0], ['concat', '\n−', ['to-string', ['get', 'baja']], ' % en riesgo'], ''],
-  { 'text-color': '#5eead4', 'font-scale': 0.85 },
-]
 
 const EXPUESTO: FilterSpecification = ['==', ['get', 'expuesto'], 1]
 const BAJARON: FilterSpecification = ['all', EXPUESTO, ['==', ['get', 'antes'], 'critico'], ['!=', ['get', 'despues'], 'critico']]
@@ -1357,7 +1349,6 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
       map.setPaintProperty('plan-borde', 'line-opacity', despues ? 0.95 : 0)
       map.setPaintProperty('plan-brillo', 'line-opacity', despues ? 0.55 : 0)
       // Con el plan ejecutado, cada zona atendida muestra bajo su nombre cuánto baja su gente en riesgo
-      map.setLayoutProperty('zonas-label', 'text-field', despues ? TEXTO_ZONA_PLAN : ['get', 'label'])
       map.setPaintProperty('barrios-3d', 'fill-extrusion-color', colorBarrio(despues ? 'nivelD' : 'nivelA'))
       map.setPaintProperty('reto-calor', 'heatmap-weight', PESO_CALOR(despues ? 'scoreD' : 'score'))
       if (vistaRef.current !== 'riesgo') pintarVista(map, vistaRef.current, tresDRef.current)
@@ -1388,6 +1379,40 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
     return () => (cancelAnimationFrame(raf), olaRaf.cancelar())
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [despues])
+
+  // El mapa se reajusta cuando cambia su contenedor (p. ej. al plegar el panel izquierdo)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(() => mapRef.current?.resize())
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  // Plan ejecutado: tarjeta encima de cada zona atendida con lo que se hizo y cuánto bajó (clic → panel de la zona)
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !despues) return
+    const marcas: Marker[] = []
+    cuandoListo(() => {
+      for (const z of zonas.filter((x) => x.enPlan && x.orden > 0)) {
+        const pts = inmuebles.filter((e) => claveZona(e.inmueble) === z.barrio)
+        if (!pts.length) continue
+        const lon = pts.reduce((a, e) => a + e.inmueble.lon, 0) / pts.length
+        const lat = pts.reduce((a, e) => a + e.inmueble.lat, 0) / pts.length
+        const el = document.createElement('button')
+        el.type = 'button'
+        el.className = 'plan-marca'
+        el.style.setProperty('--medida', MEDIDA_COLOR[z.medida])
+        el.title = `${z.barrio}: ver detalle`
+        el.innerHTML = `<span class="pm-tit"><b>#${z.orden}</b> ${MEDIDA_LABEL[z.medida]}</span><span class="pm-nom">${z.barrio.replace(/^Z[A-Z]-\d+\s*/, '')}</span><span class="pm-dato">Críticos <b>${z.niveles.critico} → ${z.nivelesDespues.critico}</b></span><span class="pm-dato">Riesgo <b>${Math.round(z.scoreMedio)} → ${Math.round(z.scoreMedioDespues)}</b></span>`
+        el.addEventListener('click', (ev) => (ev.stopPropagation(), onSelectRef.current(z.barrio, null)))
+        marcas.push(new Marker({ element: el, anchor: 'bottom' }).setLngLat([lon, lat]).addTo(map))
+      }
+    })
+    return () => marcas.forEach((m) => m.remove())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [despues, zonas])
 
   // Colorear por riesgo, amenaza o medida
   useEffect(() => {

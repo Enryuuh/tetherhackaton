@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AMENAZA_LABEL, AMENAZAS, claveZona, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_COLOR, NIVEL_LABEL, NIVELES, type Amenaza, type Nivel } from '../data/schema'
+import { MESES, RECOMENDACIONES, temporadaDe } from '../model/temporadas'
 import { parseCSV, type Fila, type ZonaReto } from '../data/reto'
 import type { InmuebleEvaluado, Zona } from '../model/prioritize'
 import { BarraNiveles } from './KeyAnswers'
@@ -72,22 +73,11 @@ const QUE_PASA: Record<AmenazaReal, string> = {
   incendio: 'En temporada seca, los lotes con maleza y las zonas verdes cercanas pueden incendiarse y el fuego puede pasar a las casas vecinas.',
 }
 
-const QUE_HACER: Record<AmenazaReal, { antes: string[]; durante: string[]; despues: string[] }> = {
-  inundacion: {
-    antes: ['Ten lista una mochila con documentos, linterna, agua y medicinas.', 'Sube del piso los electrodomésticos y papeles importantes.', 'No arrojes basura al arroyo ni a los sumideros: tapan el paso del agua.'],
-    durante: ['No cruces el arroyo a pie ni en carro, aunque parezca poco profundo.', 'Corta la luz y el gas y sube a un lugar alto.', 'Sigue las indicaciones de los organismos de socorro.'],
-    despues: ['No regreses hasta que lo indiquen las autoridades.', 'No consumas agua ni alimentos que tocó la inundación.', 'Reporta daños en la vivienda para que la revisen.'],
-  },
-  deslizamiento: {
-    antes: ['Fíjate en grietas nuevas en paredes, pisos o en el terreno, y en árboles o postes inclinados.', 'No hagas cortes en la ladera ni rellenos sin asesoría.', 'Recoge el agua lluvia y llévala a desagües: el agua suelta ablanda el suelo.'],
-    durante: ['Si oyes ruidos fuertes del terreno o ves que se mueve, sal de inmediato hacia un lado, nunca ladera abajo.', 'Avisa a tus vecinos.', 'Llama al 123.'],
-    despues: ['Aléjate de la zona: puede haber otro deslizamiento.', 'No entres a viviendas dañadas.', 'Pide una visita técnica antes de volver.'],
-  },
-  incendio: {
-    antes: ['Mantén limpio de maleza y basura el frente de tu casa y los lotes cercanos.', 'No quemes basura ni hojas.', 'Ten a mano agua y una manguera en temporada seca.'],
-    durante: ['Aléjate del humo y del fuego en dirección contraria al viento.', 'Llama al 123 y no intentes apagar un incendio grande.', 'Cierra puertas y ventanas si el fuego está cerca.'],
-    despues: ['No regreses hasta que los bomberos lo autoricen.', 'Revisa que no queden brasas encendidas.', 'Reporta daños en la vivienda.'],
-  },
+/** Qué hacer si la emergencia ya está pasando (complementa las recomendaciones de prevención) */
+const SI_PASA: Record<AmenazaReal, string> = {
+  inundacion: 'Corta la luz y el gas, sube a un lugar alto y sigue las indicaciones de los socorristas.',
+  deslizamiento: 'Avisa a tus vecinos, aléjate de la zona y no entres a viviendas dañadas.',
+  incendio: 'Aléjate del humo en dirección contraria al viento y no intentes apagar un incendio grande.',
 }
 
 const QUE_HARA: Record<string, string> = {
@@ -101,8 +91,6 @@ export default function VistaPublica({ inmuebles, zonas, zonasReto, onVerEnMapa 
   const [texto, setTexto] = useState('')
   const [abierta, setAbierta] = useState(false)
   const [activa, setActiva] = useState(0)
-  const [filtro, setFiltro] = useState<AmenazaReal | 'todas'>('todas')
-  const [orden, setOrden] = useState<'riesgo' | 'nombre'>('riesgo')
   const [sel, setSel] = useState<string | null>(null)
   const [eventos, setEventos] = useState<Fila[]>([])
   const detalle = useRef<HTMLElement>(null)
@@ -202,10 +190,9 @@ export default function VistaPublica({ inmuebles, zonas, zonasReto, onVerEnMapa 
   const lista = useMemo(() => {
     const q = sinTildes(texto)
     return barrios
-      .filter((b) => filtro === 'todas' || b.amenazas.includes(filtro))
       .filter((b) => !q || sinTildes(b.nombre).includes(q) || sinTildes(b.localidad).includes(q) || b.zonas.some((z) => sinTildes(z.barrio).includes(q)))
-      .sort((a, b) => (orden === 'nombre' ? a.nombre.localeCompare(b.nombre, 'es') : rangoNivel(b.nivel) - rangoNivel(a.nivel) || b.scoreMedio - a.scoreMedio))
-  }, [barrios, texto, filtro, orden])
+      .sort((a, b) => rangoNivel(b.nivel) - rangoNivel(a.nivel) || b.scoreMedio - a.scoreMedio)
+  }, [barrios, texto])
 
   const sugerencias = texto.trim() ? lista.slice(0, 8) : []
   const barrio = barrios.find((b) => b.nombre === sel) ?? null
@@ -234,17 +221,14 @@ export default function VistaPublica({ inmuebles, zonas, zonasReto, onVerEnMapa 
 
   const umbral = (z: Zona) => zonasReto?.find((r) => r.clave === z.barrio || z.barrio.startsWith(r.id_zona))?.umbral_lluvia_mm_h ?? null
 
-  const totalCriticos = barrios.reduce((s, b) => s + b.niveles.critico, 0)
+  const mes = new Date().getMonth() + 1
+  const temporada = temporadaDe(mes)
 
   return (
     <div className="main pub">
-      <section className="pub-hero card">
-        <div className="eyebrow">Consulta ciudadana · Previene Quilla</div>
-        <h2>¿Tu barrio está en zona de riesgo?</h2>
-        <p className="muted">
-          Escribe el nombre de tu barrio para ver qué amenaza tiene, qué tan grave es, qué hará la Alcaldía y qué puedes hacer tú. {barrios.length} barrios en zona de
-          amenaza, {totalCriticos} viviendas en riesgo crítico.
-        </p>
+      <section className="pub-hero">
+        <h2>¿Tu barrio está en riesgo?</h2>
+        <p className="pub-sub">Escribe tu barrio y mira qué hacer para protegerte.</p>
         <div className="pub-buscador" role="combobox" aria-expanded={abierta && sugerencias.length > 0} aria-haspopup="listbox" aria-owns="pub-sugerencias">
           <span className="pub-lupa" aria-hidden="true">
             ⌕
@@ -252,7 +236,7 @@ export default function VistaPublica({ inmuebles, zonas, zonasReto, onVerEnMapa 
           <input
             type="search"
             value={texto}
-            placeholder="Ej.: Las Garzas, Loma Verde, San Isidro…"
+            placeholder="Ej.: Las Garzas"
             aria-label="Buscar barrio"
             aria-autocomplete="list"
             aria-controls="pub-sugerencias"
@@ -281,12 +265,10 @@ export default function VistaPublica({ inmuebles, zonas, zonasReto, onVerEnMapa 
                   onMouseEnter={() => setActiva(k)}
                 >
                   <span className="pub-punto" style={{ background: NIVEL_COLOR[b.nivel] }} aria-hidden="true" />
-                  <span>
-                    <b>{b.nombre}</b> <small className="muted">{b.localidad}</small>
-                  </span>
+                  <b>{b.nombre}</b>
                   <span className="pub-sug-am">
                     {b.amenazas.map((a) => (
-                      <Icono key={a} n={a} size={14} color={COLOR_AMENAZA[a]} />
+                      <Icono key={a} n={a} size={16} color={COLOR_AMENAZA[a]} />
                     ))}
                   </span>
                 </li>
@@ -295,211 +277,134 @@ export default function VistaPublica({ inmuebles, zonas, zonasReto, onVerEnMapa 
           )}
           {abierta && texto.trim() && !sugerencias.length && <div className="pub-sugerencias pub-vacio">No encontramos ese barrio en zona de amenaza.</div>}
         </div>
-        <div className="pub-filtros">
-          <div className="seg-mapa" role="group" aria-label="Filtrar por amenaza">
-            <button className={filtro === 'todas' ? 'on' : ''} onClick={() => setFiltro('todas')}>
-              Todas
-            </button>
-            {AMENAZAS.map((a) => (
-              <button key={a} className={filtro === a ? 'on' : ''} onClick={() => setFiltro(a)}>
-                <Icono n={a} size={13} color={COLOR_AMENAZA[a]} /> {AMENAZA_LABEL[a]}
-              </button>
-            ))}
-          </div>
-          <label className="small muted pub-orden">
-            Ordenar
-            <select value={orden} onChange={(e) => setOrden(e.target.value as 'riesgo' | 'nombre')}>
-              <option value="riesgo">Más riesgo primero</option>
-              <option value="nombre">Nombre (A–Z)</option>
-            </select>
-          </label>
-        </div>
       </section>
 
       <div className="pub-cuerpo">
-        <ul className="pub-grid" aria-label="Barrios en zona de amenaza">
+        <ul className="pub-lista" aria-label="Barrios en zona de amenaza">
           {lista.map((b) => (
             <li key={b.nombre}>
-              <button className={`pub-tarjeta card ${sel === b.nombre ? 'sel' : ''}`} onClick={() => elegir(b.nombre)} aria-pressed={sel === b.nombre}>
-                <span className="pub-tarjeta-cab">
-                  <span>
-                    <b>{b.nombre}</b>
-                    <small className="muted">{b.localidad}</small>
-                  </span>
-                  <span className="pub-nivel" style={{ background: NIVEL_COLOR[b.nivel] }} title="Según la proporción de viviendas en riesgo alto o crítico">
-                    {NIVEL_LABEL[b.nivel]}
-                  </span>
-                </span>
-                <span className="pub-am">
-                  {b.amenazas.map((a) => (
-                    <span key={a} className="pub-am-chip" style={{ borderColor: COLOR_AMENAZA[a] }}>
-                      <Icono n={a} size={13} color={COLOR_AMENAZA[a]} /> {AMENAZA_LABEL[a]}
-                    </span>
-                  ))}
-                </span>
-                <BarraNiveles niveles={b.niveles} total={b.n} />
-                <span className="small muted">
-                  {b.n} viviendas · {b.personas.toLocaleString('es-CO')} personas · {b.niveles.critico + b.niveles.alto} en riesgo alto o crítico
-                </span>
+              <button className={`pub-item ${sel === b.nombre ? 'sel' : ''}`} onClick={() => elegir(b.nombre)} aria-pressed={sel === b.nombre}>
+                <span className="pub-punto" style={{ background: NIVEL_COLOR[b.nivel] }} aria-hidden="true" />
+                <span className="pub-item-nom">{b.nombre}</span>
+                <span className="pub-item-niv">{NIVEL_LABEL[b.nivel]}</span>
               </button>
             </li>
           ))}
-          {!lista.length && <li className="muted">Ningún barrio coincide con la búsqueda.</li>}
+          {!lista.length && <li className="muted">Ningún barrio coincide.</li>}
         </ul>
 
         <section ref={detalle} className="pub-detalle card" aria-live="polite">
           {!barrio ? (
             <div className="pub-placeholder">
-              <Icono n="pin" size={36} />
+              <Icono n="pin" size={40} />
               <p>
-                <b>Busca o elige un barrio</b>
+                <b>Elige tu barrio</b>
               </p>
-              <p className="small muted">Verás su nivel de riesgo, el problema que tiene, lo que hará la Alcaldía y qué hacer en tu casa.</p>
+              <p className="muted">Te diremos qué hacer, en palabras sencillas.</p>
             </div>
           ) : (
             <>
               <header className="pub-det-cab">
-                <div>
-                  <div className="eyebrow">{barrio.localidad}</div>
-                  <h2>{barrio.nombre}</h2>
-                </div>
+                <h2>{barrio.nombre}</h2>
                 <span className="pub-nivel grande" style={{ background: NIVEL_COLOR[barrio.nivel] }}>
                   Riesgo {NIVEL_LABEL[barrio.nivel].toLowerCase()}
                 </span>
               </header>
 
-              <div className="pub-stats">
-                <div>
-                  <b>{barrio.n}</b>
-                  <span>viviendas en zona de amenaza</span>
-                </div>
-                <div>
-                  <b>{barrio.personas.toLocaleString('es-CO')}</b>
-                  <span>personas viven en ellas</span>
-                </div>
-                <div>
-                  <b style={{ color: NIVEL_COLOR.critico }}>{barrio.niveles.critico}</b>
-                  <span>en riesgo crítico</span>
-                </div>
-                <div>
-                  <b style={{ color: NIVEL_COLOR.alto }}>{barrio.niveles.alto}</b>
-                  <span>en riesgo alto</span>
-                </div>
-              </div>
-              <BarraNiveles niveles={barrio.niveles} total={barrio.n} />
-              <p className="small muted pub-nota-nivel">
-                El nivel del barrio sale de la proporción de viviendas en riesgo alto o crítico ({Math.round(((barrio.niveles.alto + barrio.niveles.critico) / barrio.n) * 100)} %
-                aquí). El riesgo de cada vivienda combina la amenaza del sitio con qué tan frágiles son la construcción y el hogar.
+              <p className="pub-temporada">
+                <b>{MESES[mes - 1][0].toUpperCase() + MESES[mes - 1].slice(1)}:</b> {temporada.nombre.toLowerCase()}.{' '}
+                {barrio.amenazas.some((a) => temporada.amenazas.includes(a))
+                  ? `Ahora es cuando más cuidado debes tener con ${barrio.amenazas.filter((a) => temporada.amenazas.includes(a)).map((a) => AMENAZA_LABEL[a].toLowerCase()).join(' y ')}.`
+                  : 'Tu amenaza no está en su temporada fuerte, pero prepárate igual.'}
               </p>
 
-              <h3>¿Qué problema tiene?</h3>
               {barrio.amenazas.map((a) => (
-                <div key={a} className="pub-problema" style={{ borderColor: COLOR_AMENAZA[a] }}>
-                  <b>
-                    <Icono n={a} size={15} color={COLOR_AMENAZA[a]} /> {AMENAZA_LABEL[a]}
-                  </b>
-                  <p className="small">{QUE_PASA[a]}</p>
-                </div>
-              ))}
-              <ul className="pub-hechos small">
-                {barrio.amenazaAlta > 0 && (
-                  <li>
-                    {barrio.amenazaAlta} de {barrio.n} viviendas están en la franja de <b>amenaza alta</b>.
-                  </li>
-                )}
-                {barrio.cercaCauce > 0 && (
-                  <li>
-                    {barrio.cercaCauce} viviendas están a <b>menos de 80 m del cauce</b>.
-                  </li>
-                )}
-                {barrio.pendienteMedia > 0 && (
-                  <li>
-                    La pendiente media del terreno es de <b>{Math.round(barrio.pendienteMedia)} %</b>.
-                  </li>
-                )}
-                {barrio.informales > 0 && (
-                  <li>
-                    {Math.round((barrio.informales / barrio.n) * 100)} % de las viviendas son de <b>ocupación informal</b>.
-                  </li>
-                )}
-                {barrio.nuevas2026 > 0 && (
-                  <li>
-                    {barrio.nuevas2026} construcciones nuevas de 2026 en zona de amenaza{barrio.sinVisita2026 > 0 ? `, ${barrio.sinVisita2026} sin visita técnica` : ''}.
-                  </li>
-                )}
-                {evBarrio && evBarrio.n > 0 && (
-                  <li>
-                    <b>{evBarrio.n} emergencias</b> registradas desde 2015 (la última el {new Date(evBarrio.ultimo + 'T12:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })}),
-                    con {evBarrio.viviendas} viviendas y {protegido(evBarrio.personas)} personas afectadas. El peor día llovieron {Math.round(evBarrio.maxLluvia)} mm.
-                  </li>
-                )}
-              </ul>
-
-              {(barrio.menores5 > 0 || barrio.mayores > 0 || barrio.discapacidad > 0) && (
-                <p className="small pub-vuln">
-                  En estas viviendas viven {protegido(barrio.menores5)} niños menores de 5 años, {protegido(barrio.mayores)} adultos mayores y {protegido(barrio.discapacidad)}{' '}
-                  personas con discapacidad: son la prioridad del plan.
-                </p>
-              )}
-
-              <h3>¿Qué hará la Alcaldía?</h3>
-              {barrio.zonas.map((z) => {
-                const u = umbral(z)
-                return (
-                  <div key={z.barrio} className="pub-plan">
-                    <div className="row between gap">
-                      <span className="small">
-                        Zona <b>{z.barrio}</b> · prioridad #{z.orden} de {zonas.length}
-                      </span>
-                      <span className="chip con-icono" style={{ background: MEDIDA_COLOR[z.medida] }}>
-                        <Icono n={z.medida} size={12} grosor={2.6} />
-                        {MEDIDA_LABEL[z.medida]}
-                      </span>
-                    </div>
-                    <p className="small">
-                      <b>{QUE_HARA[z.medida]}</b> {z.razon}
-                    </p>
-                    {u != null && (
-                      <p className="small muted">
-                        <Icono n="campana" size={13} /> Esta zona entra en alerta cuando llueven más de <b>{u} mm en una hora</b>. Si autorizaste notificaciones, te
-                        avisamos por tu canal de contacto.
-                      </p>
-                    )}
-                  </div>
-                )
-              })}
-
-              <h3>¿Qué hacer en tu casa?</h3>
-              {barrio.amenazas.map((a) => (
-                <div key={a} className="pub-hacer">
-                  <b className="small">
-                    <Icono n={a} size={14} color={COLOR_AMENAZA[a]} /> {AMENAZA_LABEL[a]}
-                  </b>
-                  <div className="pub-hacer-grid">
-                    {(['antes', 'durante', 'despues'] as const).map((m) => (
-                      <div key={m}>
-                        <span className="eyebrow">{m === 'despues' ? 'Después' : m === 'antes' ? 'Antes' : 'Durante'}</span>
-                        <ul className="small">
-                          {QUE_HACER[a][m].map((t) => (
-                            <li key={t}>{t}</li>
-                          ))}
-                        </ul>
-                      </div>
+                <div key={a} className="pub-reco" style={{ borderColor: COLOR_AMENAZA[a] }}>
+                  <h3>
+                    <Icono n={a} size={22} color={COLOR_AMENAZA[a]} /> {AMENAZA_LABEL[a]}: qué hacer
+                  </h3>
+                  <ol>
+                    {RECOMENDACIONES[a].map((t) => (
+                      <li key={t}>{t}</li>
                     ))}
-                  </div>
+                  </ol>
+                  <p className="pub-si-pasa">
+                    <b>Si pasa:</b> {SI_PASA[a]}
+                  </p>
                 </div>
               ))}
 
-              <div className="row gap pub-acciones">
+              <div className="pub-123">
+                Emergencias: <b>123</b>
+              </div>
+
+              <div className="pub-alcaldia">
+                <h3>Lo que hará la Alcaldía</h3>
+                {barrio.zonas.map((z) => (
+                  <p key={z.barrio}>
+                    <span className="chip" style={{ background: MEDIDA_COLOR[z.medida] }}>
+                      {MEDIDA_LABEL[z.medida]}
+                    </span>{' '}
+                    {QUE_HARA[z.medida]}
+                  </p>
+                ))}
+              </div>
+
+              <details className="pub-mas">
+                <summary>Más información</summary>
+                <div className="pub-stats">
+                  <div>
+                    <b>{barrio.n}</b>
+                    <span>viviendas en zona de amenaza</span>
+                  </div>
+                  <div>
+                    <b>{barrio.personas.toLocaleString('es-CO')}</b>
+                    <span>personas</span>
+                  </div>
+                  <div>
+                    <b style={{ color: NIVEL_COLOR.critico }}>{barrio.niveles.critico}</b>
+                    <span>en riesgo crítico</span>
+                  </div>
+                </div>
+                <BarraNiveles niveles={barrio.niveles} total={barrio.n} />
+                {barrio.amenazas.map((a) => (
+                  <p key={a} className="small">
+                    <b>{AMENAZA_LABEL[a]}.</b> {QUE_PASA[a]}
+                  </p>
+                ))}
+                <ul className="pub-hechos small">
+                  {barrio.amenazaAlta > 0 && (
+                    <li>
+                      {barrio.amenazaAlta} de {barrio.n} viviendas están en amenaza alta.
+                    </li>
+                  )}
+                  {barrio.cercaCauce > 0 && <li>{barrio.cercaCauce} viviendas están a menos de 80 m del cauce.</li>}
+                  {barrio.pendienteMedia > 0 && <li>Pendiente media del terreno: {Math.round(barrio.pendienteMedia)} %.</li>}
+                  {barrio.informales > 0 && <li>{Math.round((barrio.informales / barrio.n) * 100)} % de las viviendas son informales.</li>}
+                  {evBarrio && evBarrio.n > 0 && (
+                    <li>
+                      {evBarrio.n} emergencias desde 2015, con {evBarrio.viviendas} viviendas y {protegido(evBarrio.personas)} personas afectadas.
+                    </li>
+                  )}
+                  {(barrio.menores5 > 0 || barrio.mayores > 0 || barrio.discapacidad > 0) && (
+                    <li>
+                      Viven aquí {protegido(barrio.menores5)} niños menores de 5, {protegido(barrio.mayores)} adultos mayores y {protegido(barrio.discapacidad)} personas con discapacidad.
+                    </li>
+                  )}
+                </ul>
+                {barrio.zonas.map((z) => {
+                  const u = umbral(z)
+                  return u != null ? (
+                    <p key={z.barrio} className="small muted">
+                      Alerta de lluvia en {z.barrio}: más de {u} mm en una hora.
+                    </p>
+                  ) : null
+                })}
                 <button className="btn" onClick={() => onVerEnMapa(barrio.clave)}>
                   <Icono n="pin" size={14} /> Ver en el mapa
                 </button>
-                <span className="small muted">Emergencias: línea 123</span>
-              </div>
-              <p className="small muted pub-privacidad">
-                Cifras agregadas por barrio a partir del sample oficial del reto (datos sintéticos). No se muestran viviendas, direcciones ni datos de hogares (Ley 1581
-                de 2012); los grupos de menos de 5 personas no se publican con su número exacto.
-              </p>
+                <p className="small muted pub-privacidad">Cifras por barrio del sample oficial del reto (datos sintéticos). Sin viviendas ni datos de hogares (Ley 1581 de 2012).</p>
+              </details>
             </>
           )}
         </section>

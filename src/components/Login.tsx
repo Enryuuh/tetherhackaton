@@ -48,9 +48,9 @@ export default function Login({ onEntrar, onDemo, onCerrar }: Props) {
         <button className="run" type="submit" disabled={enviando}>
           {enviando ? 'Entrando…' : 'Entrar'}
         </button>
-        {sinRed && onDemo && (
+        {onDemo && (
           <button type="button" className="btn" onClick={onDemo}>
-            Entrar en modo demo sin conexión (sin filas de hogares)
+            {sinRed ? 'Sin conexión: entrar en modo demo' : 'Entrar en modo demo'} (sin filas de hogares)
           </button>
         )}
       </form>

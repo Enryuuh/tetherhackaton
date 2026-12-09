@@ -8,6 +8,7 @@ import type { ZonaEnAlerta } from '../model/lluvia'
 import type { ResultadoPlan, Zona } from '../model/prioritize'
 import { fmtCOP } from '../components/format'
 import type { Herramienta } from './qvac'
+import { alertasTemporada, MESES, RECOMENDACIONES, temporadaDe } from '../model/temporadas'
 
 export interface ContextoAsistente {
   plan: ResultadoPlan
@@ -102,6 +103,21 @@ export const HERRAMIENTAS: Herramienta[] = [
       parameters: { type: 'object', properties: { año: { type: 'integer', description: 'Año futuro, por ejemplo 2030, 2040 o 2050' } }, required: ['año'] },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'alertas_temporada',
+      description:
+        'Alertas por temporada climática (seca: incendio; lluvias: inundación y deslizamiento) para un mes: qué zonas avisar, nivel (roja, naranja, amarilla), recomendaciones y el mensaje listo. Con enviar=true simula el envío a los hogares que autorizaron mensajes en todas esas zonas.',
+      parameters: {
+        type: 'object',
+        properties: {
+          mes: { type: 'integer', description: 'Mes 1 a 12. Si no se da, el mes actual.' },
+          enviar: { type: 'boolean', description: 'true para simular el envío a todas las zonas en alerta' },
+        },
+      },
+    },
+  },
 ]
 
 export function ejecutarHerramienta(nombre: string, argumentos: string, c: ContextoAsistente): unknown {
@@ -186,6 +202,22 @@ export function ejecutarHerramienta(nombre: string, argumentos: string, c: Conte
         personas_en_criticos_proyectado: s.personasCriticasAntes,
       }
     }
+    case 'alertas_temporada': {
+      const mes = Math.max(1, Math.min(12, Math.round(Number(a.mes) || new Date().getMonth() + 1)))
+      const t0 = temporadaDe(mes)
+      const al = alertasTemporada(c.plan.zonas, c.plan.inmuebles, mes)
+      const total = al.reduce((s, x) => s + x.hogaresNotificables, 0)
+      return {
+        mes: MESES[mes - 1],
+        temporada: t0.nombre,
+        amenazas_activas: t0.amenazas.map((x) => AMENAZA_LABEL[x]),
+        recomendaciones: Object.fromEntries(t0.amenazas.map((x) => [AMENAZA_LABEL[x], RECOMENDACIONES[x]])),
+        zonas: al.map((x) => ({ zona: x.zona, alerta: x.nivel, amenaza: AMENAZA_LABEL[x.amenaza], personas: x.personas, criticos: x.criticos, hogares_que_autorizaron: x.hogaresNotificables, canales: x.canales, mensaje: x.mensaje })),
+        envio: a.enviar
+          ? { simulado: true, mensajes_en_cola: total, zonas: al.length, nota: 'Envío simulado: ningún mensaje sale; solo hogares que autorizaron (Ley 1581 de 2012).' }
+          : { simulado: false, nota: 'Llama con enviar=true para simular el envío.' },
+      }
+    }
     default:
       return { error: `Herramienta desconocida: ${nombre}` }
   }
@@ -197,4 +229,6 @@ Reglas:
 - Nunca inventes cifras: toda cifra, zona, medida o costo debe salir de una herramienta. Si no la tienes, llama la herramienta.
 - Las medidas son: reubicar, mitigar, comunicar y vigilar. Explica el porqué con la razón que da la herramienta.
 - Para redactar una alerta o mensaje a la comunidad: usa alertas_lluvia o detalle_zona, escribe un texto corto y concreto (qué pasa, qué hacer, a dónde ir) y adapta el tono al canal (WhatsApp, SMS o guion de llamada). Solo se escribe a hogares que autorizaron mensajes (Ley 1581 de 2012).
+- Hoy es ${MESES[new Date().getMonth()]} (mes ${new Date().getMonth() + 1}). «Este mes» = ese número.
+- Para alertas por temporada (seca, lluvias) o «avisar a todas las zonas»: usa alertas_temporada con el mes que pidan (este mes si no dicen otro; con enviar=true si piden enviar) y resume por nivel de alerta con las recomendaciones de cada amenaza.
 - No pidas ni muestres datos personales. /no_think`

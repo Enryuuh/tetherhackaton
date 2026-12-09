@@ -12,8 +12,8 @@ import { armarSerie, horasConAlerta, zonasEnAlerta } from './model/lluvia'
 import { claveZona } from './data/schema'
 import Indicadores from './components/Indicadores'
 import ListaInmuebles from './components/ListaInmuebles'
-import LimpiezaPanel from './components/LimpiezaPanel'
 import AlertaLluvia from './components/AlertaLluvia'
+import AlertaTemporada from './components/AlertaTemporada'
 import Asistente from './components/Asistente'
 import VistaPublica from './components/VistaPublica'
 import { ETIQUETA_VARIABLE } from './components/etiquetas'
@@ -36,7 +36,7 @@ import { GLIFO_REPORTE, Icono } from './components/iconos'
 
 type FiltroAmenaza = 'todas' | Exclude<Amenaza, 'ninguna'>
 type VistaPrincipal = 'planeacion' | 'campo' | 'publica'
-type PestanaPlaneacion = 'zonas' | 'inmuebles' | 'indicadores' | 'datos'
+type PestanaPlaneacion = 'zonas' | 'inmuebles'
 
 const CORTO: Record<Exclude<Amenaza, 'ninguna'>, string> = { inundacion: 'Inundación', deslizamiento: 'Deslizamiento', incendio: 'Incendio' }
 
@@ -198,6 +198,9 @@ export default function App() {
   const [montoManual, setMontoManual] = useState<number | null>(null)
   const [filtro, setFiltro] = useState<FiltroAmenaza>('todas')
   const [despues, setDespues] = useState(false)
+  const [ladoPlegado, setLadoPlegado] = useState(false)
+  const [modoAlerta, setModoAlerta] = useState<'temporada' | 'lluvia'>('temporada')
+  const [verResultado, setVerResultado] = useState(false)
   const [zonaSel, setZonaSel] = useState<string | null>(null)
   const [inmSel, setInmSel] = useState<string | null>(null)
   const [climaD, setClimaD] = useState<Derivados | null>(null)
@@ -486,8 +489,8 @@ export default function App() {
           onActualizarCita={actualizarCita}
         />
       ) : (
-      <div className="main">
-        <div className="left-col">
+      <div className={`main${ladoPlegado ? ' lado-plegado' : ''}`}>
+        <div className="left-col" hidden={ladoPlegado}>
               <KeyAnswers r={r} despues={despues} unidad={unidad} onZona={(b) => elegirZona(b)} />
 
               <aside className="side card">
@@ -538,28 +541,57 @@ export default function App() {
                   </div>
                   <span className="small muted">Clima (reordena prioridades)</span>
                   <ClimaPanel d={climaD} clim={clim} modo={modoClima} onModo={setModoClima} resultado={climaRes} />
+                    <label className="ctl">
+                      <span>Peso de vulnerabilidad física vs. social</span>
+                      <input type="range" min={0} max={1} step={0.05} value={fisica} onChange={(e) => setFisica(+e.target.value)} />
+                      <span className="row between small">
+                        <span>Vivienda (Vf) {Math.round(fisica * 100)}%</span>
+                        <span>Hogar (Vs) {Math.round((1 - fisica) * 100)}%</span>
+                      </span>
+                    </label>
+                    <details className="supuestos">
+                      <summary>Fórmula y supuestos del modelo</summary>
+                      <p>
+                        <b>Riesgo</b> = 100 × A × (w·Vf + (1−w)·Vs). Niveles: bajo &lt;25, medio 25–50, alto 50–75, crítico ≥75.
+                      </p>
+                      {esReto ? (
+                        <p>
+                          Amenaza base (alta {AMENAZA_BASE.alta}, media {AMENAZA_BASE.media}, baja {AMENAZA_BASE.baja}) ± 0,10 por sitio + historial. Material/estado sin dato = {SIN_DATO} (concreto {VULN_MATERIAL['Bloque/concreto']}, madera {VULN_MATERIAL.Madera}, bueno {VULN_ESTADO.Bueno}). Costos con referencia oficial ({FRENTE_LOTE_M} m muro, ${Math.round(COMUNICAR_POR_HOGAR * 1e6).toLocaleString('es-CO')}/hogar comunicar).
+                        </p>
+                      ) : (
+                        <p>
+                          Efectos: mitigar −{Math.round(REDUCCION_AMENAZA_MITIGAR.inundacion * 100)}% inundación / −{Math.round(REDUCCION_AMENAZA_MITIGAR.deslizamiento * 100)}% deslizamiento / −{Math.round(REDUCCION_AMENAZA_MITIGAR.incendio * 100)}% incendio; comunicar −{Math.round(REDUCCION_VS_COMUNICAR * 100)}% Vs; reubicar −{Math.round(REDUCCION_REUBICAR * 100)}% exposición. Costos referenciales: {fmtCOP(COSTO_UNITARIO.reubicar)} reubicar.
+                        </p>
+                      )}
+                    </details>
                 </details>
 
-                {/* Navegación por pestañas limpias (sin huecos vacíos) */}
-                <div className="seg pestanas" role="tablist">
-                  <button role="tab" aria-selected={pestana === 'zonas'} className={pestana === 'zonas' ? 'on' : ''} onClick={() => setPestana('zonas')}>
-                    Zonas<small>{r.zonas.length}</small>
-                  </button>
-                  {funcionario && (
+                {/* Metas: desplegable que se abre encima, para no ocupar espacio */}
+                <details className="paso metas-pop">
+                  <summary>
+                    <span className="small muted">Metas</span>
+                    <span className="tag">{r.totales.criticosAntes} críticos</span>
+                    <span className="tag ok">{despues ? `${r.totales.criticosDespues} tras el plan` : `${r.totales.criticosQueBajan} bajan con el plan`}</span>
+                  </summary>
+                  <div className="metas-cuerpo card">
+                    <Indicadores r={r} despues={despues} conHogares={esReto} />
+                    {!esReto && <QuienPaga f={fin} />}
+                  </div>
+                </details>
+
+                {funcionario && (
+                  <div className="seg pestanas dos" role="tablist">
+                    <button role="tab" aria-selected={pestana === 'zonas'} className={pestana === 'zonas' ? 'on' : ''} onClick={() => setPestana('zonas')}>
+                      Zonas<small>{r.zonas.length}</small>
+                    </button>
                     <button role="tab" aria-selected={pestana === 'inmuebles'} className={pestana === 'inmuebles' ? 'on' : ''} onClick={() => setPestana('inmuebles')}>
                       {fem ? 'Manzanas' : 'Inmuebles'}
                       <small>{r.inmuebles.length.toLocaleString('es-CO')}</small>
                     </button>
-                  )}
-                  <button role="tab" aria-selected={pestana === 'indicadores'} className={pestana === 'indicadores' ? 'on' : ''} onClick={() => setPestana('indicadores')}>
-                    Metas<small>{r.totales.criticosAntes} crít.</small>
-                  </button>
-                  <button role="tab" aria-selected={pestana === 'datos'} className={pestana === 'datos' ? 'on' : ''} onClick={() => setPestana('datos')}>
-                    Datos<small>{esReto ? 'Limpio' : 'Modelo'}</small>
-                  </button>
-                </div>
+                  </div>
+                )}
 
-                {pestana === 'zonas' && (
+                {(pestana === 'zonas' || !funcionario) && (
                   <section className="paso grow">
                     <div className="row gap">
                       <input className="buscar" type="search" placeholder={esReto ? 'Buscar zona…' : 'Buscar barrio…'} value={buscar} onChange={(e) => setBuscar(e.target.value)} />
@@ -619,49 +651,13 @@ export default function App() {
                   </section>
                 )}
 
-                {pestana === 'indicadores' && (
-                  <section className="paso grow">
-                    <Indicadores r={r} despues={despues} conHogares={esReto} />
-                    {!esReto && <QuienPaga f={fin} />}
-                  </section>
-                )}
-
-                {pestana === 'datos' && (
-                  <section className="paso grow">
-                    {esReto && <LimpiezaPanel inf={reto!.informe} />}
-                    <label className="ctl">
-                      <span>Peso de vulnerabilidad física vs. social</span>
-                      <input type="range" min={0} max={1} step={0.05} value={fisica} onChange={(e) => setFisica(+e.target.value)} />
-                      <span className="row between small">
-                        <span>Vivienda (Vf) {Math.round(fisica * 100)}%</span>
-                        <span>Hogar (Vs) {Math.round((1 - fisica) * 100)}%</span>
-                      </span>
-                    </label>
-                    <label className="btn">
-                      ⬆ Cargar GeoJSON o CSV
-                      <input type="file" accept=".geojson,.json,.csv" hidden onChange={(e) => subir(e.target.files?.[0])} />
-                    </label>
-                    <details className="supuestos">
-                      <summary>Fórmula y supuestos del modelo</summary>
-                      <p>
-                        <b>Riesgo</b> = 100 × A × (w·Vf + (1−w)·Vs). Niveles: bajo &lt;25, medio 25–50, alto 50–75, crítico ≥75.
-                      </p>
-                      {esReto ? (
-                        <p>
-                          Amenaza base (alta {AMENAZA_BASE.alta}, media {AMENAZA_BASE.media}, baja {AMENAZA_BASE.baja}) ± 0,10 por sitio + historial. Material/estado sin dato = {SIN_DATO} (concreto {VULN_MATERIAL['Bloque/concreto']}, madera {VULN_MATERIAL.Madera}, bueno {VULN_ESTADO.Bueno}). Costos con referencia oficial ({FRENTE_LOTE_M} m muro, ${Math.round(COMUNICAR_POR_HOGAR * 1e6).toLocaleString('es-CO')}/hogar comunicar).
-                        </p>
-                      ) : (
-                        <p>
-                          Efectos: mitigar −{Math.round(REDUCCION_AMENAZA_MITIGAR.inundacion * 100)}% inundación / −{Math.round(REDUCCION_AMENAZA_MITIGAR.deslizamiento * 100)}% deslizamiento / −{Math.round(REDUCCION_AMENAZA_MITIGAR.incendio * 100)}% incendio; comunicar −{Math.round(REDUCCION_VS_COMUNICAR * 100)}% Vs; reubicar −{Math.round(REDUCCION_REUBICAR * 100)}% exposición. Costos referenciales: {fmtCOP(COSTO_UNITARIO.reubicar)} reubicar.
-                        </p>
-                      )}
-                    </details>
-                  </section>
-                )}
               </aside>
         </div>
 
         <div className="map-wrap">
+          <button className="plegar-lado" onClick={() => setLadoPlegado((v) => !v)} aria-expanded={!ladoPlegado} title={ladoPlegado ? 'Mostrar panel' : 'Ocultar panel'}>
+            {ladoPlegado ? '›' : '‹'}
+          </button>
           <MapView
             key={tema}
             tema={tema}
@@ -749,8 +745,46 @@ export default function App() {
               )}
             </div>
           )}
+          {despues && verResultado && !verAlertas && (
+            <div className="resultado-plan card" role="status">
+              <button className="close" onClick={() => setVerResultado(false)} aria-label="Cerrar resultado">
+                ×
+              </button>
+              <div className="eyebrow">Resultado del plan</div>
+              <b className="rp-tit">
+                {plural(r.totales.zonasEnPlan, 'zona atendida', 'zonas atendidas')} · {fmtCOP(r.totales.costoPlan)}
+              </b>
+              <div className="rp-cifras">
+                <span>
+                  Críticos <b>{r.totales.criticosAntes} → {r.totales.criticosDespues}</b>
+                </span>
+                <span>
+                  Salen de crítico <b>{r.totales.personasQueBajan.toLocaleString('es-CO')} personas</b>
+                </span>
+              </div>
+              <details className="rp-detalle">
+                <summary>Ver detalle de lo que se hizo</summary>
+                <ol>
+                  {r.zonas
+                    .filter((z) => z.enPlan && z.orden > 0)
+                    .sort((a, b) => a.orden - b.orden)
+                    .map((z) => (
+                      <li key={z.barrio} onClick={() => elegirZona(z.barrio)}>
+                        <span className="chip" style={{ background: MEDIDA_COLOR[z.medida] }}>
+                          {MEDIDA_LABEL[z.medida]}
+                        </span>
+                        <span className="nombre">{z.barrio}</span>
+                        <span className="small muted">
+                          crít. {z.niveles.critico}→{z.nivelesDespues.critico}
+                        </span>
+                      </li>
+                    ))}
+                </ol>
+              </details>
+            </div>
+          )}
           <div className="acciones-mapa">
-            <button className={`run ${despues ? 'on' : ''}`} onClick={() => setDespues((d) => !d)}>
+            <button className={`run ${despues ? 'on' : ''}`} onClick={() => (setVerResultado(!despues), setDespues(!despues))}>
               {despues ? '↺ Ver situación actual' : '▶ Ejecutar plan'}
             </button>
             <button className={`btn-mapa ${verAlertas ? 'activo' : ''}`} onClick={() => setVerAlertas((v) => !v)}>
@@ -805,8 +839,22 @@ export default function App() {
             </div>
           )}
 
-          {verAlertas && esReto && serie && (
+          {verAlertas && esReto && modoAlerta === 'temporada' && (
+            <aside className="panel card alertas">
+              <button className="close" onClick={() => setVerAlertas(false)} aria-label="Cerrar">
+                ×
+              </button>
+              <div className="seg-mapa modo-alerta" role="group" aria-label="Tipo de alerta">
+                <button className="on">Temporada</button>
+                {serie && <button onClick={() => setModoAlerta('lluvia')}>Lluvia por hora</button>}
+              </div>
+              <h2>Alertas de temporada</h2>
+              <AlertaTemporada zonas={r.zonas} inmuebles={r.inmuebles} onZona={(b) => elegirZona(b)} />
+            </aside>
+          )}
+          {verAlertas && esReto && modoAlerta === 'lluvia' && serie && (
             <AlertaLluvia
+              onTemporada={() => setModoAlerta('temporada')}
               serie={serie}
               zonas={reto!.zonas}
               data={reto!.data}

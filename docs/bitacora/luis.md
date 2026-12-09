@@ -19,6 +19,13 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 21:00 · Interfaz sobria, alertas por temporada con IA y consulta ciudadana sencilla
+- **Qué:** funcionario siempre puede entrar en modo demo (antes solo sin red y quedaba bloqueado); panel izquierdo plegable; «Metas» como desplegable; se quita la pestaña «Datos» (peso Vf/Vs y supuestos pasan a «Escenario»); panel de zona minimalista con «Mostrar detalle del plan»; al ejecutar el plan, tarjeta de resultado y tarjetas encima de cada zona atendida en el mapa. Alertas por temporada (`src/model/temporadas.ts` + panel «Temporada» + herramienta `alertas_temporada` del asistente QVAC con envío simulado). Consulta ciudadana sencilla con recomendaciones grandes. Tipografía por tarea (Inter, Inter Tight, JetBrains Mono, Atkinson Hyperlegible Next).
+- **Por qué:** pedido de interfaz limpia tipo Apple, alertas por temporalidad con recomendaciones según la amenaza de cada zona, y lectura rápida para cualquier ciudadano.
+- **Archivos:** `src/model/temporadas.ts`, `src/model/temporadas.test.ts`, `src/components/AlertaTemporada.tsx`, `src/components/{AlertaLluvia,Asistente,Login,VistaPublica,ZonePanel,Map}.tsx`, `src/ia/herramientas.ts`, `src/App.tsx`, `src/styles.css`, `index.html`.
+- **Cómo probarlo:** `npm test` (127). En la app: Funcionario → «Entrar en modo demo»; «Ejecutar plan»; «Alertas» → Temporada; asistente → «Envía las alertas de temporada de este mes…»; «Consulta ciudadana» → buscar «garz».
+- **README actualizado:** estado de la app y conteo de tests.
+
 ## 2026-12-09 19:20 · Evaluación del modelo de riesgo
 - **Qué:** `src/model/evaluacion.ts` (reconstrucción de variables, puntajes con otros pesos, Spearman, Kendall, AUC, Jaccard, Monte Carlo reproducible, sensibilidad a datos vacíos) y `src/model/evaluacion.test.ts` (9 tests). Documento `docs/evaluacion-modelo.md` con resultados e interpretación.
 - **Hallazgos:** reconstrucción exacta de los 910 puntajes; monotonía; sin amenaza alta no hay críticos; top 3 de zonas estable en el 100 % de 1.000 simulaciones (±30 % y ±50 % en los pesos); datos vacíos 0,4/0,6/0,8 → 43/45/44 críticos. El historial sintético del sample no tiene señal (AUC 0,58 sin historial; Spearman por zona 0,15–0,43): se reporta como limitación.

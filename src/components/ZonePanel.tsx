@@ -246,6 +246,7 @@ function Desglose({ e, z, pesos, unidad, posicion, onVisita, onAgendarEnCampo }:
 
 export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmuebles', reportes = [], onBorrarReporte, alerta, publico = false, posicion, onVisita, onAgendarEnCampo, onClose }: Props) {
   const ref = useRef<HTMLElement>(null)
+  const [verDetalle, setVerDetalle] = useState(false)
   useEffect(() => {
     const el = ref.current
     if (!el) return
@@ -278,7 +279,28 @@ export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmueble
         {soloMonitoreo(z) ? <span className="tag">Monitoreo sin costo</span> : z.enPlan ? <span className="tag ok">En el plan</span> : <span className="tag">Fuera de presupuesto</span>}
       </div>
       {alerta && <div className={`alerta-zona ${alerta}`}><Icono n="alerta" size={15} /> Alerta {alerta} con el clima seleccionado: avisar a la comunidad.</div>}
-      <p className="razon">{z.razon}</p>
+      <p className="razon">{verDetalle ? z.razon : (z.razon.match(/^[^.]*\./)?.[0] ?? z.razon)}</p>
+      <div className="zona-simple">
+        <div>
+          <b>{z.personasExpuestas.toLocaleString('es-CO')}</b>
+          <span>personas</span>
+        </div>
+        <div>
+          <b>
+            {z.niveles.critico} → {z.enPlan ? z.nivelesDespues.critico : z.niveles.critico}
+          </b>
+          <span>{unidad === 'manzanas' ? 'críticas con el plan' : 'críticos con el plan'}</span>
+        </div>
+        <div>
+          <b>{fmtCOP(z.costo)}</b>
+          <span>costo</span>
+        </div>
+      </div>
+      <button className="btn ver-detalle" onClick={() => setVerDetalle((v) => !v)} aria-expanded={verDetalle}>
+        {verDetalle ? 'Ocultar detalle del plan' : 'Mostrar detalle del plan'}
+      </button>
+      {verDetalle && (
+        <>
       {reportes.length > 0 && (
         <div className="reportes-zona">
           <b className="small">Reportes ciudadanos ({reportes.length}): inspeccionar</b>
@@ -348,6 +370,8 @@ export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmueble
       <BarraNiveles niveles={z.niveles} total={z.n} />
       <div className="small muted">Riesgo si se ejecuta · {fmt1(z.enPlan ? z.scoreMedioDespues : z.scoreMedio)}</div>
       <BarraNiveles niveles={z.enPlan ? z.nivelesDespues : z.niveles} total={z.n} />
+        </>
+      )}
       {unidad === 'manzanas' && (
         <div className="notas-fuente">
           <div className="small eyebrow">De dónde sale</div>
