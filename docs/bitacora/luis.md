@@ -25,6 +25,11 @@ No se editó `docs/pitch.md`, porque es de Steven. Correcciones sugeridas, con l
 - **Línea 54.** Dice: «Con $20.000 millones… 32 de 49 inmuebles críticos bajan de nivel, 30 zonas, −28 %». Debe decir: «Con $60,3 mil M (el 50 %, el presupuesto con que arranca la app) bajan de nivel 11 de 31 manzanas críticas, entran 6 zonas y las personas en riesgo bajan 15 %».
 - **Líneas 103, 105 y 131.** Cambiar «32 de 49» por «11 de 31 manzanas críticas con $60,3 mil M» y la fuente «datos semilla» por «datos reales: censo DANE 2018 y POT».
 - La tabla completa por presupuesto está en el README, Pregunta 2.
+- **`docs/jurado.md` (Steven):**
+  - Respuesta 1: ya no se usa la semilla por defecto. El encabezado dice «Datos reales: 7.812 manzanas del censo DANE 2018».
+  - Respuestas 3 y 9 (líneas 37 y 105): «$20.000 M, 30 zonas, 32 de 49, Top 3 Nueva Colombia, Rebolo y La Chinita» → «50 % = $60,3 mil M, 6 zonas, 11 de 31; Top 3 Villas de San Pablo, El Bosque y Villanueva».
+  - Línea 109: el ranking ya sale de datos reales (DANE y POT), no solo de la semilla.
+- **`docs/arquitectura-demo.md` y `docs/motor-decisiones.md` (Pimienta):** cambiar «270 críticas / 29.107 personas / 25 % → 8 zonas, 56 de 270» por «31 críticas / 4.254 personas / 50 % → 6 zonas, 11 de 31». La baja de 270 a 31 viene de usar las amenazas oficiales del POT en vez del proxy raster, de excluir la licuefacción y de cruzar la inundación con margen de calle (bitácora de Luis, 8 dic.).
 
 ## 2026-12-09 02:15 · README al día con los cambios del 8 y 9 de diciembre
 - **Qué:** se actualizaron en el README:
