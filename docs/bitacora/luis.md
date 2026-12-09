@@ -19,6 +19,32 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-08 22:45 · Integración en main y prueba de contrato de datos
+- **Qué:**
+  - Se unieron en `main` las ramas `pulido/luis` (PR #1), `pulido/ronaldo` (datos reales), `pulido/steven` (PR #3) y `pulido/pimienta` (PR #2). Único conflicto: el README (datos), resuelto con la versión POT de Ronaldo, conservando la fila de clima NASA POWER y el texto de la UI de Luis.
+  - Nueva prueba `src/data/datos.test.ts` (19 casos) que revisa que lo generado en `public/data` encaje con el esquema, el adapter, el modelo y el mapa:
+    - campos exactos;
+    - tipos y rangos;
+    - ids únicos;
+    - coordenadas dentro del Distrito;
+    - el adapter lee los datos sin usar valores por defecto;
+    - las localidades válidas;
+    - puntajes finitos;
+    - cada barrio de las manzanas tiene polígono;
+    - menos de 15 MB;
+    - las series de clima tienen un valor por fecha.
+  - La prueba encontró dos desajustes, ya arreglados:
+    - La semilla usaba «Norte-Centro Histórico» y los datos reales «Norte - Centro Histórico».
+    - Un barrio del POT sin manzanas habitadas (Villa San Carlos II) salía como «Sin localidad». Ahora toma la localidad de la manzana más cercana.
+- **Por qué:** unificar el trabajo del equipo en `main` sin desajustes entre datos, semilla y app.
+- **Archivos:** `src/data/datos.test.ts`, `scripts/seed.mjs`, `scripts/build_data.py`, `public/data/seed/inmuebles.geojson`, `public/data/real/barrios.geojson`.
+- **Cómo probarlo:** `npm test` (57/57), `npm run build`, `python scripts/build_data.py --validate`. En la app: ranking → zona → manzana → «Ejecutar plan».
+- **README actualizado:** no aplica (la prueba no cambia funcionalidad).
+- **Pendiente / avisos:**
+  - Ronaldo: los datos regenerados son idénticos salvo esos dos arreglos.
+  - Con las amenazas oficiales del POT, el 82 % de las manzanas queda sin amenaza y solo el 2 % con inundación. Revisar si es lo que se quiere mostrar.
+- **PR:** integración directa en `main`.
+
 ## 2026-12-08 · Segunda pasada de diseño con la skill frontend-design: regla de nivel y menos «cara de IA»
 - **Qué:**
   - Se revisó el rediseño anterior con la skill oficial `frontend-design` de Anthropic y se quitó lo que ella marca como señal de diseño generado:

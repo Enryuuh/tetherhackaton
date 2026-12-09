@@ -897,7 +897,16 @@ def write_outputs(mz, bar, pot_bar=None):
     b = base.merge(agg, on="barrio", how="left").fillna({"manzanas": 0, "personas": 0, "hogares": 0})
     # localidad: la del DANE (moda por barrio), independiente del campo POT (suele venir vacio)
     loc_mode = mz.groupby("barrio")["localidad"].agg(lambda s: s.mode().iat[0] if len(s.mode()) else "Sin localidad")
-    b["localidad"] = b["barrio"].map(loc_mode).fillna("Sin localidad")
+    b["localidad"] = b["barrio"].map(loc_mode)
+    # barrios sin manzanas habitadas: localidad de la manzana mas cercana
+    sin_loc = b["localidad"].isna()
+    if sin_loc.any():
+        bp = gpd.GeoDataFrame(b.loc[sin_loc, ["barrio"]], geometry=gpd.GeoSeries(b.loc[sin_loc, "geometry"],
+                              crs="EPSG:4326").representative_point(), crs="EPSG:4326").to_crs(UTM)
+        jn = gpd.sjoin_nearest(bp, mz[["localidad", "geometry"]].to_crs(UTM), how="left")
+        jn = jn[~jn.index.duplicated()]
+        b.loc[jn.index, "localidad"] = jn["localidad"].values
+    b["localidad"] = b["localidad"].fillna("Sin localidad")
     b = b.dissolve(by=["barrio", "localidad"], aggfunc={"manzanas": "sum", "personas": "sum", "hogares": "sum"}).reset_index()
     b["fuente"] = fuente_barrios
     # barrios sin poligono OSM: union de sus manzanas DANE (cierre morfologico de 25 m)
