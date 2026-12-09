@@ -19,6 +19,18 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 12:40 · Texto: las razones de cada medida, más directas
+- **Problema:** las razones del top 3 encadenaban dos puntos y repetían «con» («…hay que bajar el peligro en la fuente con limpieza de lotes con vegetación…»), y sonaban a plantilla.
+- **Qué (sin cambiar ninguna regla):**
+  - **Mitigar:** «Amenaza alta de incendio de vegetación y viviendas frágiles (material precario, pocos pisos). La obra ataca la causa: limpieza de lotes con vegetación y franjas cortafuego.»
+  - **Mitigar con arroyo canalizado:** «…El arroyo ya está canalizado (zonificación del Distrito): toca mantener y limpiar el canal, destapar sumideros y elevar viviendas.»
+  - **Comunicar:** «Amenaza media de … y hogares vulnerables. Una obra no se justifica; sí alerta temprana, simulacros y un plan comunitario.»
+  - **Casos puntuales:** «…reciben mitigación puntual, para que ninguno quede solo vigilado.»
+- **También:** se actualizaron las plantillas citadas en `docs/motor-decisiones.md`.
+- **Probado:** top 3 en el navegador. Build OK, 76/76 (las pruebas de canalización siguen pasando).
+- **Archivos:** `src/model/measures.ts`, `src/model/prioritize.ts`, `docs/motor-decisiones.md`, esta bitácora.
+- **PR:** pendiente.
+
 ## 2026-12-09 12:25 · Tests: coherencia de los datos reales
 - **Revisión:** las 7.812 manzanas no tienen valores imposibles. No hay IDs ni coordenadas repetidos, ni hogares sin personas, y el promedio va de 1 a 8 personas por hogar (rango real: 5–3.551 personas y 3–860 hogares por manzana; pisos de 1 a 25).
 - **Qué:** 3 pruebas nuevas en `src/data/datos.test.ts` para que una regeneración del pipeline no rompa esto sin aviso:

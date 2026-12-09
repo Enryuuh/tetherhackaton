@@ -200,7 +200,7 @@ export function evaluar(data: Inmueble[], opts: OpcionesPlan): ResultadoPlan {
     if (z.medida === 'reubicar' && z.reubicados === 0)
       z.razon += ' Hoy ningún caso cumple el criterio de reubicación (crítico e informal o en amenaza muy alta), así que se protege toda la zona con obras.'
     if (z.puntuales > 0)
-      z.razon += ` Además, ${z.puntuales === 1 ? 'el caso crítico recibe' : `los ${z.puntuales} casos críticos reciben`} mitigación puntual: ningún crítico queda solo vigilado.`
+      z.razon += ` Además, ${z.puntuales === 1 ? 'el caso crítico recibe' : `los ${z.puntuales} casos críticos reciben`} mitigación puntual, para que ninguno quede solo vigilado.`
   }
 
   // 5. Se financian zonas en orden ESTRICTO de prioridad hasta que la siguiente no alcance.

@@ -126,15 +126,15 @@ export function decidirMedida(z: ResumenZona): Decision {
       medida: 'mitigar',
       razon:
         t === 'inundacion' && canalizado >= 0.5
-          ? `Amenaza ${palabraAmenaza(A)} de ${de} sobre ${quien}: el arroyo ya está canalizado (zonificación del Distrito), así que se mitiga con mantenimiento y limpieza del canal, sumideros y elevación de viviendas.`
-          : `Amenaza ${palabraAmenaza(A)} de ${de} sobre ${quien}: hay que bajar el peligro en la fuente con ${ACCION_MITIGAR[t]}.`,
+          ? `Amenaza ${palabraAmenaza(A)} de ${de} y ${quien}. El arroyo ya está canalizado (zonificación del Distrito): toca mantener y limpiar el canal, destapar sumideros y elevar viviendas.`
+          : `Amenaza ${palabraAmenaza(A)} de ${de} y ${quien}. La obra ataca la causa: ${ACCION_MITIGAR[t]}.`,
     }
   }
   if (Vs >= Vf || Vs >= 0.45) {
     return {
       medida: 'comunicar',
       razon:
-        `Amenaza media de ${de} sobre hogares vulnerables: una obra no se justifica, pero sí alerta temprana, simulacros y un plan comunitario.` +
+        `Amenaza media de ${de} y hogares vulnerables. Una obra no se justifica; sí alerta temprana, simulacros y un plan comunitario.` +
         (tipo !== 'inundacion'
           ? ''
           : sinCanalizar >= 0.25
