@@ -19,6 +19,18 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 08:45 · Datos: la zona #1 «Villas de San Pablo» mezcla varias urbanizaciones (verificado con OSM)
+- **Qué se revisó:** las manzanas que el pipeline asigna al barrio del POT más cercano, porque no caen en ningún polígono U-17. Se contrastaron con OpenStreetMap (Overpass, consultado el 9 dic. 2026): la relación `boundary=administrative`, `admin_level=9` «Villas de San Pablo», de 0,57 km², y los polígonos de barrio de OSM que el pipeline ya tiene en caché (`osm_admin.json`, 120 barrios).
+- **Resultado:**
+  - El límite OSM de Villas de San Pablo contiene **53 de las 98 manzanas** de la zona, con 6.090 de sus 20.428 personas.
+  - **Las 3 manzanas críticas de la zona #1 quedan fuera** de ese límite.
+  - Las manzanas asignadas por cercanía que sí caen en un polígono OSM se reparten así: Villas de San Pablo 26 (4.214 personas), **Caribe Verde 3 (7.123 personas)**, **Villas de la Cordialidad 1 (3.246)**, Ciudad Caribe 2 (331) y Ciudadela de Paz 5 (100). De Las Granjas salen Urbanización Sevilla Real 17 (819) y Sinaí Etapa II 7 (485); de 7 de Abril, Villa Valery 9 (449).
+  - En total, los polígonos OSM resolverían **81 de las 176** manzanas asignadas por cercanía.
+- **Propuesta (no aplicada):** en `build_data.py`, asignar el barrio en este orden: polígono POT → **polígono de barrio OSM** → POT más cercano. La zona #1 perdería unas 11.000 personas a favor de barrios nuevos (Caribe Verde, Villas de la Cordialidad…). Probablemente cambie el top 3 y las cifras del plan.
+- **Por qué no se aplicó:** cambia el ranking y las cifras del pitch la noche antes del congelamiento, y toca el pipeline de Ronaldo. Queda para que Luis decida. Mientras tanto, el panel de zona ya avisa que 71 de 98 manzanas se asignaron por cercanía (entrada de las 08:20).
+- **Archivos:** solo esta bitácora.
+- **PR:** pendiente.
+
 ## 2026-12-09 08:20 · Trazabilidad: la zona avisa cuántas manzanas se asignaron al barrio por cercanía
 - **Hallazgo:** 177 manzanas (26.326 personas) no caen dentro de ningún polígono de barrio del POT (U-17), y el pipeline les asigna el más cercano (`POT-U17-cercano`). Estaba documentado en FUENTES y en la trazabilidad de cada manzana, pero no a nivel de zona.
   - En la **zona #1, Villas de San Pablo**, son 71 de 98 manzanas y 18.552 de sus 20.428 personas. Su polígono oficial mide 0,13 km², y las manzanas asignadas quedan a una mediana de 476 m (máximo 1,9 km).
