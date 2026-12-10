@@ -32,6 +32,12 @@
   .salto { page-break-before: always; }
   ul { margin: 4px 0 6px; padding-left: 18px; }
   li { margin: 2px 0; }
+  .formula { font-size: 15pt; text-align: center; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 12px; padding: 14px; margin: 8px 0 10px; letter-spacing: -0.01em; }
+  .formula small { display: block; font-size: 9pt; color: #515154; margin-top: 4px; letter-spacing: 0; }
+  .pasos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; }
+  .paso { background: #f5f5f7; border-radius: 10px; padding: 10px 12px; }
+  .paso > b:first-child { display: block; font-size: 11pt; color: #0f766e; margin-bottom: 2px; }
+  .preg { margin: 8px 0 2px; font-weight: 700; }
   .pie { color: #86868b; font-size: 8pt; margin-top: 18px; }
 </style>
 </head>
@@ -50,9 +56,53 @@
   <p class="meta">Barranquilla · 9 de diciembre de 2026 · Repositorio público: github.com/Enryuuh/tetherhackaton<br />Datos del sample: sintéticos (entregados por la organización). Clima: NASA POWER 2001–2025.</p>
 </section>
 
-<h2>1. Las dos preguntas del reto, respondidas</h2>
+<h2>1. El modelo en un minuto: cómo calculamos el riesgo</h2>
+<p>Es la pregunta clave del jurado, así que la respondemos primero. El modelo es <b>una sola fórmula, explicable a mano</b>, basada en la Ley 1523 de 2012 (riesgo = amenaza × vulnerabilidad × exposición).</p>
+
+<div class="formula"><b>Puntaje del inmueble = 100 × Amenaza × Vulnerabilidad</b><small>Vulnerabilidad = mitad física (la casa) + mitad social (la familia) · resultado de 0 a 100</small></div>
+
+<div class="pasos">
+  <div class="paso"><b>1 · Amenaza (0 a 1)</b>¿Qué tan probable es el evento en ese sitio? Sale del nivel oficial de amenaza (alta 0,85 · media 0,60 · baja 0,35), ajustado por la cercanía al arroyo, la pendiente o la vegetación (±0,10) y las emergencias pasadas de la zona (hasta +0,05).</div>
+  <div class="paso"><b>2 · Vulnerabilidad (0 a 1)</b><i>Física (50 %):</i> material, estado de la estructura, informalidad, muro o alcantarillado, pisos y eventos previos. <i>Social (50 %):</i> niños menores de 5 y adultos mayores, discapacidad, SISBÉN, hacinamiento, tenencia y estrato.</div>
+  <div class="paso"><b>3 · Personas en riesgo (zona)</b>Para ordenar las zonas se suma, casa por casa, <b>puntaje/100 × personas que viven ahí</b>. Una casa con 80 puntos y 5 personas cuenta como 4 «personas en riesgo».</div>
+</div>
+
+<h3>Ejemplo real: el inmueble n.º 1 del sample (INM-00656, Los Pinos, ladera)</h3>
+<table>
+  <tr><th>Factor</th><th>Valor</th><th>Por qué es alto</th></tr>
+  <tr><td>Amenaza</td><td>0,987</td><td>Amenaza alta de deslizamiento y mucha pendiente</td></tr>
+  <tr><td>Vulnerabilidad física</td><td>0,959</td><td>Material precario y estructura en mal estado: más frágil que el 96 % de las casas</td></tr>
+  <tr><td>Vulnerabilidad social</td><td>0,942</td><td>Niños pequeños y adultos mayores en el hogar</td></tr>
+  <tr><td><b>Puntaje</b></td><td colspan="2"><b>100 × 0,987 × (0,5 × 0,959 + 0,5 × 0,942) = 93,8 → crítico</b>. Medida: reubicar (baja a 4,7)</td></tr>
+</table>
+<p>Niveles: <b>crítico ≥ 75</b> · alto 50–75 · medio 25–50 · bajo &lt; 25. Las vulnerabilidades se expresan como percentil («más frágil que el X % de los inmuebles»), para que la escala use todo el rango de 0 a 100.</p>
+
+<h3>Por qué la zona se ordena por personas y no por el puntaje promedio</h3>
+<table>
+  <tr><th>Zona</th><th>Inmuebles</th><th>Personas</th><th>Puntaje promedio</th><th>Personas en riesgo</th><th>Orden</th></tr>
+  <tr><td>ZI-01 San Isidro - La Esperanza</td><td>95</td><td>497</td><td>40,0</td><td><b>207</b></td><td><b>1.º</b></td></tr>
+  <tr><td>ZI-05 Villa Paraíso - El Porvenir</td><td>85</td><td>493</td><td>37,4</td><td>187</td><td>2.º</td></tr>
+  <tr><td>ZI-07 Las Garzas</td><td>60</td><td>284</td><td><b>44,8</b> (el más alto)</td><td>137</td><td>5.º</td></tr>
+</table>
+<p>Las Garzas tiene las casas con más riesgo en promedio, pero San Isidro tiene casi el doble de personas expuestas. Con el mismo dinero, atender San Isidro protege a más gente. Si ordenáramos por número de casas, una zona con muchas casas vacías o de bajo riesgo pasaría adelante; si ordenáramos por el promedio, se ignoraría cuánta gente vive ahí.</p>
+
+<h3>Respuestas cortas a lo que más pueden preguntar</h3>
+<p class="preg">¿Por qué multiplicar y no sumar?</p>
+<p>Porque sin amenaza no hay riesgo. Una casa frágil lejos del arroyo no debe competir con una casa frágil en la orilla. En el sample, ningún inmueble llega a crítico sin amenaza alta.</p>
+<p class="preg">¿Por qué la vulnerabilidad física y la social pesan igual?</p>
+<p>El reto pide combinar las dos y no hay un dato que diga cuál pesa más. Es un supuesto visible: en la app un control lo cambia y se ve cómo se mueve la prioridad.</p>
+<p class="preg">¿Y si los pesos están mal?</p>
+<p>Lo probamos: en 1.000 simulaciones moviendo cada peso hasta ±50 %, las tres zonas prioritarias (ZI-01, ZI-05 y ZI-04) no cambian nunca. El orden no depende de un peso exacto.</p>
+<p class="preg">¿Por qué no entran las personas en el puntaje de cada casa?</p>
+<p>Para que el puntaje diga qué tan peligrosa es esa casa para quien vive ahí. Las personas entran al ordenar las zonas (paso 3) y al desempatar casas con el mismo puntaje.</p>
+<p class="preg">¿Qué pasa con los datos vacíos?</p>
+<p>Si falta el material o el estado vale 0,6 (supuesto prudente: en prevención es peor quedarse corto), el inmueble queda marcado «sin dato» y se le programa visita técnica. Usar 0,4 u 0,8 deja 43 u 44 críticos en vez de 45.</p>
+<p class="preg">¿Cómo sabe la Alcaldía por qué un inmueble salió crítico?</p>
+<p>Al abrirlo en la app se ven las barras de cada variable y sus tres factores principales. Todos los pesos están en <code>docs/modelo-riesgo.md</code> y en «Supuestos del modelo» dentro de la app.</p>
+
+<h2 class="salto">2. Las dos preguntas del reto, respondidas</h2>
 <h3>¿Qué zonas atiendo primero, con qué medida y por qué?</h3>
-<p>Las zonas se ordenan por <b>personas en riesgo</b>: la suma de (puntaje/100 × personas) de sus inmuebles. Así pesa más la zona donde más gente está en peligro, no la que tiene más casas.</p>
+<p>Las zonas se ordenan por <b>personas en riesgo</b> (sección 1, paso 3): la zona donde más gente está en peligro va primero.</p>
 <table>
   <tr><th>#</th><th>Zona</th><th>Medida</th><th>Críticos</th><th>Costo (M COP)</th><th>Por qué</th></tr>
   <tr><td>1</td><td>ZI-01 San Isidro - La Esperanza</td><td>Mitigar</td><td>8</td><td>39.116</td><td>Amenaza muy alta de inundación y hogares muy vulnerables; la obra ataca la causa (canalización, limpieza, elevación)</td></tr>
@@ -72,7 +122,7 @@
 </table>
 <p>La meta se calcula recalculando el puntaje con cada medida aplicada (mitigar baja la amenaza, mejorar baja la vulnerabilidad física, comunicar baja la social y reubicar lleva la exposición a cero), como sugiere el reto.</p>
 
-<h2 class="salto">2. Reto «Territorio Previene»: requisitos mínimos</h2>
+<h2 class="salto">3. Reto «Territorio Previene»: requisitos mínimos</h2>
 <table>
   <tr><th>Requisito</th><th>Estado</th><th>Cómo lo cumplimos</th></tr>
   <tr><td>Cargar y limpiar el sample</td><td class="ok">Cumple</td><td>Al abrir la app: 5 duplicados quitados, 3 coordenadas invertidas corregidas (INM-00067, 00142, 00259), 6 registros de barrios en mayúsculas normalizados (5 nombres), 37 vacíos de material/estado imputados y marcados «sin dato», 41 construcciones de 2026 detectadas (30 sin visita). Fijado con tests.</td></tr>
@@ -94,14 +144,14 @@
   <tr><td>5. Pitch con demo en vivo</td><td class="ok">Listo</td><td><code>docs/pitch.md</code> y <code>docs/jurado.md</code>.</td></tr>
 </table>
 
-<h2 class="salto">3. Reto «Territorio Previene»: criterios de evaluación</h2>
+<h2 class="salto">4. Reto «Territorio Previene»: criterios de evaluación</h2>
 <table>
   <tr><th style="width:22%">Criterio (peso)</th><th>Evidencia</th></tr>
   <tr><td><b>Impacto en prevención y poblaciones vulnerables (25 %)</b></td><td>La vulnerabilidad social pesa la mitad del puntaje y suma niños menores de 5, adultos mayores, discapacidad, SISBÉN, hacinamiento y tenencia. Con el plan completo salen de crítico 66 menores de 5, 39 adultos mayores y 8 personas con discapacidad. El orden por personas en riesgo pone primero donde hay más gente en peligro.</td></tr>
-  <tr><td><b>Uso de datos y calidad técnica (25 %)</b></td><td>Los cinco errores intencionales se detectan y tratan (sección 2). El modelo se evaluó: los 910 puntajes se reconstruyen exactos desde variables y pesos publicados; es monótono; sin amenaza alta nadie llega a crítico; en 1.000 simulaciones con los pesos ±30 % y ±50 % las 3 zonas prioritarias no cambian nunca; el valor dado a los vacíos (0,4/0,6/0,8) deja 43/45/44 críticos. 132 tests automáticos. TypeScript estricto.</td></tr>
+  <tr><td><b>Uso de datos y calidad técnica (25 %)</b></td><td>Los cinco errores intencionales se detectan y tratan (sección 3). El modelo se evaluó: los 910 puntajes se reconstruyen exactos desde variables y pesos publicados; es monótono; sin amenaza alta nadie llega a crítico; en 1.000 simulaciones con los pesos ±30 % y ±50 % las 3 zonas prioritarias no cambian nunca; el valor dado a los vacíos (0,4/0,6/0,8) deja 43/45/44 críticos. 132 tests automáticos. TypeScript estricto.</td></tr>
   <tr><td><b>Calidad del plan (15 %)</b></td><td>Cada zona tiene una medida coherente con su tipo de amenaza y su nivel, una regla escrita, un orden justificado y una meta medible. El presupuesto se asigna en orden estricto de prioridad y se puede simular por monto o porcentaje.</td></tr>
   <tr><td><b>Viabilidad para una entidad pública (15 %)</b></td><td>Sitio estático (costo de hosting casi cero) y Supabase en plan gratuito; IA en un portátil del Distrito sin pagar APIs. Datos en CSV y GeoJSON que un técnico actualiza; interfaz sobria pensada para funcionarios sin capacitación extensa.</td></tr>
-  <tr><td><b>Interoperabilidad y escalabilidad (10 %)</b></td><td>GeoJSON, CSV y API REST (PostgREST de Supabase). Esquema interno único (<code>src/data/schema.ts</code>) con adaptador; la app ya corre con un segundo dataset (Barranquilla real, 179 barrios oficiales del POT). <b>Módulo de importación nuevo</b> (sección 7) para sumar fuentes con IA local y fusión sin conflictos.</td></tr>
+  <tr><td><b>Interoperabilidad y escalabilidad (10 %)</b></td><td>GeoJSON, CSV y API REST (PostgREST de Supabase). Esquema interno único (<code>src/data/schema.ts</code>) con adaptador; la app ya corre con un segundo dataset (Barranquilla real, 179 barrios oficiales del POT). <b>Módulo de importación nuevo</b> (sección 8) para sumar fuentes con IA local y fusión sin conflictos.</td></tr>
   <tr><td><b>Privacidad (10 %)</b></td><td>Dos roles con accesos distintos: la consulta ciudadana vive en su propio link (<code>/consulta</code>) y solo muestra agregados por barrio (grupos de menos de 5 personas no se publican con su número); el funcionario entra con sesión. Las filas de hogares viven solo en Supabase con RLS; lo público es un resumen por inmueble sin teléfonos. Los mensajes dirigidos a un hogar usan solo <code>acepta_notificaciones = True</code>; si no autorizó, se propone visita presencial.</td></tr>
 </table>
 
@@ -116,13 +166,13 @@
   <tr><td>Visitas de campo e interfaz fácil</td><td class="ok">Funciona</td><td>Agenda de campo por zonas con canal óptimo por inmueble; consulta ciudadana con recomendaciones en letra grande.</td></tr>
 </table>
 
-<h2 class="salto">4. Track QVAC by Tether: requisitos</h2>
+<h2 class="salto">5. Track QVAC by Tether: requisitos</h2>
 <table>
   <tr><th>Requisito</th><th>Estado</th><th>Cómo lo cumplimos</th></tr>
   <tr><td>Problema inmediato de Barranquilla, implementable por la Alcaldía</td><td class="ok">Cumple</td><td>Prevención de inundación por arroyos, deslizamientos e incendios: el plan dice dónde intervenir, con qué medida y en qué orden; la ciudadanía consulta su barrio.</td></tr>
   <tr><td>Inferencia 100 % local con QVAC, sin APIs de IA en la nube</td><td class="ok">Cumple</td><td>QVAC CLI (<code>qvac serve --openai</code>) en el portátil del equipo con Qwen3 4B Q4_K_M (GGUF, llama.cpp de QVAC con Vulkan). <code>src/ia/qvac.ts</code> es el único cliente de IA y solo habla con el servidor local. No usamos el servidor de la organización: el portátil corre el modelo.</td></tr>
   <tr><td>Repositorio abierto</td><td class="ok">Cumple</td><td>Público en GitHub.</td></tr>
-  <tr><td>Desglose de la ruta de datos e inferencia</td><td class="ok">Cumple</td><td><code>docs/qvac.md</code> (diagrama) y sección 5 de este documento.</td></tr>
+  <tr><td>Desglose de la ruta de datos e inferencia</td><td class="ok">Cumple</td><td><code>docs/qvac.md</code> (diagrama) y sección 6 de este documento.</td></tr>
   <tr><td>Pasos de configuración</td><td class="ok">Cumple</td><td><code>npm install -g @qvac/cli holesail</code>, <code>npm run ia</code>, <code>npm run dev</code>.</td></tr>
   <tr><td>Demo en vivo en hardware local</td><td class="ok">Listo</td><td>El asistente muestra «QVAC · en este equipo, sin nube» y las herramientas que consultó.</td></tr>
 </table>
@@ -140,7 +190,7 @@
 </table>
 <div class="aviso"><b>Lo que decimos con honestidad:</b> de Pears usamos Holesail para la topología P2P; no construimos una app sobre el runtime Pear ni sincronización de estado P2P. Es el siguiente paso natural (sincronizar visitas de campo sin internet con Hypercore).</div>
 
-<h2 class="salto">5. Arquitectura y ruta de datos</h2>
+<h2 class="salto">6. Arquitectura y ruta de datos</h2>
 <pre>Portátil del Distrito (i7-1255U · 24 GB · Intel Iris Xe con Vulkan)
  Navegador: Previene Quilla (React + MapLibre)
    pregunta → Asistente → src/ia/qvac.ts ──HTTP local──► QVAC CLI 127.0.0.1:11435 (Qwen3 4B Q4_K_M)
@@ -150,7 +200,7 @@
  Campo: otro equipo ◄── Holesail (Hyperswarm de Pears, cifrado P2P) ──► IA del portátil</pre>
 <p>Ningún dato ni pregunta sale a una nube de IA. Las herramientas solo entregan agregados por zona.</p>
 
-<h2>6. Datos y líneas causales</h2>
+<h2>7. Datos y líneas causales</h2>
 <table>
   <tr><th>Eslabón</th><th>Qué muestra el sample</th><th>Cómo lo usa el modelo</th></tr>
   <tr><td>Clima → evento</td><td>79 % de las emergencias en abril–junio y septiembre–noviembre, las temporadas de lluvia de NASA POWER</td><td>Alertas por temporada y escenarios climáticos</td></tr>
@@ -163,7 +213,7 @@
 </table>
 <p><b>Lectura:</b> la amenaza explica dónde ocurre el evento; la vulnerabilidad explica cuánto daño hace. Por eso el riesgo es una multiplicación. El sample no trae daño por vivienda, así que la relación vulnerabilidad → daño se toma del criterio técnico (UNGRD) y su robustez se probó en la evaluación del modelo. Detalle: <code>docs/analisis-datos.md</code>.</p>
 
-<h2>7. Escalabilidad: importación de datos con IA local</h2>
+<h2>8. Escalabilidad: importación de datos con IA local</h2>
 <p>Listo en el código (<code>src/data/importar.ts</code>, <code>src/ia/importarIA.ts</code>, 5 tests), sin conectar todavía a la interfaz:</p>
 <ul>
   <li><b>La IA local propone</b> qué columna de un archivo nuevo corresponde a qué campo; solo ve el nombre, el tipo y 3 ejemplos por columna, nunca la tabla ni datos de hogares.</li>
@@ -173,14 +223,14 @@
   <li>Después, todo pasa por la misma limpieza del sample. Guía: <code>docs/importacion-datos.md</code>.</li>
 </ul>
 
-<h2>8. Límites y próximos pasos</h2>
+<h2>9. Límites y próximos pasos</h2>
 <ul>
   <li>Datos sintéticos: el historial del sample no permite validar el modelo contra daños reales; el método de validación queda listo para datos de la UNGRD.</li>
   <li>El modo demo de funcionario existe para la presentación; en producción se retira y solo quedan cuentas reales.</li>
   <li>Siguientes pasos: botón «Importar datos», sincronización P2P de visitas con Hypercore e imágenes satelitales o de drones (fuera del alcance del reto).</li>
 </ul>
 
-<h2>9. Cómo ejecutarlo</h2>
+<h2>10. Cómo ejecutarlo</h2>
 <pre>npm install
 npm install -g @qvac/cli holesail
 npm run ia          # QVAC local en 127.0.0.1:11435

@@ -19,6 +19,13 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-10 00:10 · PDF: el modelo explicado en un minuto
+- **Qué:** nueva sección 1 del PDF de evaluación: fórmula en una línea, los tres pasos (amenaza, vulnerabilidad física y social, personas en riesgo por zona), ejemplo real calculado a mano (INM-00656: 100 × 0,987 × (0,5 × 0,959 + 0,5 × 0,942) = 93,8), por qué la zona se ordena por personas en riesgo (ZI-01 primera con 207 aunque ZI-07 tiene el promedio más alto, 44,8, y va quinta) y respuestas cortas a las preguntas probables del jurado. El PDF pasa a 9 páginas.
+- **Por qué:** el puntaje y la prioridad por zona no estaban explicados de forma sencilla, y es lo que más preguntará el jurado.
+- **Archivos:** `docs/pdf/respuestas-evaluacion.html`, `docs/Previene-Quilla-respuestas-evaluacion.pdf`.
+- **Cómo probarlo:** abrir el PDF, sección 1.
+- **README actualizado:** no aplica (el enlace al PDF ya estaba).
+
 ## 2026-12-09 23:55 · Vista de campo minimalista, agendamiento por zona y chat interactivo simulado
 - **Qué:**
   - **Vista de Funcionario de Campo rediseñada (`src/components/VistaCampo.tsx`):** interfaz minimalista con barra superior limpia (`Por inmueble` | `Por zona`, niveles rápidos, buscador y filtros avanzados plegables), tabla simplificada a 4 columnas y panel derecho de 2 pestañas (`Agendar` | `Citas`).
