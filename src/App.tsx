@@ -40,6 +40,7 @@ type VistaPrincipal = 'planeacion' | 'campo'
 /** La consulta ciudadana vive en su propio link (/consulta), separada de la herramienta de la Alcaldía */
 /** Acceso de prueba (sin cuenta): dura mientras la pestaña esté abierta */
 const CLAVE_PRUEBA = 'pq-funcionario-prueba'
+let seqCitaLocal = 0
 
 const SOLO_CONSULTA = /\/consulta\/?$/.test(window.location.pathname) || new URLSearchParams(window.location.search).get('vista') === 'publica'
 type PestanaPlaneacion = 'zonas' | 'inmuebles'
@@ -153,18 +154,19 @@ export default function App() {
     if (supabaseConfigurado && !sesion && !sessionStorage.getItem(CLAVE_PRUEBA)) setRol('publico')
   }, [sesion])
 
-  const agendarCita = async (c: Omit<Cita, 'id' | 'estado'>) => {
+  const agendarCita = async (c: Omit<Cita, 'id' | 'estado'>): Promise<Cita> => {
     if (sesion) {
       try {
         const creada = await crearCitaSupabase(sesion, c)
         setCitas((cs) => [creada, ...cs])
-        return
+        return creada
       } catch {
         // respaldo local si falla red o permisos
       }
     }
-    const local: Cita = { id: Date.now(), ...c, estado: 'agendada' }
+    const local: Cita = { id: Date.now() * 1000 + (++seqCitaLocal % 1000), ...c, estado: 'agendada' }
     setCitas((cs) => [local, ...cs])
+    return local
   }
 
   const actualizarCita = async (id: number, cambios: Partial<Pick<Cita, 'estado' | 'fecha' | 'franja' | 'canal' | 'notas'>>) => {
