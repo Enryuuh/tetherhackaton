@@ -1110,6 +1110,10 @@ No se editó `docs/pitch.md`, porque es de Steven. Correcciones sugeridas, con l
 
 - `Login.tsx` usaba todavía el PNG viejo (`previene-quilla.png`); ahora muestra el logo vectorial nuevo (`previene-quilla.svg` o `-dark.svg` según el tema), igual que la cabecera. Aviso a Maxy: toca `Login.tsx` y `.login-logo` en `styles.css`.
 
+## 2026-12-10 · Paquete de entrega
+
+- **Qué:** `docs/ENTREGA.md`, el índice de la entrega final: qué archivo responde cada uno de los 5 entregables, cifras principales y cómo correr el proyecto. El ZIP (`Previene-Quilla-entrega.zip`) se arma fuera del repo con los PDF de modelo, plan, integración (3 páginas) e instrucciones, los CSV de resultados, el deck, el video y el código (`git archive` de `main`).
+
 ## 2026-12-10 · Listo para publicar en Vercel
 
 - **Qué:** guía `docs/DESPLIEGUE-VERCEL.md` (crear el proyecto, variables, dominio en Supabase Auth, QVAC con la app publicada y comprobación final). `.gitignore` ignora los archivos de bloqueo de Office (`~$*`).
