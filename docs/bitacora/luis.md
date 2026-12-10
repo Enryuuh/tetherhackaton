@@ -1100,3 +1100,8 @@ No se editó `docs/pitch.md`, porque es de Steven. Correcciones sugeridas, con l
 - **Archivos:** `src/*`, `scripts/seed.mjs`, `public/data/seed/*`, `README.md`, `AGENTS.md`
 - **Cómo probarlo:** `npm install && npm run seed && npm test && npm run dev`
 - **README actualizado:** todas las secciones (versión inicial).
+
+## 2026-12-09 · Video de presentación y guía para arrancar la IA
+
+- Video de presentación (3:48, 1920×1080) con capturas reales de todas las vistas, fórmula, costos, plan, alertas, asistente QVAC y bot de campo. Vive en el estudio de videos, fuera de este repo (233 MB).
+- `docs/INICIAR-IA.md`: pasos para encender QVAC y la app antes de la demo (`npm run ia` + `npm run dev`), cómo comprobar que responde y dónde se ve la IA.
