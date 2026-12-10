@@ -141,7 +141,7 @@ Además de sus archivos, **todos** pueden editar: su bitácora `docs/bitacora/<n
 | `citas` | Leer/insertar/actualizar solo funcionarios | Agenda de citas de campo con canal sugerido por el agente, urgencia y estado (`20261209140000_citas_campo.sql`) |
 | `envios_alerta` | Leer/insertar solo funcionarios | Auditoría de cada envío de alerta (quién, cuándo, cuántos, canal) |
 
-- **Roles en la app:** «Consulta pública» (sin cuenta: zonas y agregados, sin inmuebles ni hogares) y «Funcionario» (inicia sesión con Supabase Auth; ve inmuebles, hogares, visitas y envío). Sin Supabase o sin red, el funcionario entra en modo demo sin filas de hogares.
+- **Roles en la app:** «Consulta ciudadana» en `/consulta` (sin cuenta: solo agregados por barrio) y «Funcionario» en `/` (la herramienta interna siempre pide acceso: cuenta de Supabase Auth, que ve inmuebles, hogares, visitas y envío, o «Entrar como funcionario de prueba», sin filas de hogares).
 - **Cuentas:** no hay registro abierto. El administrador crea el usuario en Authentication y lo autoriza con `insert into public.funcionarios (user_id) select id from auth.users where email = '<correo>';`.
 - **Mensajes:** solo a hogares con `acepta_notificaciones = true`. El envío es **simulado** (los teléfonos del sample son ficticios); queda registrado en `envios_alerta`.
 - Para cambiar el esquema: crea una migración nueva en `supabase/migrations/` (no edites una ya aplicada), actualiza esta tabla y `docs/integracion.md`.

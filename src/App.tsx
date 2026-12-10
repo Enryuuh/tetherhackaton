@@ -38,6 +38,9 @@ type FiltroAmenaza = 'todas' | Exclude<Amenaza, 'ninguna'>
 type VistaPrincipal = 'planeacion' | 'campo'
 
 /** La consulta ciudadana vive en su propio link (/consulta), separada de la herramienta de la Alcaldía */
+/** Acceso de prueba (sin cuenta): dura mientras la pestaña esté abierta */
+const CLAVE_PRUEBA = 'pq-funcionario-prueba'
+
 const SOLO_CONSULTA = /\/consulta\/?$/.test(window.location.pathname) || new URLSearchParams(window.location.search).get('vista') === 'publica'
 type PestanaPlaneacion = 'zonas' | 'inmuebles'
 
@@ -77,7 +80,8 @@ export default function App() {
   const [data, setData] = useState<Inmueble[]>([])
   const [fuente, setFuente] = useState<'cargando' | 'real' | 'semilla' | 'archivo' | 'reto'>('cargando')
   const [dataset, setDataset] = useState<'reto' | 'ciudad'>('reto')
-  const [rol, setRol] = useState<'funcionario' | 'publico'>('funcionario')
+  // La herramienta interna es solo para funcionarios: sin sesión (real o de prueba) se muestra la pantalla de acceso
+  const [rol, setRol] = useState<'funcionario' | 'publico'>(() => (sessionStorage.getItem(CLAVE_PRUEBA) || !supabaseConfigurado || sesionGuardada() ? 'funcionario' : 'publico'))
   const [vistaPrincipal, setVistaPrincipal] = useState<VistaPrincipal>(() =>
     (() => {
       const v = new URLSearchParams(window.location.search).get('vista')
@@ -146,7 +150,7 @@ export default function App() {
 
   // Reto: dos roles con accesos distintos. Sin sesión se entra como consulta pública (solo agregados)
   useEffect(() => {
-    if (supabaseConfigurado && !sesion) setRol('publico')
+    if (supabaseConfigurado && !sesion && !sessionStorage.getItem(CLAVE_PRUEBA)) setRol('publico')
   }, [sesion])
 
   const agendarCita = async (c: Omit<Cita, 'id' | 'estado'>) => {
@@ -187,7 +191,8 @@ export default function App() {
     setVerLogin(false)
   }
 
-  const salir = () => (cerrarSesion(), setSesion(null), setRol('publico'), setVistaPrincipal('planeacion'), setInmSel(null), setPestana('zonas'))
+  const entrarPrueba = () => (sessionStorage.setItem(CLAVE_PRUEBA, '1'), setRol('funcionario'), setVerLogin(false))
+  const salir = () => (sessionStorage.removeItem(CLAVE_PRUEBA), cerrarSesion(), setSesion(null), setRol('publico'), setVistaPrincipal('planeacion'), setInmSel(null), setPestana('zonas'))
 
   const guardarVisita = async (v: Visita) => {
     if (!sesion) throw new Error('Inicia sesión como funcionario')
@@ -405,6 +410,13 @@ export default function App() {
       </div>
     )
 
+  if (!funcionario)
+    return (
+      <div className="app acceso-app">
+        <Login pantalla onEntrar={entrar} onDemo={entrarPrueba} conCuenta={supabaseConfigurado} />
+      </div>
+    )
+
   return (
     <div className={soloMapa ? 'app solo-mapa' : 'app'}>
       <header className="top-bar limpia">
@@ -459,9 +471,9 @@ export default function App() {
           {funcionario ? (
             <div className="seg-mapa" role="group" aria-label="Sesión">
               <span className="sesion-email small" title="Rol funcionario: ve inmuebles; los hogares solo con sesión de Supabase">
-                {sesion ? sesion.email : 'Funcionario (demo)'}
+                {sesion ? sesion.email : 'Funcionario de prueba'}
               </span>
-              <button onClick={salir} title="Volver a consulta pública">
+              <button onClick={salir} title="Cerrar la sesión de funcionario">
                 Salir
               </button>
             </div>
@@ -824,15 +836,6 @@ export default function App() {
                 ))}
               </div>
             )}
-            {!funcionario && (
-              <button
-                className="btn-mapa aviso-pub"
-                onClick={() => (supabaseConfigurado && !sesion ? setVerLogin(true) : setRol('funcionario'))}
-                title="En Consulta Pública se ocultan los inmuebles individuales por Ley 1581"
-              >
-                🔒 Modo público · Ver {data.length.toLocaleString('es-CO')} inmuebles
-              </button>
-            )}
             {!esReto && (
               <button className={`btn-mapa ${modoReporte ? 'activo' : ''}`} onClick={() => (setModoReporte((m) => !m), setPendiente(null))}>
                 <Icono n="pin" size={14} /> {modoReporte ? 'Toca el mapa…' : 'Reportar'}
@@ -984,7 +987,7 @@ export default function App() {
         </div>
       </div>
       )}
-      {verLogin && <Login onEntrar={entrar} onDemo={() => (setRol('funcionario'), setVerLogin(false))} onCerrar={() => setVerLogin(false)} />}
+      {verLogin && <Login onEntrar={entrar} onDemo={entrarPrueba} onCerrar={() => setVerLogin(false)} />}
     </div>
   )
 }

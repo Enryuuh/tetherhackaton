@@ -19,6 +19,13 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 23:40 · La herramienta interna siempre pide acceso de funcionario
+- **Qué:** se quitó el modo público de la herramienta de la Alcaldía. Sin sesión se muestra una pantalla de acceso con el logo y el botón «Entrar como funcionario de prueba» (un clic, guardado en `sessionStorage`) o «Tengo cuenta de funcionario» (Supabase Auth). Se quitó el aviso «Modo público» del mapa. Lo público queda solo en `/consulta`, enlazado desde la pantalla de acceso.
+- **Por qué:** la herramienta es siempre del funcionario; pedido de Luis. Un acceso de prueba sin credenciales para la demo.
+- **Archivos:** `src/App.tsx`, `src/components/Login.tsx`, `src/styles.css`, `README.md`, `AGENTS.md`.
+- **Cómo probarlo:** abrir http://localhost:5173/ → pantalla de acceso → «Entrar como funcionario de prueba»; «Salir» vuelve a la pantalla de acceso.
+- **README actualizado:** roles.
+
 ## 2026-12-09 23:10 · Revisión punto por punto, líneas causales, importación con IA y PDF para el jurado
 - **Qué:** revisión del Word del reto y del PDF del track QVAC contra la app (todo cubierto; Pears solo vía Holesail, dicho con honestidad). `docs/analisis-datos.md`: relaciones entre tablas y cadena causal medida en el sample (temporadas concentran el 79 % de eventos; umbral ρ 0,92; cauce ρ −0,24; pendiente ρ 0,15; muro −24 % eventos; 41 construcciones 2026 informales). Módulo de importación `src/data/importar.ts` + `src/ia/importarIA.ts` (la IA propone el mapeo de columnas, el código valida, normaliza y fusiona registrando conflictos) con 5 tests, sin conectar a la interfaz. PDF `docs/Previene-Quilla-respuestas-evaluacion.pdf` (7 páginas).
 - **Por qué:** pedido de verificar cobertura, analizar los datos, dejar lista la escalabilidad y entregar un documento para la evaluación.
