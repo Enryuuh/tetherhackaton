@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import type { FeatureCollection } from 'geojson'
 import { AMENAZA_LABEL, AMENAZAS, claveZona, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_COLOR, NIVEL_LABEL, NIVELES, type Amenaza, type Nivel } from '../data/schema'
 import { MESES, RECOMENDACIONES, temporadaDe } from '../model/temporadas'
@@ -6,7 +6,9 @@ import { parseCSV, type Fila, type ZonaReto } from '../data/reto'
 import type { InmuebleEvaluado, Zona } from '../model/prioritize'
 import { BarraNiveles } from './KeyAnswers'
 import { COLOR_AMENAZA, Icono } from './iconos'
-import MapView from './Map'
+
+// Carga diferida del mapa: /consulta no descarga MapLibre hasta que el ciudadano despliega el mapa
+const MapView = lazy(() => import('./Map'))
 
 /**
  * Consulta ciudadana: cualquier persona busca su barrio y entiende su riesgo, qué problema tiene, qué hará la
@@ -335,25 +337,27 @@ export default function VistaPublica({ inmuebles, zonas, zonasReto, barriosGeo, 
 
       {verMapa && (
         <section className="pub-mapa-box card" aria-label="Mapa público de zonas de riesgo">
-          <MapView
-            key={`pub-${tema}`}
-            tema={tema}
-            inmuebles={inmuebles}
-            zonas={zonas}
-            barrios={barriosGeo ?? null}
-            amenaza={amenazaGeo ?? null}
-            despues={false}
-            zonaSel={barrio?.clave ?? null}
-            inmuebleSel={null}
-            publico={true}
-            modoReto="hex"
-            capasCiudad={!amenazaGeo}
-            datasetId={`pub-${datasetId}`}
-            onSelect={(claveZ) => {
-              const encontrado = barrios.find((b) => b.clave === claveZ || b.zonas.some((z) => z.barrio === claveZ))
-              if (encontrado) elegir(encontrado.nombre)
-            }}
-          />
+          <Suspense fallback={<div className="map-estado"><div className="spinner" /><span>Cargando mapa público…</span></div>}>
+            <MapView
+              key={`pub-${tema}`}
+              tema={tema}
+              inmuebles={inmuebles}
+              zonas={zonas}
+              barrios={barriosGeo ?? null}
+              amenaza={amenazaGeo ?? null}
+              despues={false}
+              zonaSel={barrio?.clave ?? null}
+              inmuebleSel={null}
+              publico={true}
+              modoReto="hex"
+              capasCiudad={!amenazaGeo}
+              datasetId={`pub-${datasetId}`}
+              onSelect={(claveZ) => {
+                const encontrado = barrios.find((b) => b.clave === claveZ || b.zonas.some((z) => z.barrio === claveZ))
+                if (encontrado) elegir(encontrado.nombre)
+              }}
+            />
+          </Suspense>
           <div className="leyenda-mini card">
             {(['critico', 'alto', 'medio', 'bajo'] as const).map((n) => (
               <span key={n} className={`lv ${n}`}>

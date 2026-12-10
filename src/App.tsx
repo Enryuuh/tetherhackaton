@@ -1,31 +1,34 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import type { FeatureCollection } from 'geojson'
 import { AMENAZAS, AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_LABEL, type Amenaza, type Inmueble } from './data/schema'
 import { cargarArchivo, cargarDatos } from './data/adapter'
 import { evaluar, posiciones, principalesFactores, soloMonitoreo, type InmuebleEvaluado, type ResultadoPlan, type Zona } from './model/prioritize'
 import { aplicarVisitas, cargarReto, type DatosRetoCargados, type Fila } from './data/reto'
 import { actualizarCitaSupabase, cerrarSesion, crearCitaSupabase, esFuncionario, iniciarSesion, leerCitas, leerHogares, leerVisitas, registrarEnvio, registrarVisita, sesionGuardada, supabaseConfigurado, type Cita, type Sesion, type Visita } from './data/supabase'
-import VistaCampo from './components/VistaCampo'
 import Login from './components/Login'
 import { costeoReto, COMUNICAR_POR_HOGAR, FRENTE_LOTE_M, leerCostos } from './model/costeoReto'
 import { armarSerie, horasConAlerta, zonasEnAlerta } from './model/lluvia'
 import { claveZona } from './data/schema'
 import Indicadores from './components/Indicadores'
 import ListaInmuebles from './components/ListaInmuebles'
-import AlertaLluvia from './components/AlertaLluvia'
-import AlertaTemporada from './components/AlertaTemporada'
-import Asistente from './components/Asistente'
-import VistaPublica from './components/VistaPublica'
 import { ETIQUETA_VARIABLE } from './components/etiquetas'
 import { AMENAZA_BASE, PESOS_DEFAULT, SIN_DATO, VULN_ESTADO, VULN_MATERIAL } from './model/risk'
 import { COSTO_UNITARIO, REDUCCION_AMENAZA_MITIGAR, REDUCCION_REUBICAR, REDUCCION_VS_COMUNICAR } from './model/measures'
-import MapView, { type ModoRetoMapa, type VistaMapa } from './components/Map'
+import type { ModoRetoMapa, VistaMapa } from './components/Map'
 import { plural } from './components/plural'
 import KeyAnswers from './components/KeyAnswers'
-import ZonePanel from './components/ZonePanel'
 import ClimaPanel, { peorAguacero, resolverClima, type ModoClima } from './components/ClimaPanel'
-import AlertasPanel from './components/AlertasPanel'
 import QuienPaga from './components/QuienPaga'
+
+// Code-splitting por vista y paneles bajo demanda (evita cargar MapLibre/Campo/Asistente donde no se usan)
+const MapView = lazy(() => import('./components/Map'))
+const VistaCampo = lazy(() => import('./components/VistaCampo'))
+const VistaPublica = lazy(() => import('./components/VistaPublica'))
+const Asistente = lazy(() => import('./components/Asistente'))
+const ZonePanel = lazy(() => import('./components/ZonePanel'))
+const AlertaLluvia = lazy(() => import('./components/AlertaLluvia'))
+const AlertaTemporada = lazy(() => import('./components/AlertaTemporada'))
+const AlertasPanel = lazy(() => import('./components/AlertasPanel'))
 import { financiar } from './model/financiamiento'
 import { calcularAlertas } from './model/alertas'
 import { barrioCercano, cargarReportes, guardarReportes, TIPO_REPORTE_LABEL, type Reporte, type TipoReporte } from './data/reportes'
@@ -400,15 +403,17 @@ export default function App() {
             {tema === 'claro' ? '🌙 Oscuro' : '☀️ Claro'}
           </button>
         </header>
-        <VistaPublica
-          inmuebles={r.inmuebles}
-          zonas={r.zonas}
-          zonasReto={esReto ? reto?.zonas : undefined}
-          barriosGeo={barrios}
-          amenazaGeo={esReto ? reto?.geo : null}
-          tema={tema}
-          datasetId={`${fuente}-${archivo}`}
-        />
+        <Suspense fallback={<div className="vista-cargando"><div className="spinner" /><span>Cargando consulta ciudadana…</span></div>}>
+          <VistaPublica
+            inmuebles={r.inmuebles}
+            zonas={r.zonas}
+            zonasReto={esReto ? reto?.zonas : undefined}
+            barriosGeo={barrios}
+            amenazaGeo={esReto ? reto?.geo : null}
+            tema={tema}
+            datasetId={`${fuente}-${archivo}`}
+          />
+        </Suspense>
       </div>
     )
 
@@ -505,19 +510,21 @@ export default function App() {
           </div>
         </div>
       ) : vistaPrincipal === 'campo' ? (
-        <VistaCampo
-          inmuebles={r.inmuebles}
-          hogares={hogaresFilas}
-          citas={citas}
-          sesionEmail={sesion?.email ?? null}
-          onVerEnMapa={(z, id) => {
-            setRol('funcionario')
-            setVistaPrincipal('planeacion')
-            elegirZona(z, id)
-          }}
-          onAgendar={agendarCita}
-          onActualizarCita={actualizarCita}
-        />
+        <Suspense fallback={<div className="vista-cargando"><div className="spinner" /><span>Cargando agenda de campo…</span></div>}>
+          <VistaCampo
+            inmuebles={r.inmuebles}
+            hogares={hogaresFilas}
+            citas={citas}
+            sesionEmail={sesion?.email ?? null}
+            onVerEnMapa={(z, id) => {
+              setRol('funcionario')
+              setVistaPrincipal('planeacion')
+              elegirZona(z, id)
+            }}
+            onAgendar={agendarCita}
+            onActualizarCita={actualizarCita}
+          />
+        </Suspense>
       ) : (
       <div className={`main${ladoPlegado ? ' lado-plegado' : ''}`}>
         <div className="left-col" hidden={ladoPlegado}>
@@ -688,29 +695,31 @@ export default function App() {
           <button className="plegar-lado" onClick={() => setLadoPlegado((v) => !v)} aria-expanded={!ladoPlegado} title={ladoPlegado ? 'Mostrar panel' : 'Ocultar panel'}>
             {ladoPlegado ? '›' : '‹'}
           </button>
-          <MapView
-            key={tema}
-            tema={tema}
-            centrarTick={centrarTick}
-            modoReto={modoReto}
-            inmuebles={r.inmuebles}
-            zonas={r.zonas}
-            barrios={barrios}
-            despues={despues}
-            zonaSel={zonaSel}
-            inmuebleSel={inmSel}
-            onSelect={(b, id) => elegirZona(b, id)}
-            alerta={enAlerta}
-            reportes={esReto ? [] : reportes}
-            modoReporte={!esReto && modoReporte}
-            onReportar={marcarReporte}
-            vista={esReto ? 'riesgo' : vista}
-            tresD={!esReto && tresD}
-            capasCiudad={!esReto}
-            amenaza={esReto ? reto!.geo : null}
-            publico={!funcionario}
-            datasetId={`${fuente}-${archivo}`}
-          />
+          <Suspense fallback={<div className="map-estado"><div className="spinner" /><span>Cargando mapa…</span></div>}>
+            <MapView
+              key={tema}
+              tema={tema}
+              centrarTick={centrarTick}
+              modoReto={modoReto}
+              inmuebles={r.inmuebles}
+              zonas={r.zonas}
+              barrios={barrios}
+              despues={despues}
+              zonaSel={zonaSel}
+              inmuebleSel={inmSel}
+              onSelect={(b, id) => elegirZona(b, id)}
+              alerta={enAlerta}
+              reportes={esReto ? [] : reportes}
+              modoReporte={!esReto && modoReporte}
+              onReportar={marcarReporte}
+              vista={esReto ? 'riesgo' : vista}
+              tresD={!esReto && tresD}
+              capasCiudad={!esReto}
+              amenaza={esReto ? reto!.geo : null}
+              publico={!funcionario}
+              datasetId={`${fuente}-${archivo}`}
+            />
+          </Suspense>
           {soloMapa && (
             <a className="salir-solo" href={window.location.pathname}>
               ← Volver a la app completa
@@ -860,45 +869,47 @@ export default function App() {
             </div>
           )}
 
-          {verAlertas && esReto && modoAlerta === 'temporada' && (
-            <aside className="panel card alertas">
-              <button className="close" onClick={() => setVerAlertas(false)} aria-label="Cerrar">
-                ×
-              </button>
-              <div className="seg-mapa modo-alerta" role="group" aria-label="Tipo de alerta">
-                <button className="on">Temporada</button>
-                {serie && <button onClick={() => setModoAlerta('lluvia')}>Lluvia por hora</button>}
-              </div>
-              <h2>Alertas de temporada</h2>
-              <AlertaTemporada zonas={r.zonas} inmuebles={r.inmuebles} onZona={(b) => elegirZona(b)} />
-            </aside>
-          )}
-          {verAlertas && esReto && modoAlerta === 'lluvia' && serie && (
-            <AlertaLluvia
-              onTemporada={() => setModoAlerta('temporada')}
-              serie={serie}
-              zonas={reto!.zonas}
-              data={reto!.data}
-              hogares={hogaresFilas}
-              onEnviado={sesion ? (e) => registrarEnvio(sesion, e) : undefined}
-              hora={horaLluvia}
-              onHora={setHoraLluvia}
-              funcionario={funcionario}
-              onZona={(b) => elegirZona(b)}
-              onCerrar={() => setVerAlertas(false)}
-            />
-          )}
-          {verAlertas && !esReto && (
-            <AlertasPanel
-              alertas={alertas}
-              climaActivo={!!clima}
-              titulo={climaRes.titulo}
-              detalle={climaRes.detalle}
-              onSimular={climaD ? () => setModoClima({ tipo: 'fecha', fecha: peorAguacero(climaD) }) : undefined}
-              onZona={(b) => elegirZona(b)}
-              onCerrar={() => setVerAlertas(false)}
-            />
-          )}
+          <Suspense fallback={null}>
+            {verAlertas && esReto && modoAlerta === 'temporada' && (
+              <aside className="panel card alertas">
+                <button className="close" onClick={() => setVerAlertas(false)} aria-label="Cerrar">
+                  ×
+                </button>
+                <div className="seg-mapa modo-alerta" role="group" aria-label="Tipo de alerta">
+                  <button className="on">Temporada</button>
+                  {serie && <button onClick={() => setModoAlerta('lluvia')}>Lluvia por hora</button>}
+                </div>
+                <h2>Alertas de temporada</h2>
+                <AlertaTemporada zonas={r.zonas} inmuebles={r.inmuebles} onZona={(b) => elegirZona(b)} />
+              </aside>
+            )}
+            {verAlertas && esReto && modoAlerta === 'lluvia' && serie && (
+              <AlertaLluvia
+                onTemporada={() => setModoAlerta('temporada')}
+                serie={serie}
+                zonas={reto!.zonas}
+                data={reto!.data}
+                hogares={hogaresFilas}
+                onEnviado={sesion ? (e) => registrarEnvio(sesion, e) : undefined}
+                hora={horaLluvia}
+                onHora={setHoraLluvia}
+                funcionario={funcionario}
+                onZona={(b) => elegirZona(b)}
+                onCerrar={() => setVerAlertas(false)}
+              />
+            )}
+            {verAlertas && !esReto && (
+              <AlertasPanel
+                alertas={alertas}
+                climaActivo={!!clima}
+                titulo={climaRes.titulo}
+                detalle={climaRes.detalle}
+                onSimular={climaD ? () => setModoClima({ tipo: 'fecha', fecha: peorAguacero(climaD) }) : undefined}
+                onZona={(b) => elegirZona(b)}
+                onCerrar={() => setVerAlertas(false)}
+              />
+            )}
+          </Suspense>
 
           {!esReto && pendiente && (
             <div className="reporte-form card">
@@ -952,40 +963,42 @@ export default function App() {
               <span>Carga un GeoJSON o CSV en la pestaña «Datos».</span>
             </div>
           )}
-          {esReto && (
-            <Asistente
-              contexto={{
-                plan: r,
-                presupuesto,
-                pct: costoTotal > 0 ? (presupuesto / costoTotal) * 100 : pct,
-                simular: (p) => evaluar(datos, { ...base, presupuesto: (costoTotal * p) / 100 }),
-                alertasLluvia,
-                horaLluvia: serie?.horas[horaLluvia] ?? '',
-                proyectar: (año) => {
-                  if (!climaD) return null
-                  const p = proyectarAño(proyeccionDe(climaD), año)
-                  const res = resolverClima(climaD, clim, { tipo: 'proyeccion', año })
-                  return { mult: p.mult, detalle: res.detalle, plan: evaluar(datos, { ...base, clima: p.mult, presupuesto }) }
-                },
-              }}
-            />
-          )}
-          {zona && (
-            <ZonePanel
-              onVisita={sesion && funcionario ? guardarVisita : undefined}
-              onAgendarEnCampo={() => setVistaPrincipal('campo')}
-              zona={zona}
-              inmueble={funcionario ? inmueble : null}
-              publico={!funcionario}
-              posicion={inmueble ? pos.get(inmueble.inmueble.id) : undefined}
-              pesos={pesos}
-              unidad={unidad}
-              reportes={reportesZona}
-              onBorrarReporte={(id) => setReportes((rs) => rs.filter((x) => x.id !== id))}
-              alerta={enAlerta.find((a) => a.barrio === zona.barrio)?.nivel}
-              onClose={() => elegirZona(null)}
-            />
-          )}
+          <Suspense fallback={null}>
+            {esReto && (
+              <Asistente
+                contexto={{
+                  plan: r,
+                  presupuesto,
+                  pct: costoTotal > 0 ? (presupuesto / costoTotal) * 100 : pct,
+                  simular: (p) => evaluar(datos, { ...base, presupuesto: (costoTotal * p) / 100 }),
+                  alertasLluvia,
+                  horaLluvia: serie?.horas[horaLluvia] ?? '',
+                  proyectar: (año) => {
+                    if (!climaD) return null
+                    const p = proyectarAño(proyeccionDe(climaD), año)
+                    const res = resolverClima(climaD, clim, { tipo: 'proyeccion', año })
+                    return { mult: p.mult, detalle: res.detalle, plan: evaluar(datos, { ...base, clima: p.mult, presupuesto }) }
+                  },
+                }}
+              />
+            )}
+            {zona && (
+              <ZonePanel
+                onVisita={sesion && funcionario ? guardarVisita : undefined}
+                onAgendarEnCampo={() => setVistaPrincipal('campo')}
+                zona={zona}
+                inmueble={funcionario ? inmueble : null}
+                publico={!funcionario}
+                posicion={inmueble ? pos.get(inmueble.inmueble.id) : undefined}
+                pesos={pesos}
+                unidad={unidad}
+                reportes={reportesZona}
+                onBorrarReporte={(id) => setReportes((rs) => rs.filter((x) => x.id !== id))}
+                alerta={enAlerta.find((a) => a.barrio === zona.barrio)?.nivel}
+                onClose={() => elegirZona(null)}
+              />
+            )}
+          </Suspense>
         </div>
       </div>
       )}
