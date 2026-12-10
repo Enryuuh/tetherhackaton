@@ -28,6 +28,17 @@ Registro de lo que Maxy agrega o cambia. Cada PR suma una entrada arriba de todo
 
 ---
 
+## 2026-12-10 - Vista de demostración: solo el mapa
+- **Qué:** La página principal (`/`) muestra solo el mapa, sin encabezado, paneles, tarjetas ni pantalla de acceso (`soloMapa = true`). La vista ciudadana de `/consulta` queda igual.
+- **Por qué:** Pedido para la demo: dejar el mapa como única pieza visible.
+- **Archivos:** `src/App.tsx`, `docs/bitacora/maxy.md`
+- **Cómo probarlo:** `npm run dev` → http://localhost:5173/ (solo mapa) y `/consulta` (vista ciudadana). `npm test` y `npm run build`.
+- **README actualizado:** no aplica (vista de demostración; el código de la app completa queda intacto y se reactiva cambiando `soloMapa`).
+- **Pendiente / avisos:** Es temporal para la demo; no borra los paneles.
+- **PR:** (pendiente)
+
+---
+
 ## 2026-12-09 - Solo mapa con lista de barrios plegable
 - **Qué:** Modo `?solo=mapa` con únicamente el mapa a pantalla completa; lista de barrios plegable (inicia cerrada) centrada a la izquierda y más pequeña (260 px), con buscador y filtro por localidad. En este modo se oculta la leyenda «Situación actual» y se eliminó la tabla comparativa antes/después que estaba debajo del mapa.
 - **Por qué:** Pedido de Maxy para mostrar solo el mapa en la demo local, conservando la selección de barrio.

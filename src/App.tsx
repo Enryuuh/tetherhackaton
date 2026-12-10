@@ -381,7 +381,8 @@ export default function App() {
     }
   }
 
-  const soloMapa = new URLSearchParams(window.location.search).get('solo') === 'mapa'
+  // Vista de demostración: solo el mapa, sin paneles ni encabezado
+  const soloMapa = true
 
   if (SOLO_CONSULTA)
     return (
@@ -412,12 +413,47 @@ export default function App() {
       </div>
     )
 
+  if (soloMapa)
+    return (
+      <div className="app solo-mapa">
+        <div className="main">
+          <div className="map-wrap">{mapa}</div>
+        </div>
+      </div>
+    )
+
   if (!funcionario)
     return (
       <div className="app acceso-app">
         <Login pantalla onEntrar={entrar} onDemo={entrarPrueba} conCuenta={supabaseConfigurado} />
       </div>
     )
+
+  const mapa = (
+            <MapView
+              key={tema}
+              tema={tema}
+              centrarTick={centrarTick}
+              modoReto={modoReto}
+              inmuebles={r.inmuebles}
+              zonas={r.zonas}
+              barrios={barrios}
+              despues={despues}
+              zonaSel={zonaSel}
+              inmuebleSel={inmSel}
+              onSelect={(b, id) => elegirZona(b, id)}
+              alerta={enAlerta}
+              reportes={esReto ? [] : reportes}
+              modoReporte={!esReto && modoReporte}
+              onReportar={marcarReporte}
+              vista={esReto ? 'riesgo' : vista}
+              tresD={!esReto && tresD}
+              capasCiudad={!esReto}
+              amenaza={esReto ? reto!.geo : null}
+              publico={!funcionario}
+              datasetId={`${fuente}-${archivo}`}
+            />
+  )
 
   return (
     <div className={soloMapa ? 'app solo-mapa' : 'app'}>
@@ -688,29 +724,7 @@ export default function App() {
           <button className="plegar-lado" onClick={() => setLadoPlegado((v) => !v)} aria-expanded={!ladoPlegado} title={ladoPlegado ? 'Mostrar panel' : 'Ocultar panel'}>
             {ladoPlegado ? '›' : '‹'}
           </button>
-          <MapView
-            key={tema}
-            tema={tema}
-            centrarTick={centrarTick}
-            modoReto={modoReto}
-            inmuebles={r.inmuebles}
-            zonas={r.zonas}
-            barrios={barrios}
-            despues={despues}
-            zonaSel={zonaSel}
-            inmuebleSel={inmSel}
-            onSelect={(b, id) => elegirZona(b, id)}
-            alerta={enAlerta}
-            reportes={esReto ? [] : reportes}
-            modoReporte={!esReto && modoReporte}
-            onReportar={marcarReporte}
-            vista={esReto ? 'riesgo' : vista}
-            tresD={!esReto && tresD}
-            capasCiudad={!esReto}
-            amenaza={esReto ? reto!.geo : null}
-            publico={!funcionario}
-            datasetId={`${fuente}-${archivo}`}
-          />
+          {mapa}
           {soloMapa && (
             <a className="salir-solo" href={window.location.pathname}>
               ← Volver a la app completa
