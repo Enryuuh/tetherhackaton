@@ -1110,6 +1110,12 @@ No se editó `docs/pitch.md`, porque es de Steven. Correcciones sugeridas, con l
 
 - `Login.tsx` usaba todavía el PNG viejo (`previene-quilla.png`); ahora muestra el logo vectorial nuevo (`previene-quilla.svg` o `-dark.svg` según el tema), igual que la cabecera. Aviso a Maxy: toca `Login.tsx` y `.login-logo` en `styles.css`.
 
+## 2026-12-10 · Listo para publicar en Vercel
+
+- **Qué:** guía `docs/DESPLIEGUE-VERCEL.md` (crear el proyecto, variables, dominio en Supabase Auth, QVAC con la app publicada y comprobación final). `.gitignore` ignora los archivos de bloqueo de Office (`~$*`).
+- **Verificado:** clon limpio del repo con `npm ci`, `npm run build` y 133 tests en verde; `dist/` pesa unos 13 MB y solo trae `hogares_resumen.csv` (agregado, sin teléfonos). `vercel.json` ya tenía build, salida y la regla para `/consulta`.
+- **README:** sección de instalación enlaza la guía.
+
 ## 2026-12-10 · Números de emergencia en la consulta ciudadana y deck de 8 diapositivas
 
 - **Qué:** la tarjeta de cada barrio en `/consulta` muestra 123 (línea única), 144 Defensa Civil, 119 Bomberos y 132 Cruz Roja como enlaces `tel:`. El 123 va destacado; si el barrio tiene amenaza de incendio, Bomberos pasa antes que Defensa Civil.

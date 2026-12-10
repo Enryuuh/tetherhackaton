@@ -9,3 +9,6 @@ __pycache__
 .env.local
 .env.*.local
 supabase/.temp
+
+# Archivos de bloqueo de Office
+~$*

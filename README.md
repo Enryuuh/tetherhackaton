@@ -327,7 +327,7 @@ npm run entregables  # regenera hogares_resumen.csv, supabase/seed.sql y docs/en
 npm run build     # build de producción en dist/
 ```
 
-Requiere Node 22.12 o superior. En Vercel, configura `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`. Nunca uses la clave secreta (`sb_secret_…`) ni la contraseña de la base de datos en el frontend.
+Requiere Node 22.12 o superior. En Vercel, configura `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`; pasos completos en [docs/DESPLIEGUE-VERCEL.md](docs/DESPLIEGUE-VERCEL.md). Nunca uses la clave secreta (`sb_secret_…`) ni la contraseña de la base de datos en el frontend.
 
 ---
 
