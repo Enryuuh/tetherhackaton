@@ -1,4 +1,4 @@
-import { Fragment, Suspense, lazy, useEffect, useMemo, useState } from 'react'
+import { Fragment, Suspense, lazy, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import type { FeatureCollection } from 'geojson'
 import { AMENAZAS, AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_LABEL, type Amenaza, type Inmueble } from './data/schema'
 import { cargarArchivo, cargarDatos } from './data/adapter'
@@ -395,12 +395,12 @@ export default function App() {
             <span>Consulta ciudadana · Barranquilla</span>
           </div>
           <button
-            className="btn-tema"
+            className="btn-tema icono"
             onClick={() => setTema((t) => (t === 'claro' ? 'oscuro' : 'claro'))}
-            title="Cambiar entre tema claro y oscuro"
-            aria-label="Cambiar tema visual"
+            title={tema === 'claro' ? 'Cambiar a tema oscuro' : 'Cambiar a tema claro'}
+            aria-label={tema === 'claro' ? 'Cambiar a tema oscuro' : 'Cambiar a tema claro'}
           >
-            {tema === 'claro' ? '🌙 Oscuro' : '☀️ Claro'}
+            <Icono n={tema === 'claro' ? 'luna' : 'sol'} size={18} grosor={1.8} />
           </button>
         </header>
         <Suspense fallback={<div className="vista-cargando"><div className="spinner" /><span>Cargando consulta ciudadana…</span></div>}>
@@ -460,12 +460,12 @@ export default function App() {
 
         <div className="controles-top">
           <button
-            className="btn-tema"
+            className="btn-tema icono"
             onClick={() => setTema((t) => (t === 'claro' ? 'oscuro' : 'claro'))}
-            title="Cambiar entre tema claro y oscuro"
-            aria-label="Cambiar tema visual"
+            title={tema === 'claro' ? 'Cambiar a tema oscuro' : 'Cambiar a tema claro'}
+            aria-label={tema === 'claro' ? 'Cambiar a tema oscuro' : 'Cambiar a tema claro'}
           >
-            {tema === 'claro' ? '🌙 Oscuro' : '☀️ Claro'}
+            <Icono n={tema === 'claro' ? 'luna' : 'sol'} size={18} grosor={1.8} />
           </button>
           <div className="seg-mapa" role="group" aria-label="Dataset">
             <button
@@ -564,7 +564,7 @@ export default function App() {
                 <section className="paso">
                   <div className="row between gap">
                     <span className="small muted">
-                      Presupuesto {pctEfectivo}% · <b>{plural(r.totales.zonasEnPlan, 'zona')}</b>
+                      Presupuesto {pctEfectivo}%
                     </span>
                     <div className="pres-input-wrap" title="Escribe el monto en millones de pesos (COP)">
                       <span className="small muted">$</span>
@@ -594,8 +594,8 @@ export default function App() {
                 <details className="paso escenario">
                   <summary>
                     <span className="small muted">Escenario</span>
-                    <span className={`tag ${filtro !== 'todas' ? 'ok' : ''}`}>{filtro === 'todas' ? 'Todas las amenazas' : CORTO[filtro]}</span>
-                    <span className={`tag ${modoClima.tipo !== 'base' ? 'ok' : ''}`}>{modoClima.tipo === 'base' ? 'Año normal' : climaRes.titulo}</span>
+                    <span className={`tag ${filtro !== 'todas' ? 'ok' : ''}`} title="Amenazas incluidas">{filtro === 'todas' ? 'Todas' : CORTO[filtro]}</span>
+                    <span className={`tag ${modoClima.tipo !== 'base' ? 'ok' : ''}`} title={modoClima.tipo === 'base' ? 'Año normal' : climaRes.titulo}>{modoClima.tipo === 'base' ? 'Año normal' : climaRes.titulo}</span>
                   </summary>
                   <div className="seg cuatro" role="group" aria-label="Amenaza">
                     {(['todas', ...AMENAZAS] as FiltroAmenaza[]).map((a) => (
@@ -636,7 +636,6 @@ export default function App() {
                 <details className="paso metas-pop">
                   <summary>
                     <span className="small muted">Metas</span>
-                    <span className="tag">{r.totales.criticosAntes} críticos</span>
                     <span className="tag ok">{despues ? `${r.totales.criticosDespues} tras el plan` : `${r.totales.criticosQueBajan} bajan con el plan`}</span>
                   </summary>
                   <div className="metas-cuerpo card">
@@ -669,7 +668,7 @@ export default function App() {
                           ))}
                         </select>
                       )}
-                      <button className="btn" onClick={() => exportarCSV(r)} title="Descargar plan por zona (CSV)">
+                      <button className="btn btn-ghost" onClick={() => exportarCSV(r)} title="Descargar plan por zona (CSV)" aria-label="Descargar plan por zona (CSV)">
                         ⬇
                       </button>
                     </div>
@@ -691,7 +690,7 @@ export default function App() {
                             <span className="nombre" title={z.localidad}>
                               {z.barrio}
                             </span>
-                            <span className="chip" style={{ background: MEDIDA_COLOR[z.medida] }}>
+                            <span className="chip-medida" style={{ '--mc': MEDIDA_COLOR[z.medida] } as CSSProperties}>
                               {MEDIDA_LABEL[z.medida]}
                             </span>
                             <span className="crit" title="Críticos">

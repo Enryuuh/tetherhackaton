@@ -116,9 +116,9 @@ export default function KeyAnswers({ r, despues }: Props) {
       ) : (
         <div className="barra-wrap">
           <div className="row between small muted">
-            <span>Distribución actual de riesgo</span>
+            <span>Riesgo actual</span>
             <span>
-              <b>{t.criticosAntes}</b> crít. · <b>{t.nivelesAntes.alto}</b> altos
+              {t.criticosAntes} crít. · {t.nivelesAntes.alto} altos
             </span>
           </div>
           <BarraNiveles niveles={t.nivelesAntes} total={t.inmuebles} />

@@ -1110,6 +1110,28 @@ No se editó `docs/pitch.md`, porque es de Steven. Correcciones sugeridas, con l
 
 - `Login.tsx` usaba todavía el PNG viejo (`previene-quilla.png`); ahora muestra el logo vectorial nuevo (`previene-quilla.svg` o `-dark.svg` según el tema), igual que la cabecera. Aviso a Maxy: toca `Login.tsx` y `.login-logo` en `styles.css`.
 
+## 2026-12-10 · Lunita SVG y panel izquierdo más liviano
+
+- **Qué:**
+  - El botón de tema es un icono SVG redondo: luna en claro y sol en oscuro, con `aria-label`. Glifos `luna` y `sol` nuevos en `src/components/iconos.tsx`.
+  - Panel izquierdo:
+    - Cifras de arriba sin cajas.
+    - Atajos de presupuesto planos y monto subrayado.
+    - Escenario y Metas como texto en una línea; se quitó el tag que repetía los críticos.
+    - Ranking con un punto de color y el nombre de la medida en vez de chips sólidos, y sin rayas entre filas.
+    - Separador «Límite del presupuesto» discreto.
+    - Pestañas más bajas y botón CSV discreto.
+  - No se quitó ninguna función.
+- **Cómo se decidió:** tres propuestas independientes (minimalismo, divulgación progresiva y foco en la demo) y un juez que eligió 6 cambios de bajo riesgo. Una revisión doble (regresiones, y responsive y contraste) pidió ajustes que ya están aplicados:
+  - `.btn-ghost` también en tema claro.
+  - Contraste del teal y de los críticos.
+  - Área táctil de los atajos en celular.
+  - Línea de corte con `--yellow`.
+  - `title` en la etiqueta de clima.
+  - Vuelve el conteo «45 crít. · 162 altos».
+- **Archivos:** `src/App.tsx`, `src/components/KeyAnswers.tsx`, `src/components/iconos.tsx`, `src/styles.css` (bloque «Panel izquierdo aligerado» al final). Son archivos de Maxy: avisado.
+- **Cómo probar:** `npm run dev` → funcionario de prueba, en 1280×720, en celular y en los dos temas.
+
 ## 2026-12-10 · Mapa: zoom animado al elegir una zona
 
 - **Qué:** al elegir una zona (clic en el mapa o en el ranking) la cámara vuela a ella con `flyTo` (1,7 s, se aleja un poco y acerca) en vez del encuadre corto de 0,9 s, y al llegar el borde de la zona late dos veces. Con «movimiento reducido» el salto es inmediato y sin pulso.
