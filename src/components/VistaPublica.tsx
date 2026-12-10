@@ -104,6 +104,21 @@ const SI_PASA: Record<AmenazaReal, string> = {
   incendio: 'Aléjate del humo en dirección contraria al viento y no intentes apagar un incendio grande.',
 }
 
+/** Líneas de emergencia de Colombia que funcionan en todas las zonas de Barranquilla (consultado el 10 dic. 2026) */
+const LINEAS = {
+  unica: { numero: '123', nombre: 'Línea única de emergencias' },
+  bomberos: { numero: '119', nombre: 'Bomberos' },
+  defensa: { numero: '144', nombre: 'Defensa Civil' },
+  cruzRoja: { numero: '132', nombre: 'Cruz Roja' },
+}
+
+/** Orden de las líneas según la amenaza del barrio: primero la que atiende ese tipo de emergencia */
+function lineasPara(amenazas: AmenazaReal[]) {
+  return amenazas.includes('incendio')
+    ? [LINEAS.unica, LINEAS.bomberos, LINEAS.defensa, LINEAS.cruzRoja]
+    : [LINEAS.unica, LINEAS.defensa, LINEAS.bomberos, LINEAS.cruzRoja]
+}
+
 const QUE_HARA: Record<string, string> = {
   reubicar: 'Trasladar a las familias en riesgo crítico a un lugar seguro y proteger con obras al resto de la zona.',
   mitigar: 'Hacer obras que bajan la amenaza: canalizar o limpiar el arroyo, muros de contención o franjas cortafuego.',
@@ -425,7 +440,17 @@ export default function VistaPublica({ inmuebles, zonas, zonasReto, barriosGeo, 
               ))}
 
               <div className="pub-123">
-                Emergencias: <b>123</b>
+                <h3>Números de emergencia</h3>
+                <ul className="pub-lineas">
+                  {lineasPara(barrio.amenazas).map((l, i) => (
+                    <li key={l.numero} className={i === 0 ? 'principal' : undefined}>
+                      <a href={`tel:${l.numero}`}>
+                        <b>{l.numero}</b>
+                        <span>{l.nombre}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
               </div>
 
               <div className="pub-alcaldia">

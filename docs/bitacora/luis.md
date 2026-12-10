@@ -1110,6 +1110,14 @@ No se editó `docs/pitch.md`, porque es de Steven. Correcciones sugeridas, con l
 
 - `Login.tsx` usaba todavía el PNG viejo (`previene-quilla.png`); ahora muestra el logo vectorial nuevo (`previene-quilla.svg` o `-dark.svg` según el tema), igual que la cabecera. Aviso a Maxy: toca `Login.tsx` y `.login-logo` en `styles.css`.
 
+## 2026-12-10 · Números de emergencia en la consulta ciudadana y deck de 8 diapositivas
+
+- **Qué:** la tarjeta de cada barrio en `/consulta` muestra 123 (línea única), 144 Defensa Civil, 119 Bomberos y 132 Cruz Roja como enlaces `tel:`. El 123 va destacado; si el barrio tiene amenaza de incendio, Bomberos pasa antes que Defensa Civil.
+- **Por qué:** la familia necesita a quién llamar sin buscarlo. Son líneas nacionales que funcionan en toda Barranquilla (Defensa Civil: defensacivil.gov.co; guía de líneas de emergencia de la Universidad de Barranquilla; consultado el 10 dic. 2026). No se agregaron teléfonos fijos por localidad porque no se pudieron verificar en una fuente oficial actual.
+- **Archivos:** `src/components/VistaPublica.tsx`, `src/styles.css` (bloque `.pub-123` / `.pub-lineas`; avisado a Maxy), `README.md`.
+- **Deck:** `docs/Previene-Quilla-evaluacion.pptx` pasa a 8 diapositivas: explica cuándo se reubica, mitiga, comunica o vigila; marca el POT como conectado (solo en el modo Barranquilla real; el sample no se toca) y catastro, SISBÉN y emergencias como listos para conectar; agrega una diapositiva de cierre.
+- **Cómo probar:** `npm run dev` → `/consulta` → elegir un barrio.
+
 ## 2026-12-10 · Deck rehecho en 7 diapositivas
 
 - `docs/Previene-Quilla-evaluacion.pptx` ahora responde «¿dónde intervenir, con qué medida y en qué orden?»: portada con el logo, el riesgo según la Ley 1523 (amenaza, exposición y vulnerabilidad, la única diapositiva detallada), personas en riesgo y por qué, la zona con su medida y orden, los tres actores (equipo de prevención, funcionario de campo y familia), la conexión con catastro, SISBÉN, POT y emergencias con formatos y actualización, y los canales de aviso con la protección de datos (Ley 1581). Menos texto y notas para el presentador en cada diapositiva.

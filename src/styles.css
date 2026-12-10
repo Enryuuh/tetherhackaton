@@ -881,8 +881,15 @@ h1 { font-weight: 700; }
 .pub-reco ol { margin: 0; padding-left: 26px; display: flex; flex-direction: column; gap: 10px; }
 .pub-reco li { font-size: 20px; line-height: 1.4; }
 .pub-si-pasa { font-size: 18px; line-height: 1.4; margin: 10px 0 0; }
-.pub-123 { font-size: 22px; text-align: center; padding: 12px; border-radius: 14px; background: #fee2e2; color: #991b1b; }
-.pub-123 b { font-size: 30px; font-family: var(--f-titulo); }
+.pub-123 { padding: 12px 14px; border-radius: 14px; background: #fee2e2; color: #991b1b; }
+.pub-123 h3 { font-size: 18px; margin: 0 0 8px; text-align: center; }
+.pub-lineas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.pub-lineas a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px; border-radius: 10px; background: rgba(255, 255, 255, 0.6); color: inherit; text-decoration: none; text-align: center; }
+.pub-lineas a:hover, .pub-lineas a:focus-visible { background: #fff; }
+.pub-lineas b { font-size: 26px; font-family: var(--f-titulo); line-height: 1.1; }
+.pub-lineas span { font-size: 14px; }
+.pub-lineas .principal a { background: #991b1b; color: #fff; }
+.pub-lineas .principal b { font-size: 32px; }
 .pub-alcaldia h3 { font-size: 18px; margin: 4px 0 6px; }
 .pub-alcaldia p { font-size: 16px; line-height: 1.45; margin: 0 0 6px; }
 .pub-mas summary { cursor: pointer; font-size: 16px; font-weight: 600; color: var(--teal); padding: 6px 0; }
@@ -925,6 +932,8 @@ h1 { font-weight: 700; }
 .pub-via-tag { font-size: 12px; }
 .pub-mapa-box { position: relative; height: 400px; min-height: 320px; max-width: 1180px; width: 100%; margin: 0 auto 14px; border-radius: 16px; overflow: hidden; flex-shrink: 0; }
 :root[data-theme='dark'] .pub-123 { background: rgba(239, 68, 68, 0.18); color: #fecaca; border: 1px solid rgba(239, 68, 68, 0.35); }
+:root[data-theme='dark'] .pub-lineas a { background: rgba(0, 0, 0, 0.2); }
+:root[data-theme='dark'] .pub-lineas .principal a { background: #ef4444; color: #fff; }
 :root[data-theme='dark'] .pub-btn-mapa.activo { color: #052a20; }
 @media (max-width: 680px) {
   .consulta-cab { gap: 8px; }
