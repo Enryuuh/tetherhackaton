@@ -19,6 +19,17 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-10 00:25 · Historial de visitas del sample, responsive por pestaña y code-splitting
+- **Qué:**
+  - **Historial de visitas previas (`fecha_ultima_visita`) en Campo (`9f756b1`):** en el sample oficial, 620 de 910 inmuebles ya tenían visita técnica previa (2021–2026) y 290 nunca habían sido visitados. Ahora `VistaCampo` muestra `Visitado AAAA-MM-DD` o **`Sin visita previa`** en cada fila y ficha, agrega filtro rápido **`Sin visita previa (290)`**, suma el alcance **`Sin visita (N)`** en el agendamiento por zona y adapta el texto del bot (primera visita preventiva vs. visita de seguimiento).
+  - **Corrección de recorte del chat y responsive en todas las pestañas (`f614188`):** se corrigió el recorte inferior de `.chat-sim` (un solo scroll en `.vc-der-body` y `flex: 0 0 auto; overflow: visible;` en el chat), se corrigió `color-scheme: light` en modo claro para inputs de fecha, se unificó el salto tablet/móvil de **Planeación** en `<= 900px`, y se ajustó el scroll y los menús de **Campo** (`<= 960px` / `<= 640px`) y **Consulta ciudadana** (`/consulta`).
+  - **Code-splitting por vista y limpieza estructural (`f614188`):** carga diferida con `React.lazy` + `Suspense` para `MapView`, `VistaCampo`, `VistaPublica`, `Asistente`, `ZonePanel`, `AlertaLluvia`, `AlertaTemporada` y `AlertasPanel`. El bundle inicial `index.js` bajó **−56 %** (de 225,35 kB a **99,78 kB**, 33,77 kB gzip), y `/consulta` o `?vista=campo` ya no descargan MapLibre GL (1,1 MB) hasta abrir el mapa. Se agregó `content-visibility: auto` y `overscroll-behavior: contain` en tablas y paneles largos, y se eliminó el componente sin uso `src/components/CampoPanel.tsx`.
+- **Por qué:** reflejar el historial real de visitas del sample al agendar, resolver el recorte del chat en pantalla y dejar todas las pestañas responsivas y rápidas de cargar.
+- **Archivos:** `src/components/VistaCampo.tsx`, `src/components/VistaPublica.tsx`, `src/App.tsx`, `src/styles.css`, `src/components/CampoPanel.tsx` (eliminado), `README.md`.
+- **Cómo probarlo:** `npm test` (132/132 en verde), `npm run build` (596 ms, `index.js` 99,78 kB); probar en escritorio y móvil las 3 vistas (`Planeación`, `Campo` con el chat hasta el input inferior y filtro `Sin visita previa`, y `/consulta`).
+- **README actualizado:** «Estado actual».
+- **PR:** directo a `main` (`9f756b1`, `f614188`).
+
 ## 2026-12-10 00:10 · PDF: el modelo explicado en un minuto
 - **Qué:** nueva sección 1 del PDF de evaluación: fórmula en una línea, los tres pasos (amenaza, vulnerabilidad física y social, personas en riesgo por zona), ejemplo real calculado a mano (INM-00656: 100 × 0,987 × (0,5 × 0,959 + 0,5 × 0,942) = 93,8), por qué la zona se ordena por personas en riesgo (ZI-01 primera con 207 aunque ZI-07 tiene el promedio más alto, 44,8, y va quinta) y respuestas cortas a las preguntas probables del jurado. El PDF pasa a 9 páginas.
 - **Por qué:** el puntaje y la prioridad por zona no estaban explicados de forma sencilla, y es lo que más preguntará el jurado.
