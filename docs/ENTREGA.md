@@ -11,7 +11,7 @@ Responde **dónde intervenir, con qué medida y en qué orden** para prevenir in
 
 | Entregable | Archivos |
 |---|---|
-| **1. Prototipo funcional** | `proyecto/` (código completo) · `1-prototipo/INICIAR-IA.pdf` (cómo correrlo en local con la IA) · `1-prototipo/DESPLIEGUE-VERCEL.pdf` (cómo publicarlo) |
+| **1. Prototipo funcional** | `proyecto.zip` (código completo) · `1-prototipo/INICIAR-IA.pdf` (cómo correrlo en local con la IA) · `1-prototipo/DESPLIEGUE-VERCEL.pdf` (cómo publicarlo) |
 | **2. Modelo de clasificación de riesgo** | `2-modelo/modelo-riesgo.pdf` (variables, pesos, rangos de cada nivel y justificación) · `2-modelo/resultados_riesgo_inmuebles.csv` (`id_inmueble`, `puntaje`, `nivel`, `posicion` y factores) |
 | **3. Plan de prevención por zona** | `3-plan/plan-prevencion.pdf` (reglas, orden, justificación y meta de reducción) · `3-plan/plan_prevencion_por_zona.csv` (zona, medida, inmuebles, personas, orden, meta y razón) · `3-plan/resumen.json` |
 | **4. Documento de integración** | `4-integracion/integracion.pdf` (3 páginas: catastro, SISBÉN, POT, emergencias, formatos, actualización, notificaciones y datos personales) |
@@ -29,6 +29,7 @@ Responde **dónde intervenir, con qué medida y en qué orden** para prevenir in
 Requiere Node 22.12 o superior.
 
 ```
+# descomprimir proyecto.zip y entrar a la carpeta
 cd proyecto
 npm install
 npm run dev
@@ -40,4 +41,4 @@ Pruebas: `npm test` (133 tests). Regenerar los archivos de resultados: `npm run 
 
 ## Datos
 
-`proyecto/data/privado/hogares.csv` es el archivo de hogares del sample oficial del reto (sintético, teléfonos enmascarados). Lo usan las pruebas y el generador de la semilla de Supabase; la app publicada nunca lo sirve: lo público es `hogares_resumen.csv`, agregado por inmueble.
+`data/privado/hogares.csv` (dentro de `proyecto.zip`) es el archivo de hogares del sample oficial del reto (sintético, teléfonos enmascarados). Lo usan las pruebas y el generador de la semilla de Supabase; la app publicada nunca lo sirve: lo público es `hogares_resumen.csv`, agregado por inmueble.
