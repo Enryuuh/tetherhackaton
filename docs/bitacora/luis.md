@@ -1110,6 +1110,13 @@ No se editó `docs/pitch.md`, porque es de Steven. Correcciones sugeridas, con l
 
 - `Login.tsx` usaba todavía el PNG viejo (`previene-quilla.png`); ahora muestra el logo vectorial nuevo (`previene-quilla.svg` o `-dark.svg` según el tema), igual que la cabecera. Aviso a Maxy: toca `Login.tsx` y `.login-logo` en `styles.css`.
 
+## 2026-12-10 · Mapa: zoom animado al elegir una zona
+
+- **Qué:** al elegir una zona (clic en el mapa o en el ranking) la cámara vuela a ella con `flyTo` (1,7 s, se aleja un poco y acerca) en vez del encuadre corto de 0,9 s, y al llegar el borde de la zona late dos veces. Con «movimiento reducido» el salto es inmediato y sin pulso.
+- **Por qué:** el acercamiento anterior casi no se notaba; ahora se ve a dónde va la atención en la demo.
+- **Archivos:** `src/components/Map.tsx` (efecto «Volar a la zona»).
+- **Cómo probar:** `npm run dev` → funcionario de prueba → clic en una zona del mapa o del ranking.
+
 ## 2026-12-10 · Paquete de entrega
 
 - **Qué:** `docs/ENTREGA.md`, el índice de la entrega final: qué archivo responde cada uno de los 5 entregables, cifras principales y cómo correr el proyecto. El ZIP (`Previene-Quilla-entrega.zip`) se arma fuera del repo con los PDF de modelo, plan, integración (3 páginas) e instrucciones, los CSV de resultados, el deck, el video y el código (`git archive` de `main`).

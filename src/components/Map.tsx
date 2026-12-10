@@ -1570,8 +1570,27 @@ export default function MapView({ inmuebles, zonas, despues, zonaSel, inmuebleSe
     // En tableta el panel mide 360 px (styles.css); en celular ocupa todo el ancho y no hay espacio libre
     const panel = ancho >= 760 ? Math.min(470, ancho * 0.48) : ancho >= 560 ? 420 : 30
     const padding = { top: Math.min(110, alto * 0.2), bottom: Math.min(70, alto * 0.12), left: 40, right: panel }
-    if (tresDRef.current) map.fitBounds(b, { padding, maxZoom: 15, pitch: 55, bearing: -20, duration: 900 })
-    else map.fitBounds(b, { padding, maxZoom: 15.5, duration: 900 })
+    const tresD = tresDRef.current
+    const cam = map.cameraForBounds(b, { padding, maxZoom: tresD ? 15 : 15.5 })
+    if (!cam) return
+    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    // Zoom animado: se aleja un poco y vuela a la zona, para que se note a dónde va el ojo
+    map.flyTo({ ...cam, pitch: tresD ? 55 : 0, bearing: tresD ? -20 : 0, duration: quieto ? 0 : 1700, curve: 1.6, essential: false })
+    if (quieto || !map.getLayer('barrio-sel')) return
+    // Al llegar, el borde de la zona late dos veces
+    let cuadro = 0
+    const inicio = performance.now() + 1500
+    const latir = (t: number) => {
+      if (!map.getLayer('barrio-sel')) return
+      const f = Math.max(0, (t - inicio) / 1100)
+      map.setPaintProperty('barrio-sel', 'line-width', 2.5 + (f < 1 ? 5 * Math.abs(Math.sin(f * Math.PI * 2)) : 0))
+      if (f < 1) cuadro = requestAnimationFrame(latir)
+    }
+    cuadro = requestAnimationFrame(latir)
+    return () => {
+      cancelAnimationFrame(cuadro)
+      if (map.getLayer('barrio-sel')) map.setPaintProperty('barrio-sel', 'line-width', 2.5)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zonaSel])
 
