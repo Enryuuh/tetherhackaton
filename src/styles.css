@@ -1097,6 +1097,15 @@ h1 { font-weight: 700; }
 .app.acceso-app { min-height: 100dvh; height: auto; overflow-y: auto; }
 .vc-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 14px; }
 .vista-cargando { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 220px; color: var(--muted); font-size: 13.5px; }
+.fuentes-real { padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; border-left: 3px solid var(--teal); }
+.fuentes-real > summary { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; cursor: pointer; list-style: none; font-size: 12.5px; }
+.fuentes-real > summary::-webkit-details-marker { display: none; }
+.fuentes-real > summary::after { content: '▾'; margin-left: auto; color: var(--muted); }
+.fuentes-real[open] > summary::after { content: '▴'; }
+.fuentes-real p { margin: 2px 0 0; line-height: 1.4; }
+.fuentes-lista { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; line-height: 1.35; }
+.fuentes-link { color: var(--teal); font-weight: 600; text-decoration: none; align-self: flex-start; }
+.fuentes-link:hover { text-decoration: underline; }
 
 @media (max-width: 1180px) {
   .sesion-email { display: none; }

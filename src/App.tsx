@@ -433,8 +433,8 @@ export default function App() {
             <h1 className="sr-only">Previene Quilla</h1>
             <div className="brand">
               {esReto
-                ? `${data.length} inmuebles · ${r.zonas.length} zonas de amenaza`
-                : `${data.length.toLocaleString('es-CO')} ${unidad} · ${r.zonas.length} barrios`}
+                ? `Sample oficial del reto · ${data.length} inmuebles · ${r.zonas.length} zonas`
+                : `Datos abiertos reales · ${data.length.toLocaleString('es-CO')} ${unidad} · DANE, POT .gov.co y NASA`}
             </div>
           </div>
         </div>
@@ -468,10 +468,18 @@ export default function App() {
             {tema === 'claro' ? '🌙 Oscuro' : '☀️ Claro'}
           </button>
           <div className="seg-mapa" role="group" aria-label="Dataset">
-            <button className={dataset === 'reto' ? 'on' : ''} onClick={() => setDataset('reto')}>
+            <button
+              className={dataset === 'reto' ? 'on' : ''}
+              onClick={() => setDataset('reto')}
+              title="Sample oficial del reto (910 inmuebles sintéticos, sin mezclar)"
+            >
               Sample
             </button>
-            <button className={dataset === 'ciudad' ? 'on' : ''} onClick={() => setDataset('ciudad')}>
+            <button
+              className={dataset === 'ciudad' ? 'on' : ''}
+              onClick={() => setDataset('ciudad')}
+              title="Ejemplo real de Barranquilla con datos abiertos: DANE, POT barranquilla.gov.co, NASA POWER y NASA FIRMS"
+            >
               Barranquilla
             </button>
           </div>
@@ -528,6 +536,27 @@ export default function App() {
       ) : (
       <div className={`main${ladoPlegado ? ' lado-plegado' : ''}`}>
         <div className="left-col" hidden={ladoPlegado}>
+              {!esReto && fuente === 'real' && (
+                <details className="fuentes-real card">
+                  <summary>
+                    <span className="dot" aria-hidden="true" />
+                    <b>Ejemplo real · Datos abiertos oficiales</b>
+                    <span className="small muted">DANE · POT .gov.co · NASA</span>
+                  </summary>
+                  <p className="small muted">
+                    Esta vista aplica el mismo modelo sobre las <b>7.812 manzanas reales de Barranquilla</b> usando solo datos abiertos publicados (sin datos personales):
+                  </p>
+                  <ul className="fuentes-lista small">
+                    <li><b>Alcaldía / POT (barranquilla.gov.co):</b> amenazas U-10 y U-11, arroyos, áreas en riesgo y 179 barrios U-17.</li>
+                    <li><b>DANE (dane.gov.co):</b> censo CNPV/MGN 2018 e IPM por manzana censal.</li>
+                    <li><b>NASA (POWER y FIRMS):</b> clima diario 2001–2026, proyecciones 2030–2050 y focos de calor VIIRS/MODIS.</li>
+                    <li><b>Copernicus, ESA WorldCover y OSM:</b> relieve DEM 30 m, cobertura vegetal y huellas de edificios.</li>
+                  </ul>
+                  <a className="small fuentes-link" href="/data/real/FUENTES.md" target="_blank" rel="noopener">
+                    Ver trazabilidad y URLs completas (FUENTES.md) ↗
+                  </a>
+                </details>
+              )}
               <KeyAnswers r={r} despues={despues} unidad={unidad} onZona={(b) => elegirZona(b)} />
 
               <aside className="side card">
