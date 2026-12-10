@@ -1110,6 +1110,10 @@ No se editó `docs/pitch.md`, porque es de Steven. Correcciones sugeridas, con l
 
 - `Login.tsx` usaba todavía el PNG viejo (`previene-quilla.png`); ahora muestra el logo vectorial nuevo (`previene-quilla.svg` o `-dark.svg` según el tema), igual que la cabecera. Aviso a Maxy: toca `Login.tsx` y `.login-logo` en `styles.css`.
 
+## 2026-12-10 · Deck rehecho en 7 diapositivas
+
+- `docs/Previene-Quilla-evaluacion.pptx` ahora responde «¿dónde intervenir, con qué medida y en qué orden?»: portada con el logo, el riesgo según la Ley 1523 (amenaza, exposición y vulnerabilidad, la única diapositiva detallada), personas en riesgo y por qué, la zona con su medida y orden, los tres actores (equipo de prevención, funcionario de campo y familia), la conexión con catastro, SISBÉN, POT y emergencias con formatos y actualización, y los canales de aviso con la protección de datos (Ley 1581). Menos texto y notas para el presentador en cada diapositiva.
+
 ## 2026-12-09 · Deck de 5 diapositivas para el jurado
 
 - `docs/Previene-Quilla-evaluacion.pptx`: portada con cifras clave, datos (limpieza y hallazgos), el modelo explicado (fórmula, pesos, por qué multiplicar, ejemplo INM-00656), mapa y plan (preguntas 1 y 2, costos del CSV, gráfico por presupuesto) y dónde está integrada la IA QVAC (asistente, bot de campo, importador, Holesail). Cada diapositiva lleva notas para el presentador.
