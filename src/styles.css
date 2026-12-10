@@ -111,7 +111,7 @@ h1 { margin: 0; font-size: 34px; font-weight: 800; font-stretch: 66%; letter-spa
 .barrios-toggle { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 999px; background: rgba(12, 26, 43, 0.94); color: var(--text); font-weight: 700; cursor: pointer; text-align: left; }
 .barrios-lista:not(.plegada) .barrios-toggle { border: none; border-radius: 0; background: transparent; padding: 2px 0 8px; }
 .barrios-lista .ranking { overflow: visible; }
-.map { position: absolute; inset: 0; }
+.map, .map-wrap > .map.maplibregl-map { position: absolute; inset: 0; }
 .leyenda { position: absolute; left: 12px; bottom: 12px; padding: 8px 12px; display: flex; gap: 10px; font-size: 12px; align-items: center; }
 .lv::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; }
 .lv.critico::before { background: #ef4444; }

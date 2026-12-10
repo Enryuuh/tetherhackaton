@@ -19,6 +19,13 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-10 00:40 · Mapa en blanco tras el code-splitting
+- **Qué:** el mapa quedaba con altura 0 (en blanco). Al cargar `Map.tsx` aparte, `maplibre-gl.css` llega después de `styles.css` y su `.maplibregl-map { position: relative }` pisaba `.map { position: absolute }`. Se sube la especificidad: `.map-wrap > .map.maplibregl-map`.
+- **Por qué:** con el mapa en blanco no hay demo.
+- **Archivos:** `src/styles.css` (bloque «Mapa»).
+- **Cómo probarlo:** abrir http://localhost:5173/, entrar como funcionario de prueba: el mapa ocupa todo su panel.
+- **README actualizado:** no aplica.
+
 ## 2026-12-10 00:40 · Chat natural en Campo conectado al bot local QVAC y fuentes reales en Barranquilla
 - **Qué:**
   - **Bot local QVAC en el chat de agendamiento de campo (`src/model/chatCampo.ts`, `src/components/VistaCampo.tsx`, `e259e13`):**
