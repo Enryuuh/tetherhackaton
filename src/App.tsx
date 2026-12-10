@@ -19,6 +19,7 @@ import { plural } from './components/plural'
 import KeyAnswers from './components/KeyAnswers'
 import ClimaPanel, { peorAguacero, resolverClima, type ModoClima } from './components/ClimaPanel'
 import QuienPaga from './components/QuienPaga'
+import { LecturaGlobal } from './components/LecturaVoz'
 
 // Code-splitting por vista y paneles bajo demanda (evita cargar MapLibre/Campo/Asistente donde no se usan)
 const MapView = lazy(() => import('./components/Map'))
@@ -414,6 +415,7 @@ export default function App() {
             datasetId={`${fuente}-${archivo}`}
           />
         </Suspense>
+        <LecturaGlobal />
       </div>
     )
 
@@ -852,7 +854,11 @@ export default function App() {
             </div>
           )}
           <div className="acciones-mapa">
-            <button className={`run ${despues ? 'on' : ''}`} onClick={() => (setVerResultado(!despues), setDespues(!despues))}>
+            <button
+              className={`run ${despues ? 'on' : ''}`}
+              onClick={() => (setVerResultado(!despues), setDespues(!despues))}
+              data-guia="Ejecutar plan. Si lo pulsas, se aplica el plan con el presupuesto que elegiste y ves cuántas viviendas críticas salen de peligro, en el mapa y en las cifras."
+            >
               {despues ? '↺ Ver situación actual' : '▶ Ejecutar plan'}
             </button>
             <button className={`btn-mapa ${verAlertas ? 'activo' : ''}`} onClick={() => setVerAlertas((v) => !v)}>
@@ -1032,6 +1038,7 @@ export default function App() {
       </div>
       )}
       {verLogin && <Login onEntrar={entrar} onDemo={entrarPrueba} onCerrar={() => setVerLogin(false)} />}
+      {/* «Escuchar todo» y «Guía del cursor» viven solo en la consulta ciudadana (rama SOLO_CONSULTA) */}
     </div>
   )
 }

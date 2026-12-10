@@ -6,6 +6,8 @@ import { parseCSV, type Fila, type ZonaReto } from '../data/reto'
 import type { InmuebleEvaluado, Zona } from '../model/prioritize'
 import { BarraNiveles } from './KeyAnswers'
 import { COLOR_AMENAZA, Icono } from './iconos'
+import { BotonDictar, BotonEscuchar } from './LecturaVoz'
+import type { SegmentoVoz } from '../accesibilidad/voz'
 
 // Carga diferida del mapa: /consulta no descarga MapLibre hasta que el ciudadano despliega el mapa
 const MapView = lazy(() => import('./Map'))
@@ -264,6 +266,48 @@ export default function VistaPublica({ inmuebles, zonas, zonasReto, barriosGeo, 
   const mes = new Date().getMonth() + 1
   const temporada = temporadaDe(mes)
 
+  /**
+   * Ficha para leer en voz alta por segmentos (como un Markdown leído por un locutor):
+   * título → párrafo de temporada → subtítulo por amenaza con recomendaciones numeradas →
+   * qué hacer si pasa → lo que hará la Alcaldía → emergencias y cifras como nota.
+   */
+  const segmentosLecturaBarrio: SegmentoVoz[] = !barrio
+    ? [
+        {
+          tipo: 'parrafo',
+          texto:
+            'Consulta ciudadana de Previene Quilla. Busca tu barrio, calle o carrera en el buscador, díctalo con el micrófono o toca un barrio de la lista. Te diremos el nivel de riesgo, qué hacer para protegerte y qué hará la Alcaldía. En emergencias, llama al uno dos tres.',
+        },
+      ]
+    : [
+        { tipo: 'titulo', texto: `${barrio.nombre}. Riesgo ${NIVEL_LABEL[barrio.nivel].toLowerCase()}.` },
+        {
+          tipo: 'parrafo',
+          texto: `${MESES[mes - 1][0].toUpperCase() + MESES[mes - 1].slice(1)}: ${temporada.nombre}. ${
+            barrio.amenazas.some((a) => temporada.amenazas.includes(a))
+              ? `Ahora es cuando más cuidado debes tener con ${barrio.amenazas.filter((a) => temporada.amenazas.includes(a)).map((a) => AMENAZA_LABEL[a].toLowerCase()).join(' y ')}.`
+              : 'Tu amenaza no está en su temporada fuerte, pero prepárate igual.'
+          }`,
+        },
+        ...barrio.amenazas.flatMap(
+          (a): SegmentoVoz[] => [
+            { tipo: 'subtitulo', texto: `${AMENAZA_LABEL[a]}: qué hacer` },
+            ...RECOMENDACIONES[a].map((t, i) => ({ tipo: 'item' as const, texto: t, orden: i + 1 })),
+            { tipo: 'parrafo', texto: `Si pasa: ${SI_PASA[a]}` },
+          ],
+        ),
+        { tipo: 'subtitulo', texto: 'Lo que hará la Alcaldía' },
+        ...barrio.zonas.map((z) => ({ tipo: 'parrafo' as const, texto: `${z.barrio}: ${QUE_HARA[z.medida]}` })),
+        { tipo: 'parrafo', texto: 'En emergencias, llama al uno dos tres.' },
+        {
+          tipo: 'nota',
+          texto: `${barrio.n} viviendas en zona de amenaza, ${barrio.personas.toLocaleString('es-CO')} personas, ${barrio.niveles.critico} en riesgo crítico.`,
+        },
+        ...(evBarrio && evBarrio.n > 0
+          ? [{ tipo: 'nota' as const, texto: `Desde dos mil quince van ${evBarrio.n} emergencias registradas en este barrio.` }]
+          : []),
+      ]
+
   return (
     <div className="main pub">
       <section className="pub-hero">
@@ -291,6 +335,13 @@ export default function VistaPublica({ inmuebles, zonas, zonasReto, barriosGeo, 
                 else if (e.key === 'ArrowUp') (e.preventDefault(), setActiva((a) => (a - 1 + sugerencias.length) % sugerencias.length))
                 else if (e.key === 'Enter') (e.preventDefault(), elegir(sugerencias[activa].nombre))
                 else if (e.key === 'Escape') setAbierta(false)
+              }}
+            />
+            <BotonDictar
+              onTexto={(t) => {
+                setTexto(t)
+                setAbierta(true)
+                setActiva(0)
               }}
             />
             {abierta && sugerencias.length > 0 && (
@@ -329,6 +380,7 @@ export default function VistaPublica({ inmuebles, zonas, zonasReto, barriosGeo, 
             className={`btn pub-btn-mapa ${verMapa ? 'activo' : ''}`}
             onClick={() => setVerMapa((v) => !v)}
             aria-expanded={verMapa}
+            data-guia="Desplegar mapa. Si lo pulsas, aparece el mapa público de zonas de riesgo de Barranquilla, contado por zonas y sin direcciones exactas."
           >
             <Icono n="pin" size={17} /> {verMapa ? 'Ocultar mapa' : 'Desplegar mapa'}
           </button>
@@ -373,7 +425,12 @@ export default function VistaPublica({ inmuebles, zonas, zonasReto, barriosGeo, 
         <ul className="pub-lista" aria-label="Barrios en zona de amenaza">
           {lista.map((b) => (
             <li key={b.nombre}>
-              <button className={`pub-item ${sel === b.nombre ? 'sel' : ''}`} onClick={() => elegir(b.nombre)} aria-pressed={sel === b.nombre}>
+              <button
+                className={`pub-item ${sel === b.nombre ? 'sel' : ''}`}
+                onClick={() => elegir(b.nombre)}
+                aria-pressed={sel === b.nombre}
+                data-guia={`${b.nombre}, en riesgo ${NIVEL_LABEL[b.nivel].toLowerCase()}. Si lo pulsas, te muestro qué hacer para protegerte en este barrio y qué hará la Alcaldía.`}
+              >
                 <span className="pub-punto" style={{ background: NIVEL_COLOR[b.nivel] }} aria-hidden="true" />
                 <span className="pub-item-nom">{b.nombre}</span>
                 <span className="pub-item-niv">{NIVEL_LABEL[b.nivel]}</span>
@@ -391,6 +448,7 @@ export default function VistaPublica({ inmuebles, zonas, zonasReto, barriosGeo, 
                 <b>Elige tu barrio</b>
               </p>
               <p className="muted">Te diremos qué hacer, en palabras sencillas.</p>
+              <BotonEscuchar texto={segmentosLecturaBarrio} etiqueta="Escuchar instrucciones" />
             </div>
           ) : (
             <>
@@ -400,6 +458,7 @@ export default function VistaPublica({ inmuebles, zonas, zonasReto, barriosGeo, 
                   Riesgo {NIVEL_LABEL[barrio.nivel].toLowerCase()}
                 </span>
               </header>
+              <BotonEscuchar texto={segmentosLecturaBarrio} etiqueta={`Escuchar todo sobre ${barrio.nombre}`} />
 
               <p className="pub-temporada">
                 <b>{MESES[mes - 1][0].toUpperCase() + MESES[mes - 1].slice(1)}:</b> {temporada.nombre.toLowerCase()}.{' '}

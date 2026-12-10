@@ -19,6 +19,38 @@ Registro de todo lo que Ronaldo agrega o cambia. Cada PR suma **una entrada arri
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-10 09:58 · «Escuchar todo» y guía del cursor, solo en la consulta ciudadana
+- **Qué:** se quita el botón flotante de la herramienta de funcionarios (`App.tsx`, rama principal). «🔊 Escuchar todo», «🧭 Guía del cursor» y los botones «Escuchar …» por barrio quedan únicamente en la consulta ciudadana (`/consulta`, rama `SOLO_CONSULTA` y `VistaPublica`). En Planeación y Campo ya no aparece ningún control de voz.
+- **Por qué:** pedido expreso: la ayuda de voz es para la ciudadanía, no para el funcionario.
+- **Archivos:** `src/App.tsx`, `src/components/LecturaVoz.tsx`
+- **Cómo probarlo:** `npm test` (154/154) y `npm run build`; `npm run dev` → `/consulta` muestra los botones flotantes y `/` (funcionario) ya no.
+- **PR:** sin abrir (pendiente de revisión).
+
+## 2026-12-10 09:08 · Prosodia por estructura (títulos/párrafos/listas) y acentuación en titulares
+- **Qué:** la voz respeta la estructura tipo Markdown del contenido, según el tono del proyecto (`AGENTS.md`: español, lenguaje claro, términos fijos; `docs/qvac.md`: tono cotidiano colombiano y cercano). «Escuchar todo» extrae segmentos (`extraerSegmentosVisible`): h1/h2 → título, h3-h6/summary → subtítulo, p → párrafo, li de lista ordenada → ítem numerado («Primero, … Segundo, …»), celdas → nota. Cada tipo tiene su prosodia (`SpeechSynthesisUtterance`): título grave y más lento con pausa, subtítulo intermedio, párrafo normal, ítem pausado, nota ligeramente más rápida/aguda; las frases que terminan en «?» suben el tono al final. La ficha ciudadana se arma por segmentos equivalentes (antes era un solo párrafo corrido). Acentuación: los titulares en MAYÚSCULAS por diseño se locutan en caso normal conservando las tildes («ESTÁ» → «está», también «ÁRBOLES») porque las voces tienden a deletrear las mayúsculas; se conservan siglas (DANE, POT, NASA, QVAC, FIRMS, IDEAM, GPS) y los signos «¿?» y «¡!» para la entonación.
+- **Por qué:** pedido expreso de tener en cuenta el `.md` / la estructura de títulos y párrafos y sus tonos y acentuaciones al dictar.
+- **Archivos:** `src/accesibilidad/voz.ts`, `src/accesibilidad/voz.test.ts`, `src/components/LecturaVoz.tsx`, `src/components/VistaPublica.tsx`
+- **Cómo probarlo:** `npm test` (154/154, 5 tests nuevos de titulares/acentos/segmentos) y `npm run build`; en `npm run dev` → `/consulta` → elegir barrio → «Escuchar todo sobre…» (título grave, recomendaciones «primero, segundo…») y «Escuchar todo» en cualquier pantalla.
+- **README actualizado:** fila «Bonus» y conteo de tests (149 → 154).
+- **PR:** sin abrir (pendiente de revisión).
+
+## 2026-12-10 09:00 · Locutor humano y guía del cursor por voz
+- **Qué:** la lectura ya no lee la pantalla tal cual. `humanizarParaLocutor` quita barras, rutas, símbolos y emojis, explica abreviaturas («Ej.», «km», «mm») y dice cada número en palabras (123 → «ciento veintitrés», 60,3 → «sesenta coma tres», 50% → «cincuenta por ciento»). «Escuchar todo» abre con una presentación hablada según la pantalla (consulta ciudadana / campo / planeación). Nuevo modo **🧭 Guía del cursor** (persistente): al posar el cursor ~650 ms sobre un botón, enlace, caja, lista o tarjeta —o al llegar con Tab— dice una explicación breve y humana («Botón. Ejecutar plan. Si lo pulsas, la app aplica el plan…»), con textos curados `data-guia` en barrios, mapa y controles clave. La guía no interrumpe una lectura en curso.
+- **Por qué:** la voz anterior leía «/» y símbolos de la interfaz, ininteligible; se pidió un guía-ayuda de voz con tono humano tipo locutor.
+- **Archivos:** `src/accesibilidad/voz.ts`, `src/accesibilidad/voz.test.ts`, `src/components/LecturaVoz.tsx`, `src/components/VistaPublica.tsx`, `src/App.tsx`
+- **Cómo probarlo:** `npm test` (149/149, 8 tests nuevos de números/humanización/guía) y `npm run build`; en `npm run dev` → `/consulta` → «Escuchar todo» (presentación + lectura limpia) y «🧭 Guía del cursor» pasando el cursor sobre un barrio o botón.
+- **README actualizado:** fila «Bonus» y conteo de tests (141 → 149).
+- **PR:** sin abrir (pendiente de revisión).
+
+## 2026-12-10 08:44 · Lectura por voz y dictado para personas con discapacidad
+- **Qué:** opción de audio en toda la app. Botón flotante «🔊 Escuchar todo» (lee el texto visible de la página) en la consulta ciudadana y en Planeación; botón «🔊 Escuchar todo sobre {barrio}» en la ficha ciudadana, que lee en lenguaje claro nivel de riesgo, temporada, qué hacer antes/durante/después y qué hará la Alcaldía; controles de pausa/seguir, detener y velocidad (lenta/normal/rápida); dictado por voz 🎙 en el buscador de barrio. Voz en español (es-CO → es-419 → es-ES) del navegador con Web Speech API, sin dependencias ni servidor nuevos.
+- **Por qué:** accesibilidad para personas con discapacidad visual o baja lectura, pedida para el proyecto por Ronaldo. Los modelos de voz locales de QVAC (Parakeet/Supertonic en `.qvac/models`) son del runtime de escritorio y no pueden cargarse desde el navegador; en la web se usa `speechSynthesis`.
+- **Archivos:** `src/accesibilidad/voz.ts`, `src/accesibilidad/voz.test.ts`, `src/components/LecturaVoz.tsx`, `src/components/VistaPublica.tsx`, `src/App.tsx`, `src/styles.css`
+- **Cómo probarlo:** `npm test` (141/141, incluye 8 tests nuevos de voz/troceo) y `npm run build`; `npm run dev` → `/consulta` → elegir barrio → «🔊 Escuchar todo sobre…»; botón flotante «Escuchar todo» en `/` y `/consulta`.
+- **README actualizado:** fila «Bonus», árbol de arquitectura (sección 4) y conteo de tests (133 → 141).
+- **Pendiente / avisos:** toca `src/` (rol Maxy) y `App.tsx` por petición expresa de Ronaldo el 10 dic.; queda en `main` local sin commit, para revisión de Luis/Maxy antes del PR. La voz sintética depende del navegador (Chrome/Edge recomendado); sin `speechSynthesis` el botón queda deshabilitado con explicación.
+- **PR:** sin abrir (pendiente de revisión).
+
 ## 2026-12-08 15:00 · Amenazas oficiales del POT (U-10/U-11), barrios U-17 y semilla con coords reales
 - **Qué:**
   - `scripts/build_data.py` usa las **amenazas oficiales del Distrito** (inundación U-11 y remoción en masa U-10, servicio `miciudad`, Decreto 0893/2024) como autoridad sobre el proxy raster: manzana fuera de zona oficial = amenaza 0 (sin relleno).

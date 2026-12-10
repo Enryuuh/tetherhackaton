@@ -111,7 +111,7 @@ h1 { margin: 0; font-size: 34px; font-weight: 800; font-stretch: 66%; letter-spa
 .barrios-toggle { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 999px; background: rgba(12, 26, 43, 0.94); color: var(--text); font-weight: 700; cursor: pointer; text-align: left; }
 .barrios-lista:not(.plegada) .barrios-toggle { border: none; border-radius: 0; background: transparent; padding: 2px 0 8px; }
 .barrios-lista .ranking { overflow: visible; }
-.map { position: absolute; inset: 0; }
+.map-wrap > .map, .pub-mapa-box > .map { position: absolute; inset: 0; }
 .leyenda { position: absolute; left: 12px; bottom: 12px; padding: 8px 12px; display: flex; gap: 10px; font-size: 12px; align-items: center; }
 .lv::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; }
 .lv.critico::before { background: #ef4444; }
@@ -1155,4 +1155,23 @@ h1 { font-weight: 700; }
   .chat-reag-row { flex-direction: column; align-items: stretch; }
   .chat-acciones { display: grid; grid-template-columns: 1fr 1fr; }
   .chat-acciones .chat-btn.muted-btn { grid-column: 1 / -1; }
+}
+
+/* Lectura por voz · accesibilidad para personas con discapacidad visual o baja lectura */
+.lectura-inline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+.btn-escuchar { min-height: 48px; padding: 12px 18px; border-radius: 999px; border: 1px solid var(--teal); background: var(--teal); color: #06231b; font-family: var(--f-lectura); font-size: 16px; font-weight: 700; }
+.btn-escuchar:hover:not(:disabled) { filter: brightness(1.08); }
+.btn-escuchar:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-escuchar-sec { min-height: 48px; padding: 12px 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card2); color: var(--text); font-size: 15px; font-weight: 600; }
+.lectura-vel { display: inline-flex; gap: 6px; align-items: center; min-height: 48px; font-size: 14px; color: var(--muted); }
+.lectura-vel select { min-height: 44px; border-radius: 8px; border: 1px solid var(--line); background: var(--card2); color: var(--text); font-size: 15px; padding: 6px 8px; }
+.btn-escuchar:focus-visible, .btn-escuchar-sec:focus-visible, .btn-dictar:focus-visible, .lectura-vel select:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+.lectura-flotante { position: fixed; left: 16px; bottom: 16px; z-index: 90; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; max-width: min(92vw, 420px); }
+.lectura-flotante-btn { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); }
+.lectura-controles { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
+.btn-dictar { flex-shrink: 0; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line); background: var(--card2); font-size: 20px; line-height: 1; }
+.btn-dictar.activo { border-color: #ef4444; background: #ef4444; }
+@media (max-width: 640px) {
+  .lectura-flotante { left: 10px; bottom: 10px; }
+  .btn-escuchar { font-size: 17px; }
 }
