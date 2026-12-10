@@ -26,7 +26,7 @@ interface Props {
 }
 
 type ModoSeleccion = 'inmueble' | 'zona'
-type AlcanceZona = 'criticos' | 'prioritarios' | 'pendientes'
+type AlcanceZona = 'criticos' | 'prioritarios' | 'sin_visita' | 'pendientes'
 type FaseChat = 'enviando' | 'esperando' | 'reagendar' | 'confirmada' | 'reprogramada' | 'sin_respuesta'
 
 interface MensajeChat {
@@ -112,18 +112,19 @@ const franjaTexto = (f: FranjaCita) => (f === 'manana' ? 'mañana (8:00–12:00)
 const nombreZonaLimpio = (z: string) => z.replace(/^Z[A-Z]-\d+\s*/, '')
 const codigoZona = (z: string) => z.match(/^(Z[A-Z]-\d+)/)?.[1] ?? ''
 
-const mensajeInicialBot = (c: Cita, barrio: string, tel: string) => {
+const mensajeInicialBot = (c: Cita, barrio: string, tel: string, ultimaVisita?: string | null) => {
   const f = franjaTexto(c.franja)
+  const tipo = ultimaVisita ? `visita técnica de seguimiento (última visita: ${ultimaVisita})` : 'primera visita técnica preventiva gratuita'
   if (c.canal === 'WhatsApp') {
-    return `Hola 👋, somos Previene Quilla (Alcaldía de Barranquilla). Agendamos tu visita técnica preventiva gratuita para el ${c.fecha} en la ${f} en ${barrio} (${c.id_inmueble}). ¿Nos confirmas si puedes recibirnos? Responde SÍ o NO.`
+    return `Hola 👋, somos Previene Quilla (Alcaldía de Barranquilla). Agendamos tu ${tipo} para el ${c.fecha} en la ${f} en ${barrio} (${c.id_inmueble}). ¿Nos confirmas si puedes recibirnos? Responde SÍ o NO.`
   }
   if (c.canal === 'SMS') {
-    return `Previene Quilla: visita técnica en ${barrio} (${c.id_inmueble}) el ${c.fecha}, ${f}. Responde SI para confirmar o NO para reagendar.`
+    return `Previene Quilla: ${ultimaVisita ? 'visita de seguimiento' : 'primera visita técnica'} en ${barrio} (${c.id_inmueble}) el ${c.fecha}, ${f}. Responde SI para confirmar o NO para reagendar.`
   }
   if (c.canal === 'Llamada') {
-    return `📞 Llamando a ${tel}… «Buenos días, le llamamos de Previene Quilla. Queremos confirmar una visita técnica gratuita el ${c.fecha} en la ${f} para su vivienda en ${barrio}. ¿Le queda bien ese horario?»`
+    return `📞 Llamando a ${tel}… «Buenos días, le llamamos de Previene Quilla. Queremos confirmar una ${tipo} el ${c.fecha} en la ${f} para su vivienda en ${barrio}. ¿Le queda bien ese horario?»`
   }
-  return `🚶 Visita en puerta (${barrio}, ${c.id_inmueble}): «Buenos días, somos del equipo de prevención del riesgo. Venimos a agendar o realizar la inspección preventiva para el ${c.fecha} en la ${f}. ¿Nos puede atender?»`
+  return `🚶 Visita en puerta (${barrio}, ${c.id_inmueble}): «Buenos días, somos del equipo de prevención del riesgo. Venimos a realizar la ${tipo} para el ${c.fecha} en la ${f}. ¿Nos puede atender?»`
 }
 
 /**
@@ -141,6 +142,7 @@ export default function VistaCampo({ inmuebles, hogares, citas, sesionEmail, onV
   const [minScore, setMinScore] = useState(0)
   const [maxScore, setMaxScore] = useState(100)
   const [soloSinCita, setSoloSinCita] = useState(false)
+  const [soloSinVisita, setSoloSinVisita] = useState(false)
   const [buscar, setBuscar] = useState('')
   const [limite, setLimite] = useState(50)
 
@@ -214,6 +216,7 @@ export default function VistaCampo({ inmuebles, hogares, citas, sesionEmail, onV
         total: number
         criticos: number
         altos: number
+        sinVisita: number
         sinCita: number
         items: InmuebleEvaluado[]
         canales: Record<CanalContacto, number>
@@ -228,6 +231,7 @@ export default function VistaCampo({ inmuebles, hogares, citas, sesionEmail, onV
         total: 0,
         criticos: 0,
         altos: 0,
+        sinVisita: 0,
         sinCita: 0,
         items: [],
         canales: { WhatsApp: 0, SMS: 0, Llamada: 0, 'Visita presencial': 0 },
@@ -235,6 +239,7 @@ export default function VistaCampo({ inmuebles, hogares, citas, sesionEmail, onV
       r.total++
       if (e.riesgo.nivel === 'critico') r.criticos++
       if (e.riesgo.nivel === 'alto') r.altos++
+      if (e.inmueble.reto && !e.inmueble.reto.ultima_visita) r.sinVisita++
       if (!citasPorInm.has(e.inmueble.id)) r.sinCita++
       const rec = recomendarAgendamiento(e)
       r.canales[rec.canalOptimo]++
@@ -264,10 +269,11 @@ export default function VistaCampo({ inmuebles, hogares, citas, sesionEmail, onV
         if (zonaFiltro && claveZona(e.inmueble) !== zonaFiltro) return false
         if (sc < minScore || sc > maxScore) return false
         if (soloSinCita && citasPorInm.has(e.inmueble.id)) return false
+        if (soloSinVisita && e.inmueble.reto?.ultima_visita) return false
         if (q && !e.inmueble.id.toLowerCase().includes(q) && !e.inmueble.barrio.toLowerCase().includes(q)) return false
         return true
       }),
-    [ordenados, nivel, zonaFiltro, minScore, maxScore, soloSinCita, citasPorInm, q],
+    [ordenados, nivel, zonaFiltro, minScore, maxScore, soloSinCita, soloSinVisita, citasPorInm, q],
   )
 
   const selSet = useMemo(() => new Set(seleccionados), [seleccionados])
@@ -294,6 +300,10 @@ export default function VistaCampo({ inmuebles, hogares, citas, sesionEmail, onV
       const pr = base.filter((e) => e.riesgo.nivel === 'critico' || e.riesgo.nivel === 'alto')
       return pr.length ? pr : base.slice(0, 8)
     }
+    if (alcanceZona === 'sin_visita') {
+      const sv = base.filter((e) => !e.inmueble.reto?.ultima_visita)
+      return sv.length ? sv : base.slice(0, 5)
+    }
     return base
   }, [zonaElegida, alcanceZona, citasPorInm])
 
@@ -307,6 +317,11 @@ export default function VistaCampo({ inmuebles, hogares, citas, sesionEmail, onV
     for (const e of inmuebles) c[e.riesgo.nivel]++
     return c
   }, [inmuebles])
+
+  const totalSinVisita = useMemo(
+    () => inmuebles.filter((e) => e.inmueble.reto && !e.inmueble.reto.ultima_visita).length,
+    [inmuebles],
+  )
 
   const toggleSel = (id: string) => {
     setSeleccionados((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
@@ -324,7 +339,7 @@ export default function VistaCampo({ inmuebles, hogares, citas, sesionEmail, onV
     const respaldo = rec?.puntajes.find((p) => p.canal !== c.canal && p.permitido)?.canal ?? 'Visita presencial'
     const propuestaFecha = siguienteDia(c.fecha)
     const propuestaFranja: FranjaCita = c.franja === 'manana' ? 'tarde' : 'manana'
-    const textoBot = mensajeInicialBot(c, barrio, tel)
+    const textoBot = mensajeInicialBot(c, barrio, tel, ev?.inmueble.reto?.ultima_visita)
 
     setPanelDer('agendar')
     setTextoLibre('')
@@ -626,7 +641,8 @@ export default function VistaCampo({ inmuebles, hogares, citas, sesionEmail, onV
     }
   }
 
-  const filtrosActivos = (zonaFiltro ? 1 : 0) + (minScore > 0 || maxScore < 100 ? 1 : 0) + (soloSinCita ? 1 : 0) + (criterio !== 'riesgo' ? 1 : 0)
+  const filtrosActivos =
+    (zonaFiltro ? 1 : 0) + (minScore > 0 || maxScore < 100 ? 1 : 0) + (soloSinCita ? 1 : 0) + (soloSinVisita ? 1 : 0) + (criterio !== 'riesgo' ? 1 : 0)
 
   return (
     <div className="vista-campo vc-min">
@@ -653,6 +669,15 @@ export default function VistaCampo({ inmuebles, hogares, citas, sesionEmail, onV
                   {NIVEL_LABEL[n]} <small>{conteosNivel[n]}</small>
                 </button>
               ))}
+              {totalSinVisita > 0 && (
+                <button
+                  className={`pill ${soloSinVisita ? 'on' : ''}`}
+                  onClick={() => setSoloSinVisita((v) => !v)}
+                  title="Inmuebles sin fecha de última visita técnica en el sample"
+                >
+                  Sin visita previa <small>{totalSinVisita}</small>
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -702,7 +727,11 @@ export default function VistaCampo({ inmuebles, hogares, citas, sesionEmail, onV
                 </div>
                 <label className="small vc-check">
                   <input type="checkbox" checked={soloSinCita} onChange={(e) => setSoloSinCita(e.target.checked)} />
-                  Solo sin cita
+                  Solo sin cita agendada
+                </label>
+                <label className="small vc-check">
+                  <input type="checkbox" checked={soloSinVisita} onChange={(e) => setSoloSinVisita(e.target.checked)} />
+                  Solo sin visita técnica previa
                 </label>
               </div>
             </details>
@@ -774,6 +803,16 @@ export default function VistaCampo({ inmuebles, hogares, citas, sesionEmail, onV
                             </div>
                             <div className="small muted">
                               {AMENAZA_LABEL[i.amenaza_tipo]} · {i.personas} pers. · Estrato {i.estrato}
+                              {i.reto && (
+                                <>
+                                  {' · '}
+                                  {i.reto.ultima_visita ? (
+                                    <span>Visitado {i.reto.ultima_visita}</span>
+                                  ) : (
+                                    <span className="vc-sin-visita">Sin visita previa</span>
+                                  )}
+                                </>
+                              )}
                             </div>
                           </td>
                           <td>
@@ -868,8 +907,8 @@ export default function VistaCampo({ inmuebles, hogares, citas, sesionEmail, onV
                       <div className="small muted">{z.amenaza}</div>
                       <div className="vc-z-stats">
                         {z.criticos > 0 && <span className="vc-st-crit">{z.criticos} críticos</span>}
+                        {z.sinVisita > 0 && <span className="vc-sin-visita">{z.sinVisita} sin visita</span>}
                         <span>{z.sinCita} sin cita</span>
-                        <span>{z.total} total</span>
                       </div>
                       <div className="vc-z-foot">
                         <button
@@ -921,6 +960,11 @@ export default function VistaCampo({ inmuebles, hogares, citas, sesionEmail, onV
                           <button className={`pill ${alcanceZona === 'prioritarios' ? 'on' : ''}`} onClick={() => setAlcanceZona('prioritarios')}>
                             Crít. + Altos ({zonaElegida.criticos + zonaElegida.altos})
                           </button>
+                          {zonaElegida.sinVisita > 0 && (
+                            <button className={`pill ${alcanceZona === 'sin_visita' ? 'on' : ''}`} onClick={() => setAlcanceZona('sin_visita')}>
+                              Sin visita ({zonaElegida.sinVisita})
+                            </button>
+                          )}
                           <button className={`pill ${alcanceZona === 'pendientes' ? 'on' : ''}`} onClick={() => setAlcanceZona('pendientes')}>
                             Pendientes ({zonaElegida.sinCita})
                           </button>
@@ -958,6 +1002,16 @@ export default function VistaCampo({ inmuebles, hogares, citas, sesionEmail, onV
                           <span>
                             Sugerido: <b>{recFoco.canalOptimo}</b>
                           </span>
+                          {foco.inmueble.reto && (
+                            <>
+                              <span>·</span>
+                              {foco.inmueble.reto.ultima_visita ? (
+                                <span>Últ. visita: <b>{foco.inmueble.reto.ultima_visita}</b></span>
+                              ) : (
+                                <span className="vc-sin-visita">Nunca visitado</span>
+                              )}
+                            </>
+                          )}
                         </div>
                         {!recFoco.autorizadoDigital && (
                           <div className="small aviso-dato">Sin autorización digital (Ley 1581): solo visita presencial.</div>
