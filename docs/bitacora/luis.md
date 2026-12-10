@@ -19,6 +19,13 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 23:10 · Revisión punto por punto, líneas causales, importación con IA y PDF para el jurado
+- **Qué:** revisión del Word del reto y del PDF del track QVAC contra la app (todo cubierto; Pears solo vía Holesail, dicho con honestidad). `docs/analisis-datos.md`: relaciones entre tablas y cadena causal medida en el sample (temporadas concentran el 79 % de eventos; umbral ρ 0,92; cauce ρ −0,24; pendiente ρ 0,15; muro −24 % eventos; 41 construcciones 2026 informales). Módulo de importación `src/data/importar.ts` + `src/ia/importarIA.ts` (la IA propone el mapeo de columnas, el código valida, normaliza y fusiona registrando conflictos) con 5 tests, sin conectar a la interfaz. PDF `docs/Previene-Quilla-respuestas-evaluacion.pdf` (7 páginas).
+- **Por qué:** pedido de verificar cobertura, analizar los datos, dejar lista la escalabilidad y entregar un documento para la evaluación.
+- **Archivos:** `docs/analisis-datos.md`, `docs/importacion-datos.md`, `docs/pdf/respuestas-evaluacion.html`, `docs/Previene-Quilla-respuestas-evaluacion.pdf`, `src/data/importar.ts`, `src/data/importar.test.ts`, `src/ia/importarIA.ts`, `README.md`.
+- **Cómo probarlo:** `npm test` (132).
+- **README actualizado:** enlaces a los documentos y conteo de tests.
+
 ## 2026-12-09 21:45 · Consulta ciudadana en su propio link y agenda de campo por zonas
 - **Qué:** la consulta ciudadana sale de la app interna y vive en `/consulta` (también `?vista=publica`), con su propio encabezado y sin menú. En la app interna, «Consulta ciudadana ↗» abre ese link en otra pestaña. El encabezado muestra «Entrar como funcionario» o «Funcionario (demo) · Salir». El botón «Funcionario de campo» abre el inicio de sesión directamente (con modo demo) en vez de dejar una tarjeta bloqueada. La agenda de campo tiene tarjetas por zona (críticos y pendientes por visitar) que filtran los inmuebles.
 - **Por qué:** pedido de separar la vista pública y de planear visitas por zona; el reto exige dos roles con accesos distintos y vistas públicas solo con agregados, así que el rol funcionario se mantiene.

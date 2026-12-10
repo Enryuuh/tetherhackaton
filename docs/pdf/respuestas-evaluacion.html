@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>Previene Quilla · Respuesta a los criterios de evaluación</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', -apple-system, 'Inter', Arial, sans-serif; color: #1d1d1f; font-size: 10pt; line-height: 1.45; margin: 0; }
+  h1 { font-size: 26pt; letter-spacing: -0.02em; margin: 0 0 4px; line-height: 1.1; }
+  h2 { font-size: 15pt; letter-spacing: -0.01em; margin: 18px 0 6px; padding-top: 6px; border-top: 2px solid #0d9488; }
+  h3 { font-size: 11pt; margin: 12px 0 4px; }
+  p { margin: 4px 0 6px; }
+  .portada { display: flex; flex-direction: column; justify-content: center; min-height: 250mm; page-break-after: always; }
+  .portada img { width: 230px; margin-bottom: 26px; }
+  .sub { font-size: 13pt; color: #515154; margin: 0 0 18px; }
+  .meta { color: #6e6e73; font-size: 9.5pt; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 18px 0; }
+  .kpi { background: #f5f5f7; border-radius: 10px; padding: 10px 12px; }
+  .kpi b { display: block; font-size: 18pt; letter-spacing: -0.02em; color: #0f766e; }
+  .kpi span { font-size: 8.5pt; color: #515154; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 8.8pt; page-break-inside: auto; }
+  tr { page-break-inside: avoid; }
+  th { text-align: left; background: #f5f5f7; padding: 5px 6px; font-weight: 600; border-bottom: 1px solid #d2d2d7; }
+  td { padding: 5px 6px; border-bottom: 1px solid #e8e8ed; vertical-align: top; }
+  .ok { color: #0f766e; font-weight: 700; white-space: nowrap; }
+  .parcial { color: #b45309; font-weight: 700; white-space: nowrap; }
+  .nota { background: #f5f5f7; border-left: 3px solid #0d9488; padding: 8px 10px; border-radius: 0 8px 8px 0; margin: 8px 0; }
+  .aviso { background: #fff7ed; border-left: 3px solid #f97316; padding: 8px 10px; border-radius: 0 8px 8px 0; margin: 8px 0; }
+  code { font-family: Consolas, 'SF Mono', monospace; font-size: 8.6pt; background: #f5f5f7; padding: 1px 4px; border-radius: 4px; }
+  pre { font-family: Consolas, monospace; font-size: 8pt; background: #f5f5f7; padding: 8px 10px; border-radius: 8px; white-space: pre-wrap; margin: 6px 0; }
+  .salto { page-break-before: always; }
+  ul { margin: 4px 0 6px; padding-left: 18px; }
+  li { margin: 2px 0; }
+  .pie { color: #86868b; font-size: 8pt; margin-top: 18px; }
+</style>
+</head>
+<body>
+
+<section class="portada">
+  <img src="../../public/marca/previene-quilla.png" alt="Previene Quilla" />
+  <h1>Respuesta a los criterios de evaluación</h1>
+  <p class="sub">Reto «Territorio Previene» (Hackatón Territorios Inteligentes) y track «Sé tu propio Centro de Datos» (QVAC by Tether)</p>
+  <div class="kpis">
+    <div class="kpi"><b>910</b><span>inmuebles evaluados tras limpiar el sample (915 filas)</span></div>
+    <div class="kpi"><b>45</b><span>inmuebles críticos, con 258 personas</span></div>
+    <div class="kpi"><b>45 → 0</b><span>críticos si se ejecuta el plan completo ($279.311 M)</span></div>
+    <div class="kpi"><b>100 %</b><span>de la IA en hardware propio con QVAC, sin nube</span></div>
+  </div>
+  <p class="meta">Barranquilla · 9 de diciembre de 2026 · Repositorio público: github.com/Enryuuh/tetherhackaton<br />Datos del sample: sintéticos (entregados por la organización). Clima: NASA POWER 2001–2025.</p>
+</section>
+
+<h2>1. Las dos preguntas del reto, respondidas</h2>
+<h3>¿Qué zonas atiendo primero, con qué medida y por qué?</h3>
+<p>Las zonas se ordenan por <b>personas en riesgo</b>: la suma de (puntaje/100 × personas) de sus inmuebles. Así pesa más la zona donde más gente está en peligro, no la que tiene más casas.</p>
+<table>
+  <tr><th>#</th><th>Zona</th><th>Medida</th><th>Críticos</th><th>Costo (M COP)</th><th>Por qué</th></tr>
+  <tr><td>1</td><td>ZI-01 San Isidro - La Esperanza</td><td>Mitigar</td><td>8</td><td>39.116</td><td>Amenaza muy alta de inundación y hogares muy vulnerables; la obra ataca la causa (canalización, limpieza, elevación)</td></tr>
+  <tr><td>2</td><td>ZI-05 Villa Paraíso - El Porvenir</td><td>Mitigar</td><td>7</td><td>39.259</td><td>Inundación con alta concentración de personas expuestas</td></tr>
+  <tr><td>3</td><td>ZI-04 Los Almendros - Brisas del Sur</td><td>Mitigar</td><td>5</td><td>39.149</td><td>Inundación; la más alta en vulnerabilidad social</td></tr>
+  <tr><td>4</td><td>ZD-01 Alto Bonito</td><td>Reubicar</td><td>6</td><td>5.220</td><td>Ladera: reubicar solo los críticos informales o en amenaza muy alta y proteger con obra al resto</td></tr>
+  <tr><td>5</td><td>ZI-07 Las Garzas</td><td>Mitigar</td><td>6</td><td>28.849</td><td>Inundación cerca del cauce</td></tr>
+</table>
+<p>Reglas de la medida: <b>reubicar</b> si hay críticos informales o en amenaza muy alta de ladera; <b>mitigar</b> si la amenaza es alta y una obra la reduce; <b>comunicar</b> si el riesgo viene de la vulnerabilidad social; <b>vigilar y controlar la ocupación</b> donde hay construcciones nuevas o riesgo bajo. Detalle en <code>docs/plan-prevencion.md</code>.</p>
+
+<h3>¿Cuántos inmuebles críticos bajarían de nivel si se ejecuta el plan?</h3>
+<table>
+  <tr><th>Presupuesto (del costo total)</th><th>Zonas</th><th>Críticos que bajan</th><th>Personas que salen de crítico</th></tr>
+  <tr><td>25 %</td><td>1</td><td>8 de 45</td><td>43</td></tr>
+  <tr><td>50 %</td><td>4</td><td>26 de 45</td><td>163</td></tr>
+  <tr><td>100 % ($279.311 M)</td><td>14</td><td><b>45 de 45</b></td><td><b>258</b> (66 menores de 5, 39 adultos mayores, 8 con discapacidad)</td></tr>
+</table>
+<p>La meta se calcula recalculando el puntaje con cada medida aplicada (mitigar baja la amenaza, mejorar baja la vulnerabilidad física, comunicar baja la social y reubicar lleva la exposición a cero), como sugiere el reto.</p>
+
+<h2 class="salto">2. Reto «Territorio Previene»: requisitos mínimos</h2>
+<table>
+  <tr><th>Requisito</th><th>Estado</th><th>Cómo lo cumplimos</th></tr>
+  <tr><td>Cargar y limpiar el sample</td><td class="ok">Cumple</td><td>Al abrir la app: 5 duplicados quitados, 3 coordenadas invertidas corregidas (INM-00067, 00142, 00259), 6 registros de barrios en mayúsculas normalizados (5 nombres), 37 vacíos de material/estado imputados y marcados «sin dato», 41 construcciones de 2026 detectadas (30 sin visita). Fijado con tests.</td></tr>
+  <tr><td>Mapa con zonas (polígonos y cauces) e inmuebles por nivel</td><td class="ok">Cumple</td><td>MapLibre con polígonos alta/media, cauces animados, hexágonos, puntos y mapa de calor; colores por nivel.</td></tr>
+  <tr><td>Modelo amenaza × vulnerabilidad física y social, puntaje 0–100 y nivel</td><td class="ok">Cumple</td><td>Riesgo = 100 × A × (w·Vf + (1−w)·Vs), w = 0,5. Niveles: crítico ≥ 75, alto 50–75, medio 25–50, bajo &lt; 25.</td></tr>
+  <tr><td>Lista priorizada con filtros por localidad, barrio, zona y amenaza</td><td class="ok">Cumple</td><td>Pestaña «Inmuebles» (funcionario) con los cuatro filtros más nivel; exportación CSV.</td></tr>
+  <tr><td>Explicación por inmueble</td><td class="ok">Cumple</td><td>Al abrir un inmueble se ven las variables que más subieron el puntaje, el desglose de A, Vf y Vs y la trazabilidad de cada dato.</td></tr>
+  <tr><td>Plan por zona: medida, inmuebles, personas, orden y regla</td><td class="ok">Cumple</td><td>Ranking de 14 zonas; el panel de zona muestra la medida, la regla que la justifica, cifras y «Mostrar detalle del plan».</td></tr>
+  <tr><td>Indicadores y metas</td><td class="ok">Cumple</td><td>Inmuebles y personas por nivel; menores de 5, adultos mayores y discapacidad en riesgo crítico; críticos que bajan con el plan.</td></tr>
+</table>
+
+<h3>Entregables</h3>
+<table>
+  <tr><th>Entregable</th><th>Estado</th><th>Dónde</th></tr>
+  <tr><td>1. Prototipo funcional</td><td class="ok">Cumple</td><td>Ejecutable en local (<code>npm install</code> y <code>npm run dev</code>); desplegable estático en Vercel.</td></tr>
+  <tr><td>2. Modelo de riesgo + archivo de resultados</td><td class="ok">Cumple</td><td><code>docs/modelo-riesgo.md</code>, <code>docs/evaluacion-modelo.md</code>, <code>docs/entregables/resultados_riesgo_inmuebles.csv</code> (id, puntaje, nivel, posición).</td></tr>
+  <tr><td>3. Plan por zona con meta de reducción</td><td class="ok">Cumple</td><td><code>docs/plan-prevencion.md</code> y <code>docs/entregables/plan_prevencion_por_zona.csv</code>.</td></tr>
+  <tr><td>4. Documento de integración (≤ 3 páginas)</td><td class="ok">Cumple</td><td><code>docs/integracion.md</code>: catastro, SISBÉN, POT, emergencias; GeoJSON y API REST; actualización; canales; Ley 1581.</td></tr>
+  <tr><td>5. Pitch con demo en vivo</td><td class="ok">Listo</td><td><code>docs/pitch.md</code> y <code>docs/jurado.md</code>.</td></tr>
+</table>
+
+<h2 class="salto">3. Reto «Territorio Previene»: criterios de evaluación</h2>
+<table>
+  <tr><th style="width:22%">Criterio (peso)</th><th>Evidencia</th></tr>
+  <tr><td><b>Impacto en prevención y poblaciones vulnerables (25 %)</b></td><td>La vulnerabilidad social pesa la mitad del puntaje y suma niños menores de 5, adultos mayores, discapacidad, SISBÉN, hacinamiento y tenencia. Con el plan completo salen de crítico 66 menores de 5, 39 adultos mayores y 8 personas con discapacidad. El orden por personas en riesgo pone primero donde hay más gente en peligro.</td></tr>
+  <tr><td><b>Uso de datos y calidad técnica (25 %)</b></td><td>Los cinco errores intencionales se detectan y tratan (sección 2). El modelo se evaluó: los 910 puntajes se reconstruyen exactos desde variables y pesos publicados; es monótono; sin amenaza alta nadie llega a crítico; en 1.000 simulaciones con los pesos ±30 % y ±50 % las 3 zonas prioritarias no cambian nunca; el valor dado a los vacíos (0,4/0,6/0,8) deja 43/45/44 críticos. 132 tests automáticos. TypeScript estricto.</td></tr>
+  <tr><td><b>Calidad del plan (15 %)</b></td><td>Cada zona tiene una medida coherente con su tipo de amenaza y su nivel, una regla escrita, un orden justificado y una meta medible. El presupuesto se asigna en orden estricto de prioridad y se puede simular por monto o porcentaje.</td></tr>
+  <tr><td><b>Viabilidad para una entidad pública (15 %)</b></td><td>Sitio estático (costo de hosting casi cero) y Supabase en plan gratuito; IA en un portátil del Distrito sin pagar APIs. Datos en CSV y GeoJSON que un técnico actualiza; interfaz sobria pensada para funcionarios sin capacitación extensa.</td></tr>
+  <tr><td><b>Interoperabilidad y escalabilidad (10 %)</b></td><td>GeoJSON, CSV y API REST (PostgREST de Supabase). Esquema interno único (<code>src/data/schema.ts</code>) con adaptador; la app ya corre con un segundo dataset (Barranquilla real, 179 barrios oficiales del POT). <b>Módulo de importación nuevo</b> (sección 7) para sumar fuentes con IA local y fusión sin conflictos.</td></tr>
+  <tr><td><b>Privacidad (10 %)</b></td><td>Dos roles con accesos distintos: la consulta ciudadana vive en su propio link (<code>/consulta</code>) y solo muestra agregados por barrio (grupos de menos de 5 personas no se publican con su número); el funcionario entra con sesión. Las filas de hogares viven solo en Supabase con RLS; lo público es un resumen por inmueble sin teléfonos. Los mensajes dirigidos a un hogar usan solo <code>acepta_notificaciones = True</code>; si no autorizó, se propone visita presencial.</td></tr>
+</table>
+
+<h3>Bonus (+5)</h3>
+<table>
+  <tr><th>Bonus</th><th>Estado</th><th>En la demo</th></tr>
+  <tr><td>Notificaciones y alertas (simuladas)</td><td class="ok">Funciona</td><td>Alerta por lluvia hora a hora y alertas por temporada con mensaje por zona; envíos simulados por WhatsApp, SMS, llamada o visita con auditoría.</td></tr>
+  <tr><td>Alerta cuando la lluvia supera el umbral</td><td class="ok">Funciona</td><td>«Alertas» → «Lluvia por hora», con «Reproducir el mes» de septiembre de 2026.</td></tr>
+  <tr><td>Ficha imprimible para la familia</td><td class="ok">Funciona</td><td>Desde el detalle del inmueble.</td></tr>
+  <tr><td>Costeo y mitigar vs. reubicar</td><td class="ok">Funciona</td><td>Costeo con <code>costos_referencia.csv</code>; reubicar cuesta unos $135 M por hogar frente a ~$46 M por inmueble en muro y drenaje.</td></tr>
+  <tr><td>Construcciones nuevas</td><td class="ok">Funciona</td><td>41 detectadas, 30 sin visita: entran a «vigilar y controlar la ocupación».</td></tr>
+  <tr><td>Visitas de campo e interfaz fácil</td><td class="ok">Funciona</td><td>Agenda de campo por zonas con canal óptimo por inmueble; consulta ciudadana con recomendaciones en letra grande.</td></tr>
+</table>
+
+<h2 class="salto">4. Track QVAC by Tether: requisitos</h2>
+<table>
+  <tr><th>Requisito</th><th>Estado</th><th>Cómo lo cumplimos</th></tr>
+  <tr><td>Problema inmediato de Barranquilla, implementable por la Alcaldía</td><td class="ok">Cumple</td><td>Prevención de inundación por arroyos, deslizamientos e incendios: el plan dice dónde intervenir, con qué medida y en qué orden; la ciudadanía consulta su barrio.</td></tr>
+  <tr><td>Inferencia 100 % local con QVAC, sin APIs de IA en la nube</td><td class="ok">Cumple</td><td>QVAC CLI (<code>qvac serve --openai</code>) en el portátil del equipo con Qwen3 4B Q4_K_M (GGUF, llama.cpp de QVAC con Vulkan). <code>src/ia/qvac.ts</code> es el único cliente de IA y solo habla con el servidor local. No usamos el servidor de la organización: el portátil corre el modelo.</td></tr>
+  <tr><td>Repositorio abierto</td><td class="ok">Cumple</td><td>Público en GitHub.</td></tr>
+  <tr><td>Desglose de la ruta de datos e inferencia</td><td class="ok">Cumple</td><td><code>docs/qvac.md</code> (diagrama) y sección 5 de este documento.</td></tr>
+  <tr><td>Pasos de configuración</td><td class="ok">Cumple</td><td><code>npm install -g @qvac/cli holesail</code>, <code>npm run ia</code>, <code>npm run dev</code>.</td></tr>
+  <tr><td>Demo en vivo en hardware local</td><td class="ok">Listo</td><td>El asistente muestra «QVAC · en este equipo, sin nube» y las herramientas que consultó.</td></tr>
+</table>
+
+<h3>Criterios del track</h3>
+<table>
+  <tr><th style="width:22%">Criterio (peso)</th><th>Evidencia</th></tr>
+  <tr><td><b>Problema e impacto (25 %)</b></td><td>Barranquilla sufre arroyos que arrastran personas y carros en cada temporada de lluvias. La herramienta convierte datos dispersos en un plan priorizado y en avisos por temporada; la consulta ciudadana llega a cualquier persona.</td></tr>
+  <tr><td><b>Implementación de QVAC (25 %)</b></td><td>La IA usa <b>tool calling</b>: no calcula ni inventa cifras, consulta el modelo determinista con 7 herramientas (resumen del plan, ranking, ficha de zona, simular presupuesto, alertas de lluvia, proyección climática a 2030–2050 y <b>alertas por temporada con envío simulado</b>). Respuesta en streaming, indicador de herramienta consultada, modelo ligero de respaldo (Qwen3 1,7B). Además, un módulo de importación donde la IA local propone el mapeo de columnas de datos nuevos.</td></tr>
+  <tr><td><b>Diseño y experiencia (15 %)</b></td><td>Interfaz sobria: panel plegable, metas como desplegable, panel de zona minimalista, resultado del plan sobre el mapa, animaciones con respeto a «movimiento reducido», tema claro/oscuro, tipografía por tarea (Inter, Inter Tight, JetBrains Mono y Atkinson Hyperlegible para la lectura ciudadana).</td></tr>
+  <tr><td><b>Implementación de Pears (10 %)</b></td><td>La IA se comparte <b>de equipo a equipo con Holesail</b> (Hyperswarm de Pears), cifrado de punta a punta, sin IP pública ni servidor intermedio: un funcionario en campo usa la IA del portátil de la oficina (<code>npm run ia:compartir</code> / <code>ia:conectar</code>).</td></tr>
+  <tr><td><b>Creatividad (10 %)</b></td><td>IA que explica un modelo auditable en vez de reemplazarlo; alertas que combinan temporada climática, amenaza y vulnerabilidad de cada zona; ola de color que recorre el mapa en el orden del plan.</td></tr>
+  <tr><td><b>Presentación (10 %)</b></td><td>Guion de demo: plan → ejecutar → resultado por barrio → asistente local enviando alertas de temporada → consulta ciudadana.</td></tr>
+  <tr><td><b>Arquitectura técnica (5 %)</b></td><td>TypeScript estricto, 132 tests, modelo separado de la interfaz, documentación de instalación, topología limpia con Holesail.</td></tr>
+</table>
+<div class="aviso"><b>Lo que decimos con honestidad:</b> de Pears usamos Holesail para la topología P2P; no construimos una app sobre el runtime Pear ni sincronización de estado P2P. Es el siguiente paso natural (sincronizar visitas de campo sin internet con Hypercore).</div>
+
+<h2 class="salto">5. Arquitectura y ruta de datos</h2>
+<pre>Portátil del Distrito (i7-1255U · 24 GB · Intel Iris Xe con Vulkan)
+ Navegador: Previene Quilla (React + MapLibre)
+   pregunta → Asistente → src/ia/qvac.ts ──HTTP local──► QVAC CLI 127.0.0.1:11435 (Qwen3 4B Q4_K_M)
+                  ▲          tool_calls ◄───────────────┘
+                  └─ src/ia/herramientas.ts → src/model/* (riesgo, plan, costos, alertas; con tests)
+ Datos: sample CSV/GeoJSON (público, sin teléfonos)   Hogares: Supabase con RLS (solo funcionarios)
+ Campo: otro equipo ◄── Holesail (Hyperswarm de Pears, cifrado P2P) ──► IA del portátil</pre>
+<p>Ningún dato ni pregunta sale a una nube de IA. Las herramientas solo entregan agregados por zona.</p>
+
+<h2>6. Datos y líneas causales</h2>
+<table>
+  <tr><th>Eslabón</th><th>Qué muestra el sample</th><th>Cómo lo usa el modelo</th></tr>
+  <tr><td>Clima → evento</td><td>79 % de las emergencias en abril–junio y septiembre–noviembre, las temporadas de lluvia de NASA POWER</td><td>Alertas por temporada y escenarios climáticos</td></tr>
+  <tr><td>Umbral de lluvia de la zona</td><td>Sigue a la lluvia típica de sus emergencias (ρ = 0,92)</td><td>Alerta temprana por hora</td></tr>
+  <tr><td>Nivel de amenaza → eventos</td><td>ρ = 0,27</td><td>Amenaza base 0,85 / 0,60 / 0,35</td></tr>
+  <tr><td>Cercanía al cauce → eventos</td><td>ρ = −0,24 (más cerca, más eventos)</td><td>Ajuste de sitio ±0,10</td></tr>
+  <tr><td>Pendiente → deslizamiento</td><td>ρ = 0,15</td><td>Ajuste de sitio ±0,10</td></tr>
+  <tr><td>Muro de contención</td><td>1,16 eventos por vivienda con muro vs. 1,52 sin muro (−24 %)</td><td>Respalda «mitigar» frente a «reubicar»</td></tr>
+  <tr><td>Ocupación sin control</td><td>41 construcciones de 2026, todas informales, 30 sin visita, 21 en amenaza alta</td><td>«Vigilar y controlar la ocupación» y visitas prioritarias</td></tr>
+</table>
+<p><b>Lectura:</b> la amenaza explica dónde ocurre el evento; la vulnerabilidad explica cuánto daño hace. Por eso el riesgo es una multiplicación. El sample no trae daño por vivienda, así que la relación vulnerabilidad → daño se toma del criterio técnico (UNGRD) y su robustez se probó en la evaluación del modelo. Detalle: <code>docs/analisis-datos.md</code>.</p>
+
+<h2>7. Escalabilidad: importación de datos con IA local</h2>
+<p>Listo en el código (<code>src/data/importar.ts</code>, <code>src/ia/importarIA.ts</code>, 5 tests), sin conectar todavía a la interfaz:</p>
+<ul>
+  <li><b>La IA local propone</b> qué columna de un archivo nuevo corresponde a qué campo; solo ve el nombre, el tipo y 3 ejemplos por columna, nunca la tabla ni datos de hogares.</li>
+  <li><b>El código valida</b> la propuesta (descarta campos inventados y destinos repetidos) y completa con sinónimos; funciona aunque QVAC esté apagado.</li>
+  <li><b>Normaliza</b> coma decimal, sí/no y sinónimos de amenaza y nivel; rechaza filas sin id, coordenadas o amenaza, con el motivo.</li>
+  <li><b>Fusiona sin conflicto silencioso:</b> agrega nuevos, completa vacíos y, si dos fuentes difieren, gana la visita técnica más reciente; cada diferencia queda registrada para revisión.</li>
+  <li>Después, todo pasa por la misma limpieza del sample. Guía: <code>docs/importacion-datos.md</code>.</li>
+</ul>
+
+<h2>8. Límites y próximos pasos</h2>
+<ul>
+  <li>Datos sintéticos: el historial del sample no permite validar el modelo contra daños reales; el método de validación queda listo para datos de la UNGRD.</li>
+  <li>El modo demo de funcionario existe para la presentación; en producción se retira y solo quedan cuentas reales.</li>
+  <li>Siguientes pasos: botón «Importar datos», sincronización P2P de visitas con Hypercore e imágenes satelitales o de drones (fuera del alcance del reto).</li>
+</ul>
+
+<h2>9. Cómo ejecutarlo</h2>
+<pre>npm install
+npm install -g @qvac/cli holesail
+npm run ia          # QVAC local en 127.0.0.1:11435
+npm run dev         # http://localhost:5173  ·  consulta ciudadana: /consulta
+npm test            # 132 tests</pre>
+<p class="pie">Previene Quilla · Tether Caribe Hack 2026 · Datos del sample sintéticos; cifras generadas por la app el 9 de diciembre de 2026.</p>
+</body>
+</html>
