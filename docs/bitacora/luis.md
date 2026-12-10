@@ -1110,6 +1110,20 @@ No se editó `docs/pitch.md`, porque es de Steven. Correcciones sugeridas, con l
 
 - `Login.tsx` usaba todavía el PNG viejo (`previene-quilla.png`); ahora muestra el logo vectorial nuevo (`previene-quilla.svg` o `-dark.svg` según el tema), igual que la cabecera. Aviso a Maxy: toca `Login.tsx` y `.login-logo` en `styles.css`.
 
+## 2026-12-10 · Detalle del inmueble más liviano y ficha técnica en PDF
+
+- **Qué:** la tarjeta del inmueble ahora muestra solo lo esencial:
+  - nivel y puntaje;
+  - amenaza, personas, estrato y pisos;
+  - «Lo que más pesa» (los 3 factores principales);
+  - factor dominante y medida;
+  - contacto óptimo y botones.
+
+  La fórmula, el desglose de la amenaza, los datos del sample, las barras de vulnerabilidad física y social, el contraste con el POT, la trazabilidad y el porqué del canal quedan dentro de «Ver detalle del puntaje». Hay un botón nuevo, «Ficha técnica (PDF)», que abre la ficha completa del inmueble lista para imprimir o guardar en PDF (tamaño carta, sin nombres ni teléfonos). La fórmula ya se lee en tema claro.
+- **Por qué:** la tarjeta se veía sobrecargada; el funcionario necesita primero la decisión y después el porqué.
+- **Archivos:** `src/components/ZonePanel.tsx`, `src/components/ficha.ts` (`imprimirFichaTecnica`), `src/styles.css`. Son archivos de Maxy: avisado.
+- **Cómo probar:** pestaña Inmuebles → clic en un inmueble → «Ver detalle del puntaje» y «Ficha técnica (PDF)» → «Guardar como PDF».
+
 ## 2026-12-10 · Lunita SVG y panel izquierdo más liviano
 
 - **Qué:**

@@ -3,14 +3,14 @@ import type { Visita } from '../data/supabase'
 import { AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_COLOR, NIVEL_LABEL } from '../data/schema'
 import { COLOR_AMENAZA, Icono } from './iconos'
 import { plural } from './plural'
-import { soloMonitoreo, type InmuebleEvaluado, type Zona } from '../model/prioritize'
+import { principalesFactores, soloMonitoreo, type InmuebleEvaluado, type Zona } from '../model/prioritize'
 import type { Pesos } from '../model/risk'
 import { BarraNiveles } from './KeyAnswers'
 import { fmt1, fmt2, fmtCOP } from './format'
 import { TIPO_REPORTE_LABEL, type Reporte } from '../data/reportes'
 import { codigoDane, fuenteLegible, TIPO_FUENTE_LABEL, VARIABLES_FUENTE } from '../data/fuentes'
 import { ETIQUETA_VARIABLE } from './etiquetas'
-import { imprimirFicha } from './ficha'
+import { imprimirFicha, imprimirFichaTecnica } from './ficha'
 import { recomendarAgendamiento, URGENCIA_COLOR, URGENCIA_LABEL } from '../model/agendamiento'
 
 interface Props {
@@ -140,56 +140,12 @@ function Desglose({ e, z, pesos, unidad, posicion, onVisita, onAgendarEnCampo }:
           {fmt1(r.score)} · {NIVEL_LABEL[r.nivel]}
         </span>
       </div>
-      <div className="formula">
-        {fmt1(r.score)} = 100 × A <b>{fmt2(r.A)}</b> × ({fmt2(pesos.fisica)}·Vf <b>{fmt2(r.Vf)}</b> + {fmt2(1 - pesos.fisica)}·Vs{' '}
-        <b>{fmt2(r.Vs)}</b>)
-      </div>
-      {r.multClima !== 1 && (
-        <div className="small">
-          Amenaza {fmt2(r.Abase)} (estructural) × <b>{fmt2(r.multClima)}</b> (clima NASA POWER) = <b>{fmt2(r.A)}</b>
-        </div>
-      )}
       <div className="small muted">
         {AMENAZA_LABEL[i.amenaza_tipo]} · {plural(i.personas, 'persona')} en {plural(i.hogares, 'hogar', 'hogares')} · estrato {i.estrato} · {plural(i.pisos, 'piso')}
         {i.informal ? ' · informal' : ''}
       </div>
-      {r.detalle.amenaza && (
-        <div className="small">
-          Amenaza {fmt2(r.Abase)} ={' '}
-          {Object.entries(r.detalle.amenaza)
-            .map(([k, v], j) => `${j ? (v >= 0 ? '+ ' : '− ') : ''}${ETIQ[k] ?? k} ${fmt2(Math.abs(v))}`)
-            .join(' ')}
-        </div>
-      )}
-      {i.reto && (
-        <div className="small muted">
-          {i.barrio} · {i.reto.material ?? 'material sin dato'} · estado {i.reto.estado ?? 'sin dato'} · {i.reto.eventos_previos} eventos previos
-          {i.amenaza_tipo === 'inundacion' && i.reto.distancia_cauce_m != null && ` · ${i.reto.distancia_cauce_m} m del cauce`}
-          {i.amenaza_tipo === 'deslizamiento' && ` · pendiente ${i.reto.pendiente_pct}%`}
-          {i.amenaza_tipo === 'incendio' && i.reto.distancia_vegetacion_m != null && ` · ${i.reto.distancia_vegetacion_m} m de la vegetación`}
-          {` · ${i.reto.menores_5} menores de 5, ${i.reto.adultos_mayores} adultos mayores, ${i.reto.discapacidad} con discapacidad`}
-          {i.reto.ultima_visita ? ` · visitado ${i.reto.ultima_visita}` : ' · nunca visitado'}
-        </div>
-      )}
-      {i.reto?.imputado.length ? (
-        <div className="small aviso-dato">Sin dato de {i.reto.imputado.join(' y ')}: se usó un valor conservador y se programa visita técnica.</div>
-      ) : null}
-      {i.reto?.construccion_nueva && <div className="small aviso-dato">Construcción nueva de 2026 en zona de amenaza: control de la ocupación.</div>}
-      <div className="cols">
-        {(['fisica', 'social'] as const).map((k) => (
-          <div key={k}>
-            <div className="small eyebrow">{k === 'fisica' ? 'Vulnerabilidad física' : 'Vulnerabilidad social'}</div>
-            {Object.entries(r.detalle[k]).map(([n, v]) => (
-              <div key={n} className="factor">
-                <span>{ETIQ[n] ?? n}</span>
-                <div className="mini">
-                  <div style={{ width: `${v * 100 * 2.2}%` }} />
-                </div>
-                <span className="small">{fmt2(v)}</span>
-              </div>
-            ))}
-          </div>
-        ))}
+      <div className="small">
+        Lo que más pesa: <b>{principalesFactores(e, pesos.fisica, 3).map((k) => ETIQ[k] ?? k).join(', ') || 'la amenaza del sitio'}</b>
       </div>
       <div className="small">
         Factor dominante: <b>{r.dominante === 'fisica' ? 'vulnerabilidad física' : 'vulnerabilidad social'}</b>. Medida:{' '}
@@ -202,19 +158,72 @@ function Desglose({ e, z, pesos, unidad, posicion, onVisita, onAgendarEnCampo }:
           e.medida === 'vigilar' ? ' (monitoreo comunitario, sin obra)' : ' (zona fuera del presupuesto actual)'
         )}
       </div>
-      {i.riesgo_pot && (
-        <div className="small contraste-pot">
-          {i.riesgo_pot === 'ninguna' ? (
-            <>Contraste: el mapa oficial de riesgo del Distrito no la incluye en ninguna área en riesgo{i.amenaza_tipo === 'incendio' ? ' (ese mapa no cubre el incendio de vegetación)' : ''}.</>
-          ) : (
-            <>
-              Contraste: el mapa oficial de riesgo del Distrito la pone en riesgo <b>{i.riesgo_pot}</b>.
-            </>
-          )}{' '}
-          <span className="muted">Fuente: «Áreas en riesgo» del Distrito de Barranquilla, según el POT vigente.</span>
+      {i.reto?.imputado.length ? (
+        <div className="small aviso-dato">Sin dato de {i.reto.imputado.join(' y ')}: se usó un valor conservador y se programa visita técnica.</div>
+      ) : null}
+      {i.reto?.construccion_nueva && <div className="small aviso-dato">Construcción nueva de 2026 en zona de amenaza: control de la ocupación.</div>}
+      <details className="desglose-mas">
+        <summary>Ver detalle del puntaje</summary>
+        <div className="formula">
+          {fmt1(r.score)} = 100 × A <b>{fmt2(r.A)}</b> × ({fmt2(pesos.fisica)}·Vf <b>{fmt2(r.Vf)}</b> + {fmt2(1 - pesos.fisica)}·Vs{' '}
+          <b>{fmt2(r.Vs)}</b>)
         </div>
-      )}
-      {i.fuentes && <Trazabilidad fuentes={i.fuentes} id={i.id} />}
+        {r.multClima !== 1 && (
+          <div className="small">
+            Amenaza {fmt2(r.Abase)} (estructural) × <b>{fmt2(r.multClima)}</b> (clima NASA POWER) = <b>{fmt2(r.A)}</b>
+          </div>
+        )}
+        {r.detalle.amenaza && (
+          <div className="small">
+            Amenaza {fmt2(r.Abase)} ={' '}
+            {Object.entries(r.detalle.amenaza)
+              .map(([k, v], j) => `${j ? (v >= 0 ? '+ ' : '− ') : ''}${ETIQ[k] ?? k} ${fmt2(Math.abs(v))}`)
+              .join(' ')}
+          </div>
+        )}
+        {i.reto && (
+          <div className="small muted">
+            {i.barrio} · {i.reto.material ?? 'material sin dato'} · estado {i.reto.estado ?? 'sin dato'} · {i.reto.eventos_previos} eventos previos
+            {i.amenaza_tipo === 'inundacion' && i.reto.distancia_cauce_m != null && ` · ${i.reto.distancia_cauce_m} m del cauce`}
+            {i.amenaza_tipo === 'deslizamiento' && ` · pendiente ${i.reto.pendiente_pct}%`}
+            {i.amenaza_tipo === 'incendio' && i.reto.distancia_vegetacion_m != null && ` · ${i.reto.distancia_vegetacion_m} m de la vegetación`}
+            {` · ${i.reto.menores_5} menores de 5, ${i.reto.adultos_mayores} adultos mayores, ${i.reto.discapacidad} con discapacidad`}
+            {i.reto.ultima_visita ? ` · visitado ${i.reto.ultima_visita}` : ' · nunca visitado'}
+          </div>
+        )}
+        <div className="cols">
+          {(['fisica', 'social'] as const).map((k) => (
+            <div key={k}>
+              <div className="small eyebrow">{k === 'fisica' ? 'Vulnerabilidad física' : 'Vulnerabilidad social'}</div>
+              {Object.entries(r.detalle[k]).map(([n, v]) => (
+                <div key={n} className="factor">
+                  <span>{ETIQ[n] ?? n}</span>
+                  <div className="mini">
+                    <div style={{ width: `${v * 100 * 2.2}%` }} />
+                  </div>
+                  <span className="small">{fmt2(v)}</span>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+        {i.riesgo_pot && (
+          <div className="small contraste-pot">
+            {i.riesgo_pot === 'ninguna' ? (
+              <>Contraste: el mapa oficial de riesgo del Distrito no la incluye en ninguna área en riesgo{i.amenaza_tipo === 'incendio' ? ' (ese mapa no cubre el incendio de vegetación)' : ''}.</>
+            ) : (
+              <>
+                Contraste: el mapa oficial de riesgo del Distrito la pone en riesgo <b>{i.riesgo_pot}</b>.
+              </>
+            )}{' '}
+            <span className="muted">Fuente: «Áreas en riesgo» del Distrito de Barranquilla, según el POT vigente.</span>
+          </div>
+        )}
+        {i.fuentes && <Trazabilidad fuentes={i.fuentes} id={i.id} />}
+        <div className="small muted">
+          <b>Por qué ese canal:</b> {rec.razon}
+        </div>
+      </details>
       <div className="campo-agente">
         <div className="row between gap wrap">
           <span className="campo-canal">
@@ -225,7 +234,6 @@ function Desglose({ e, z, pesos, unidad, posicion, onVisita, onAgendarEnCampo }:
             {URGENCIA_LABEL[rec.urgencia]}
           </span>
         </div>
-        <div className="small muted">{rec.razon}</div>
       </div>
       <div className="row gap wrap">
         {i.reto && (
@@ -233,6 +241,9 @@ function Desglose({ e, z, pesos, unidad, posicion, onVisita, onAgendarEnCampo }:
             🖨 Ficha para la familia
           </button>
         )}
+        <button className="btn" onClick={() => imprimirFichaTecnica(e, z, pesos.fisica, posicion)} title="Abre la ficha técnica para imprimir o guardar como PDF">
+          📄 Ficha técnica (PDF)
+        </button>
         {onAgendarEnCampo && (
           <button className="btn" onClick={onAgendarEnCampo}>
             📅 Agendar cita

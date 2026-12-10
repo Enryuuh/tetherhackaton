@@ -1207,3 +1207,14 @@ h1 { font-weight: 700; }
 :root[data-theme='light'] .btn-ghost:hover { color: #0f172a; border-color: #cbd5e1; }
 :root[data-theme='light'] .escenario > summary .tag.ok, :root[data-theme='light'] .metas-pop > summary .tag.ok { color: #0f766e; }
 @media (max-width: 680px) { .side .pills-pres .pill { min-height: 36px; } }
+/* Detalle del inmueble: lo técnico plegado */
+.desglose-mas { border-top: 1px dashed var(--line); padding-top: 6px; }
+.desglose-mas > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--teal); list-style: none; }
+.desglose-mas > summary::-webkit-details-marker { display: none; }
+.desglose-mas > summary::before { content: '▸ '; }
+.desglose-mas[open] > summary::before { content: '▾ '; }
+.desglose-mas[open] { display: flex; flex-direction: column; gap: 6px; }
+:root[data-theme='light'] .desglose-mas > summary { color: #0f766e; }
+.formula { color: #e2e8f0; }
+:root[data-theme='light'] .formula { background: #f1f5f9; color: #0f172a; }
+:root[data-theme='light'] .formula b { color: #0f766e; }
