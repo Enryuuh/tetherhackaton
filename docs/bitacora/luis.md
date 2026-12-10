@@ -1110,6 +1110,15 @@ No se editó `docs/pitch.md`, porque es de Steven. Correcciones sugeridas, con l
 
 - `Login.tsx` usaba todavía el PNG viejo (`previene-quilla.png`); ahora muestra el logo vectorial nuevo (`previene-quilla.svg` o `-dark.svg` según el tema), igual que la cabecera. Aviso a Maxy: toca `Login.tsx` y `.login-logo` en `styles.css`.
 
+## 2026-12-10 · Optimización para la publicación
+
+- **Qué:**
+  - `vercel.json`: caché de un año para `/assets/*` (los nombres llevan hash), de 1 hora con revalidación para `/data/*` y de 1 día para `/marca/*`, más las cabeceras `nosniff` y `Referrer-Policy`.
+  - `index.html`: descripción y etiquetas Open Graph, para que el enlace se vea bien al compartirlo.
+  - `vite.config.ts`: el aviso de chunks de más de 500 kB queda en 1.200 kB, porque MapLibre ya va en su propio chunk y se carga en diferido con el mapa.
+- **Medido:** el build no da avisos. Al abrir se cargan `index` (100 kB) y `react` (218 kB); MapLibre (1,1 MB) y el GeoJSON de Barranquilla (5,9 MB, unos 230 kB comprimido) solo se piden cuando se usan. Los fetch dobles que se ven en `npm run dev` vienen de `StrictMode`, que React aplica solo en desarrollo.
+- **Archivos:** `vercel.json`, `index.html`, `vite.config.ts` (de Maxy: avisado).
+
 ## 2026-12-10 · Guía de instalación paso a paso
 
 - **Qué:** `GUIA-INSTALACION.md` en la raíz explica qué hace falta para que funcione todo:
