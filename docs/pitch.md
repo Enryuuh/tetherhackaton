@@ -1,4 +1,4 @@
-# Pitch · Barranquilla Previene
+# Pitch · Previene Quilla
 
 **Formato:** 5 minutos de presentación + 2 minutos de preguntas.
 **Objetivo:** que el jurado entienda el problema, vea la app resolver las dos preguntas y confíe en el modelo.
@@ -36,7 +36,7 @@
 
 **Qué hace el operador:** nada. Pantalla en el mapa general, sin panel abierto.
 
-**Transición:** «Para responder eso construimos Barranquilla Previene.»
+**Transición:** «Para responder eso construimos Previene Quilla.»
 
 ---
 
@@ -57,7 +57,7 @@
 > «Si muevo el peso entre lo físico y lo social, el plan se recalcula al instante. ✂ Y este es el entregable: [descargar] **`plan-barranquilla-previene.csv`**, con las 30 zonas, su orden, medida, costo, reubicados y la razón. Eso es lo que un funcionario lleva a una mesa de decisión.»
 
 **Transiciones exactas:**
-- Del bloque 1 al 2: «Para responder eso construimos Barranquilla Previene.»
+- Del bloque 1 al 2: «Para responder eso construimos Previene Quilla.»
 - Del 2 al 3: «¿Y por qué pueden confiar en esos números?»
 
 ---
@@ -86,7 +86,7 @@
 >
 > No reemplaza el censo social ni la decisión técnica: **la hace auditable**. Con datos oficiales —DANE, catastro, POT, la propia Oficina— el mismo motor produce el plan real; la app ya carga GeoJSON o CSV sin tocar código.
 >
-> Barranquilla Previene no predice la próxima emergencia: **dice dónde invertir primero para que no sea emergencia**.
+> Previene Quilla no predice la próxima emergencia: **dice dónde invertir primero para que no sea emergencia**.
 >
 > Gracias.»
 

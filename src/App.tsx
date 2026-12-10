@@ -1,11 +1,25 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import type { FeatureCollection } from 'geojson'
-import { AMENAZAS, AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_LABEL, type Amenaza, type Inmueble, type Medida } from './data/schema'
+import { AMENAZAS, AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_LABEL, type Amenaza, type Inmueble } from './data/schema'
 import { cargarArchivo, cargarDatos } from './data/adapter'
-import { evaluar, soloMonitoreo, type ResultadoPlan, type Zona } from './model/prioritize'
-import { PESOS_DEFAULT } from './model/risk'
+import { evaluar, posiciones, principalesFactores, soloMonitoreo, type InmuebleEvaluado, type ResultadoPlan, type Zona } from './model/prioritize'
+import { aplicarVisitas, cargarReto, type DatosRetoCargados, type Fila } from './data/reto'
+import { actualizarCitaSupabase, cerrarSesion, crearCitaSupabase, esFuncionario, iniciarSesion, leerCitas, leerHogares, leerVisitas, registrarEnvio, registrarVisita, sesionGuardada, supabaseConfigurado, type Cita, type Sesion, type Visita } from './data/supabase'
+import VistaCampo from './components/VistaCampo'
+import Login from './components/Login'
+import { costeoReto, COMUNICAR_POR_HOGAR, FRENTE_LOTE_M, leerCostos } from './model/costeoReto'
+import { armarSerie, horasConAlerta, zonasEnAlerta } from './model/lluvia'
+import { claveZona } from './data/schema'
+import Indicadores from './components/Indicadores'
+import ListaInmuebles from './components/ListaInmuebles'
+import AlertaLluvia from './components/AlertaLluvia'
+import AlertaTemporada from './components/AlertaTemporada'
+import Asistente from './components/Asistente'
+import VistaPublica from './components/VistaPublica'
+import { ETIQUETA_VARIABLE } from './components/etiquetas'
+import { AMENAZA_BASE, PESOS_DEFAULT, SIN_DATO, VULN_ESTADO, VULN_MATERIAL } from './model/risk'
 import { COSTO_UNITARIO, REDUCCION_AMENAZA_MITIGAR, REDUCCION_REUBICAR, REDUCCION_VS_COMUNICAR } from './model/measures'
-import MapView, { type VistaMapa } from './components/Map'
+import MapView, { type ModoRetoMapa, type VistaMapa } from './components/Map'
 import { plural } from './components/plural'
 import KeyAnswers from './components/KeyAnswers'
 import ZonePanel from './components/ZonePanel'
@@ -16,36 +30,188 @@ import { financiar } from './model/financiamiento'
 import { calcularAlertas } from './model/alertas'
 import { barrioCercano, cargarReportes, guardarReportes, TIPO_REPORTE_LABEL, type Reporte, type TipoReporte } from './data/reportes'
 import { cargarClima, climatologia, derivar, type Derivados } from './model/clima'
+import { proyeccionDe, proyectarAño } from './model/proyeccion'
 import { fmtCOP } from './components/format'
-import { COLOR_AMENAZA, COLOR_REPORTE, GLIFO_REPORTE, Icono, Insignia } from './components/iconos'
+import { GLIFO_REPORTE, Icono } from './components/iconos'
 
 type FiltroAmenaza = 'todas' | Exclude<Amenaza, 'ninguna'>
+type VistaPrincipal = 'planeacion' | 'campo'
+
+/** La consulta ciudadana vive en su propio link (/consulta), separada de la herramienta de la Alcaldía */
+/** Acceso de prueba (sin cuenta): dura mientras la pestaña esté abierta */
+const CLAVE_PRUEBA = 'pq-funcionario-prueba'
+let seqCitaLocal = 0
+
+const SOLO_CONSULTA = /\/consulta\/?$/.test(window.location.pathname) || new URLSearchParams(window.location.search).get('vista') === 'publica'
+type PestanaPlaneacion = 'zonas' | 'inmuebles'
+
 const CORTO: Record<Exclude<Amenaza, 'ninguna'>, string> = { inundacion: 'Inundación', deslizamiento: 'Deslizamiento', incendio: 'Incendio' }
 
-function exportarCSV(r: ResultadoPlan) {
-  const cab = ['orden', 'barrio', 'localidad', 'medida', 'en_plan', 'amenaza', 'expuestos', 'personas_expuestas', 'criticos_antes', 'criticos_despues', 'riesgo_medio_antes', 'riesgo_medio_despues', 'costo_millones', 'hogares_reubicados', 'razon']
-  const filas = r.zonas.map((z) =>
-    [z.orden, z.barrio, z.localidad, z.medida, z.enPlan ? 'si' : 'no', z.amenazaDominante, z.expuestos, z.personasExpuestas, z.niveles.critico, z.nivelesDespues.critico, z.scoreMedio.toFixed(1), z.scoreMedioDespues.toFixed(1), z.costo.toFixed(0), z.reubicados, `"${z.razon.replace(/"/g, "'")}"`].join(','),
-  )
-  const blob = new Blob(['﻿' + [cab.join(','), ...filas].join('\n')], { type: 'text/csv;charset=utf-8' })
+const celda = (v: unknown) => `"${String(v).replace(/"/g, "'")}"`
+function descargar(nombre: string, cab: string[], filas: unknown[][]) {
+  const blob = new Blob(['\uFEFF' + [cab.join(','), ...filas.map((f) => f.map(celda).join(','))].join('\n')], { type: 'text/csv;charset=utf-8' })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
-  a.download = 'plan-barranquilla-previene.csv'
+  a.download = nombre
   a.click()
 }
 
-/** Zonas que consumen presupuesto (vigilar sin críticos no cuesta nada al plan). */
+/** Plan de prevención por zona (entregable 3). */
+function exportarCSV(r: ResultadoPlan) {
+  descargar(
+    'plan_prevencion_por_zona.csv',
+    ['orden', 'zona', 'localidad', 'medida', 'en_plan', 'amenaza', 'inmuebles', 'personas', 'criticos_antes', 'criticos_despues', 'menores5_criticos', 'adultos_mayores_criticos', 'discapacidad_criticos', 'reubicar', 'mitigar', 'comunicar', 'vigilar', 'construcciones_2026', 'riesgo_medio_antes', 'riesgo_medio_despues', 'costo_millones', 'razon'],
+    r.zonas.map((z) => [z.orden, z.barrio, z.localidad, z.medida, z.enPlan ? 'si' : 'no', z.amenazaDominante, z.n, z.personas, z.niveles.critico, z.nivelesDespues.critico, z.vulnerablesCriticos.menores_5, z.vulnerablesCriticos.adultos_mayores, z.vulnerablesCriticos.discapacidad, z.grupos.reubicar, z.grupos.mitigar, z.grupos.comunicar, z.grupos.vigilar, z.nuevas, z.scoreMedio.toFixed(1), z.scoreMedioDespues.toFixed(1), z.costo.toFixed(0), z.razon]),
+  )
+}
+
+/** Resultados por inmueble (entregable 2): id, puntaje, nivel y posición en la priorización. */
+function exportarResultados(r: ResultadoPlan, pos: Map<string, number>, pesoFisica: number) {
+  const orden = [...r.inmuebles].sort((a, b) => (pos.get(a.inmueble.id) ?? 0) - (pos.get(b.inmueble.id) ?? 0))
+  descargar(
+    'resultados_riesgo_inmuebles.csv',
+    ['id_inmueble', 'puntaje', 'nivel', 'posicion', 'zona', 'barrio', 'localidad', 'tipo_amenaza', 'amenaza', 'vuln_fisica', 'vuln_social', 'factores_principales', 'medida', 'puntaje_si_se_ejecuta', 'nivel_si_se_ejecuta'],
+    orden.map((e: InmuebleEvaluado) => [e.inmueble.id, e.riesgo.score.toFixed(1), e.riesgo.nivel, pos.get(e.inmueble.id), claveZona(e.inmueble), e.inmueble.barrio, e.inmueble.localidad, e.inmueble.amenaza_tipo, e.riesgo.A.toFixed(3), e.riesgo.Vf.toFixed(3), e.riesgo.Vs.toFixed(3), principalesFactores(e, pesoFisica).map((k) => ETIQUETA_VARIABLE[k] ?? k).join('; '), e.medida, e.scoreDespues.toFixed(1), e.nivelDespues]),
+  )
+}
+
 const cuesta = (z: Zona) => !soloMonitoreo(z)
 
 export default function App() {
   const [data, setData] = useState<Inmueble[]>([])
-  const [fuente, setFuente] = useState<'cargando' | 'real' | 'semilla' | 'archivo'>('cargando')
+  const [fuente, setFuente] = useState<'cargando' | 'real' | 'semilla' | 'archivo' | 'reto'>('cargando')
+  const [dataset, setDataset] = useState<'reto' | 'ciudad'>('reto')
+  // La herramienta interna es solo para funcionarios: sin sesión (real o de prueba) se muestra la pantalla de acceso
+  const [rol, setRol] = useState<'funcionario' | 'publico'>(() => (sessionStorage.getItem(CLAVE_PRUEBA) || !supabaseConfigurado || sesionGuardada() ? 'funcionario' : 'publico'))
+  const [vistaPrincipal, setVistaPrincipal] = useState<VistaPrincipal>(() =>
+    (() => {
+      const v = new URLSearchParams(window.location.search).get('vista')
+      return v === 'campo' ? v : 'planeacion'
+    })(),
+  )
+  const [pestana, setPestana] = useState<PestanaPlaneacion>('zonas')
+  useEffect(() => {
+    if (SOLO_CONSULTA) return
+    const url = new URL(window.location.href)
+    if (vistaPrincipal !== 'planeacion') url.searchParams.set('vista', vistaPrincipal)
+    else url.searchParams.delete('vista')
+    window.history.replaceState({}, '', url.toString())
+  }, [vistaPrincipal])
+  const [tema, setTema] = useState<'claro' | 'oscuro'>(() => {
+    try {
+      return localStorage.getItem('bp-tema') === 'oscuro' ? 'oscuro' : 'claro'
+    } catch {
+      return 'claro'
+    }
+  })
+  useEffect(() => {
+    document.documentElement.dataset.theme = tema === 'claro' ? 'light' : 'dark'
+    try {
+      localStorage.setItem('bp-tema', tema)
+    } catch {
+      // ignorar
+    }
+  }, [tema])
+  const [reto, setReto] = useState<DatosRetoCargados | null>(null)
+  const [horaLluvia, setHoraLluvia] = useState(0)
+
+  // Sesión de funcionario (Supabase)
+  const [sesion, setSesion] = useState<Sesion | null>(() => (supabaseConfigurado ? sesionGuardada() : null))
+  const [hogaresFilas, setHogaresFilas] = useState<Fila[]>([])
+  const [visitas, setVisitas] = useState<Visita[]>([])
+  const [citas, setCitas] = useState<Cita[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('bp-citas-demo') ?? '[]') as Cita[]
+    } catch {
+      return []
+    }
+  })
+  const [verLogin, setVerLogin] = useState(false)
+  const [errorSb, setErrorSb] = useState('')
+
+  const cargarProtegidos = (s: Sesion) =>
+    Promise.all([leerHogares(s), leerVisitas(s), leerCitas(s)])
+      .then(([h, v, c]) => (setHogaresFilas(h), setVisitas(v), c.length && setCitas(c), setErrorSb('')))
+      .catch((e) => setErrorSb((e as Error).message))
+
+  useEffect(() => {
+    if (sesion) cargarProtegidos(sesion)
+    else (setHogaresFilas([]), setVisitas([]))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sesion])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('bp-citas-demo', JSON.stringify(citas))
+    } catch {
+      // ignorar si localStorage no está disponible
+    }
+  }, [citas])
+
+
+  // Reto: dos roles con accesos distintos. Sin sesión se entra como consulta pública (solo agregados)
+  useEffect(() => {
+    if (supabaseConfigurado && !sesion && !sessionStorage.getItem(CLAVE_PRUEBA)) setRol('publico')
+  }, [sesion])
+
+  const agendarCita = async (c: Omit<Cita, 'id' | 'estado'>): Promise<Cita> => {
+    if (sesion) {
+      try {
+        const creada = await crearCitaSupabase(sesion, c)
+        setCitas((cs) => [creada, ...cs])
+        return creada
+      } catch {
+        // respaldo local si falla red o permisos
+      }
+    }
+    const local: Cita = { id: Date.now() * 1000 + (++seqCitaLocal % 1000), ...c, estado: 'agendada' }
+    setCitas((cs) => [local, ...cs])
+    return local
+  }
+
+  const actualizarCita = async (id: number, cambios: Partial<Pick<Cita, 'estado' | 'fecha' | 'franja' | 'canal' | 'notas'>>) => {
+    if (sesion) {
+      try {
+        const act = await actualizarCitaSupabase(sesion, id, cambios)
+        setCitas((cs) => cs.map((c) => (c.id === id ? act : c)))
+        return
+      } catch {
+        // respaldo local
+      }
+    }
+    setCitas((cs) => cs.map((c) => (c.id === id ? { ...c, ...cambios } : c)))
+  }
+
+  const entrar = async (email: string, password: string) => {
+    const s = await iniciarSesion(email, password)
+    if (!(await esFuncionario(s))) {
+      cerrarSesion()
+      throw new Error('La cuenta existe pero no está registrada como funcionario.')
+    }
+    setSesion(s)
+    setRol('funcionario')
+    setVerLogin(false)
+  }
+
+  const entrarPrueba = () => (sessionStorage.setItem(CLAVE_PRUEBA, '1'), setRol('funcionario'), setVerLogin(false))
+  const salir = () => (sessionStorage.removeItem(CLAVE_PRUEBA), cerrarSesion(), setSesion(null), setRol('publico'), setVistaPrincipal('planeacion'), setInmSel(null), setPestana('zonas'))
+
+  const guardarVisita = async (v: Visita) => {
+    if (!sesion) throw new Error('Inicia sesión como funcionario')
+    const nueva = await registrarVisita(sesion, v)
+    setVisitas((vs) => [...vs, { ...v, id: nueva?.id }])
+  }
+
   const [archivo, setArchivo] = useState('')
   const [barrios, setBarrios] = useState<FeatureCollection | null>(null)
   const [fisica, setFisica] = useState(PESOS_DEFAULT.fisica)
   const [pct, setPct] = useState(25)
+  const [montoManual, setMontoManual] = useState<number | null>(null)
   const [filtro, setFiltro] = useState<FiltroAmenaza>('todas')
   const [despues, setDespues] = useState(false)
+  const [ladoPlegado, setLadoPlegado] = useState(false)
+  const [modoAlerta, setModoAlerta] = useState<'temporada' | 'lluvia'>('temporada')
+  const [verResultado, setVerResultado] = useState(false)
   const [zonaSel, setZonaSel] = useState<string | null>(null)
   const [inmSel, setInmSel] = useState<string | null>(null)
   const [climaD, setClimaD] = useState<Derivados | null>(null)
@@ -54,9 +220,8 @@ export default function App() {
   const [localidad, setLocalidad] = useState('')
   const [listaAbierta, setListaAbierta] = useState(false)
   const [verAlertas, setVerAlertas] = useState(false)
-  // En el celular y en el proyector (720 px de alto) la leyenda arranca plegada para dejar ver la ciudad entera
-  const [movil] = useState(() => window.matchMedia('(max-width: 900px), (max-height: 760px)').matches)
-  // Cómo se ve el mapa: color de los puntos y vista 3D por barrio
+  const [centrarTick, setCentrarTick] = useState(0)
+  const [modoReto, setModoReto] = useState<ModoRetoMapa>('hex')
   const [vista, setVista] = useState<VistaMapa>('riesgo')
   const [tresD, setTresD] = useState(false)
   const [modoReporte, setModoReporte] = useState(false)
@@ -67,6 +232,24 @@ export default function App() {
   useEffect(() => guardarReportes(reportes), [reportes])
 
   useEffect(() => {
+    setFuente('cargando')
+    setZonaSel(null)
+    setInmSel(null)
+    setDespues(false)
+    setBarrios(null)
+    if (dataset === 'reto') {
+      cargarReto()
+        .then((d) => {
+          setReto(d)
+          setData(d.data)
+          setBarrios(d.areas)
+          setFuente('reto')
+          const s = armarSerie(d.lluvia, d.estaciones)
+          setHoraLluvia(horasConAlerta(s, d.zonas)[0] ?? 0)
+        })
+        .catch(() => (setData([]), setFuente('reto')))
+      return
+    }
     cargarDatos().then(({ data, fuente }) => {
       setData(data)
       setFuente(fuente)
@@ -76,38 +259,65 @@ export default function App() {
           .then((g) => g?.features && setBarrios(g))
           .catch(() => undefined)
     })
+  }, [dataset])
+
+  useEffect(() => {
+    if (SOLO_CONSULTA) return
     cargarClima().then((s) => s && setClimaD(derivar(s)))
   }, [])
 
+  const esReto = fuente === 'reto' && !!reto
+  const funcionario = rol === 'funcionario'
+  const costeo = useMemo(
+    () => (reto ? costeoReto(leerCostos(reto.costos), reto.geometria, (clave) => clave.split(' ')[0]) : undefined),
+    [reto],
+  )
+  const serie = useMemo(() => (reto ? armarSerie(reto.lluvia, reto.estaciones) : null), [reto])
+
   const pesos = useMemo(() => ({ fisica }), [fisica])
-  const amenazas = useMemo(() => new Set<Amenaza>(AMENAZAS), [])
+  const datos = useMemo(() => aplicarVisitas(data, visitas), [data, visitas])
+  const amenazas = useMemo(() => new Set<Amenaza>(filtro === 'todas' ? AMENAZAS : [filtro]), [filtro])
   const clim = useMemo(() => (climaD ? climatologia(climaD) : []), [climaD])
   const climaRes = useMemo(() => resolverClima(climaD, clim, modoClima), [climaD, clim, modoClima])
+  // El calendario climático (NASA POWER) ajusta el riesgo en ambos datasets según lluvia, sequía o fecha elegida
   const clima = climaRes.mult
-  const base = { pesos, amenazas, clima, vulnerabilidad: 'relativa' as const }
+  const base = { pesos, amenazas, clima, vulnerabilidad: 'relativa' as const, costeo: esReto ? costeo : undefined }
+
   const costoTotal = useMemo(
-    () => evaluar(data, { ...base, presupuesto: Infinity }).totales.costoPlan,
+    () => evaluar(datos, { ...base, presupuesto: Infinity }).totales.costoPlan,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data, pesos, amenazas, clima],
+    [datos, pesos, amenazas, clima, costeo, esReto],
   )
-  // Al cargar un dataset: si el 25 % no financia ni la primera zona, arrancar en el primer atajo que sí
   const primeraZona = useMemo(() => {
-    const zs = evaluar(data, { ...base, presupuesto: Infinity }).zonas
+    const zs = evaluar(datos, { ...base, presupuesto: Infinity }).zonas
     return zs.length ? Math.min(...zs.filter((z) => z.orden === 1).map((z) => z.costo)) : 0
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data])
   useEffect(() => {
     if (!costoTotal || !primeraZona) return
+    setMontoManual(null)
     setPct((p) => (p === 25 && (costoTotal * 25) / 100 < primeraZona ? ([50, 100].find((x) => (costoTotal * x) / 100 >= primeraZona) ?? 100) : p))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data])
-  const presupuesto = (costoTotal * pct) / 100
+
+  const presupuesto = montoManual != null ? Math.max(0, montoManual) : (costoTotal * pct) / 100
+  const pctEfectivo = costoTotal > 0 ? Math.min(100, Math.round((presupuesto / costoTotal) * 100)) : 0
+  const fijarPct = (p: number) => (setMontoManual(null), setPct(p))
+  const fijarMonto = (valor: string) => {
+    const limpio = valor.replace(/[^\d.]/g, '')
+    if (!limpio) return setMontoManual(0)
+    const num = Number(limpio)
+    if (Number.isFinite(num)) {
+      setMontoManual(num)
+      if (costoTotal > 0) setPct(Math.min(100, Math.round((num / costoTotal) * 100)))
+    }
+  }
   const r = useMemo(
-    () => evaluar(data, { ...base, presupuesto }),
+    () => evaluar(datos, { ...base, presupuesto }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data, pesos, presupuesto, amenazas, clima],
+    [datos, pesos, presupuesto, amenazas, clima, costeo, esReto],
   )
-  const t = r.totales
+  const pos = useMemo(() => posiciones(r.inmuebles), [r.inmuebles])
   const zona = r.zonas.find((z) => z.barrio === zonaSel) ?? null
   const inmueble = r.inmuebles.find((e) => e.inmueble.id === inmSel) ?? null
 
@@ -122,23 +332,25 @@ export default function App() {
       }
     return c
   }, [data])
+
   const localidades = useMemo(() => [...new Set(r.zonas.map((z) => z.localidad))].filter(Boolean).sort(), [r.zonas])
   const siguiente = r.zonas.find((z) => !z.enPlan && cuesta(z))
   const corte = siguiente?.orden ?? Infinity
   const q = buscar.trim().toLowerCase()
   const visibles = r.zonas.filter((z) => (!q || z.barrio.toLowerCase().includes(q)) && (!localidad || z.localidad === localidad))
-  const criticosAtendidos = r.zonas.filter((z) => z.enPlan).reduce((a, z) => a + z.niveles.critico, 0)
 
   const elegirZona = (b: string | null, id: string | null = null) => (setZonaSel(b), setInmSel(id))
 
   const fin = useMemo(() => financiar(r), [r])
-  const alertas = useMemo(() => calcularAlertas(r, clima, modoClima.tipo === 'base' ? '' : climaRes.titulo), [r, clima, modoClima.tipo, climaRes.titulo])
+  const alertas = useMemo(() => (esReto ? [] : calcularAlertas(r, clima, modoClima.tipo === 'base' ? '' : climaRes.titulo)), [r, clima, modoClima.tipo, climaRes.titulo, esReto])
+  const alertasLluvia = useMemo(() => (reto && serie ? zonasEnAlerta(serie, horaLluvia, reto.zonas, reto.data) : []), [reto, serie, horaLluvia])
   const enAlerta = useMemo(() => {
+    if (esReto) return verAlertas ? alertasLluvia.map((a) => ({ barrio: a.zona.clave, nivel: 'roja' as const })) : []
     const m = new Map<string, 'naranja' | 'roja'>()
     for (const a of alertas) for (const b of a.barrios) if (m.get(b.barrio) !== 'roja') m.set(b.barrio, a.nivel)
     return [...m].map(([barrio, nivel]) => ({ barrio, nivel }))
-  }, [alertas])
-  const personasAlerta = alertas.reduce((a, x) => a + x.personas, 0)
+  }, [alertas, alertasLluvia, esReto, verAlertas])
+  const personasAlerta = esReto ? alertasLluvia.reduce((a, x) => a + x.personas, 0) : alertas.reduce((a, x) => a + x.personas, 0)
 
   const marcarReporte = (lon: number, lat: number) => {
     setPendiente({ lon, lat, barrio: barrioCercano(lon, lat, data.map((i) => ({ lon: i.lon, lat: i.lat, barrio: i.barrio }))) })
@@ -161,6 +373,7 @@ export default function App() {
       setData(d)
       setFuente('archivo')
       setArchivo(f.name)
+      setReto(null)
       setBarrios(null)
       elegirZona(null)
     } catch (e) {
@@ -168,114 +381,318 @@ export default function App() {
     }
   }
 
-  const textoFuente =
-    fuente === 'cargando'
-      ? 'Cargando datos…'
-      : fuente === 'real'
-        ? `Datos reales: ${data.length.toLocaleString('es-CO')} manzanas del censo DANE 2018 en ${r.zonas.length} barrios`
-        : fuente === 'archivo'
-          ? `Archivo ${archivo}: ${data.length.toLocaleString('es-CO')} inmuebles`
-          : `Datos semilla sintéticos de demostración: ${data.length.toLocaleString('es-CO')} inmuebles`
-
   const soloMapa = new URLSearchParams(window.location.search).get('solo') === 'mapa'
+
+  if (SOLO_CONSULTA)
+    return (
+      <div className="app consulta-app">
+        <header className="consulta-cab">
+          <div className="consulta-cab-izq">
+            <img className="marca-img" src={tema === 'claro' ? '/marca/previene-quilla.svg' : '/marca/previene-quilla-dark.svg'} alt="Previene Quilla" width="290" height="92" />
+            <span>Consulta ciudadana · Barranquilla</span>
+          </div>
+          <button
+            className="btn-tema"
+            onClick={() => setTema((t) => (t === 'claro' ? 'oscuro' : 'claro'))}
+            title="Cambiar entre tema claro y oscuro"
+            aria-label="Cambiar tema visual"
+          >
+            {tema === 'claro' ? '🌙 Oscuro' : '☀️ Claro'}
+          </button>
+        </header>
+        <VistaPublica
+          inmuebles={r.inmuebles}
+          zonas={r.zonas}
+          zonasReto={esReto ? reto?.zonas : undefined}
+          barriosGeo={barrios}
+          amenazaGeo={esReto ? reto?.geo : null}
+          tema={tema}
+          datasetId={`${fuente}-${archivo}`}
+        />
+      </div>
+    )
+
+  if (!funcionario)
+    return (
+      <div className="app acceso-app">
+        <Login pantalla onEntrar={entrar} onDemo={entrarPrueba} conCuenta={supabaseConfigurado} />
+      </div>
+    )
 
   return (
     <div className={soloMapa ? 'app solo-mapa' : 'app'}>
-      <header className="top-bar">
+      <header className="top-bar limpia">
         <div className="marca">
-          <svg className="marca-logo" viewBox="0 0 40 40" aria-hidden="true">
-            <rect x="1" y="1" width="38" height="38" rx="5" />
-            <path d="M6 27c5-6 9-12 14-12s7 4 14 2" />
-            <path d="M6 33c6-4 10-8 15-8s8 3 13 2" />
-            <path d="M24 6c2.6 3.4 4 5.6 4 7.4a4 4 0 0 1-8 0c0-1.8 1.4-4 4-7.4z" className="gota" />
-          </svg>
+          <img className="marca-img" src={tema === 'claro' ? '/marca/previene-quilla.svg' : '/marca/previene-quilla-dark.svg'} alt="Previene Quilla" width="290" height="92" />
           <div>
-            <h1>Barranquilla Previene</h1>
-            <div className="brand">Plan de prevención por zona para el reto Tether Caribe Hack</div>
+            <h1 className="sr-only">Previene Quilla</h1>
+            <div className="brand">
+              {esReto
+                ? `${data.length} inmuebles · ${r.zonas.length} zonas de amenaza`
+                : `${data.length.toLocaleString('es-CO')} ${unidad} · ${r.zonas.length} barrios`}
+            </div>
           </div>
         </div>
-        <div className="fuente row gap">
-          <a className="btn-link" href="/publico.html">Vista pública</a>
-          <span className={`dot ${fuente === 'semilla' ? 'aviso' : ''}`} /> {textoFuente}
-          {clima && <span className="tag">{climaRes.titulo}</span>}
+
+        {/* Selector claro de las 2 vistas principales */}
+        <nav className="vistas-nav" aria-label="Vistas principales">
+          <button
+            className={vistaPrincipal === 'planeacion' ? 'on' : ''}
+            onClick={() => setVistaPrincipal('planeacion')}
+          >
+            Planeación del riesgo
+          </button>
+          <button
+            className={vistaPrincipal === 'campo' ? 'on' : ''}
+            onClick={() => (setVistaPrincipal('campo'), !funcionario && setVerLogin(true))}
+          >
+            Funcionario de campo {citas.length > 0 && <span className="badge-n">{citas.length}</span>}
+          </button>
+          <a className="nav-externo" href="/consulta" target="_blank" rel="noopener" title="Abre la página pública en otra pestaña">
+            Consulta ciudadana ↗
+          </a>
+        </nav>
+
+        <div className="controles-top">
+          <button
+            className="btn-tema"
+            onClick={() => setTema((t) => (t === 'claro' ? 'oscuro' : 'claro'))}
+            title="Cambiar entre tema claro y oscuro"
+            aria-label="Cambiar tema visual"
+          >
+            {tema === 'claro' ? '🌙 Oscuro' : '☀️ Claro'}
+          </button>
+          <div className="seg-mapa" role="group" aria-label="Dataset">
+            <button className={dataset === 'reto' ? 'on' : ''} onClick={() => setDataset('reto')}>
+              Sample
+            </button>
+            <button className={dataset === 'ciudad' ? 'on' : ''} onClick={() => setDataset('ciudad')}>
+              Barranquilla
+            </button>
+          </div>
+          {funcionario ? (
+            <div className="seg-mapa" role="group" aria-label="Sesión">
+              <span className="sesion-email small" title="Rol funcionario: ve inmuebles; los hogares solo con sesión de Supabase">
+                {sesion ? sesion.email : 'Funcionario de prueba'}
+              </span>
+              <button onClick={salir} title="Cerrar la sesión de funcionario">
+                Salir
+              </button>
+            </div>
+          ) : (
+            <button className="btn-tema" onClick={() => setVerLogin(true)} title="Entrar como funcionario (detalle por inmueble y agenda de campo)">
+              Entrar como funcionario
+            </button>
+          )}
+          {errorSb && <span className="small aviso-dato">{errorSb}</span>}
         </div>
       </header>
 
-      <div className="main">
-      <details className="drawer-left" open>
-        <summary className="drawer-toggle">☰ Barrios</summary>
-        <div className="left-col">
-        <aside className="side card">
-          <details className="panel paso grow compacto" open>
-            <summary>Barrios</summary>
-            <div className="row between">
-              <h3>Barrios por prioridad</h3>
-              <button className="btn" onClick={() => exportarCSV(r)} title="Descargar el plan completo">
-                ⬇ CSV
+      {vistaPrincipal === 'campo' && !funcionario ? (
+        // Ley 1581: la agenda de campo muestra inmuebles y datos derivados de hogares; la consulta pública no la ve
+        <div className="main campo-cerrado">
+          <div className="card">
+            <h2>Agenda de campo · solo funcionarios</h2>
+            <p className="small muted">Entra como funcionario para ver los inmuebles de cada zona y agendar visitas. La consulta pública está en su propio link.</p>
+            <div className="row gap">
+              <button className="run" onClick={() => setVerLogin(true)}>
+                Entrar como funcionario
+              </button>
+              <button className="btn" onClick={() => setVistaPrincipal('planeacion')}>
+                Volver a Planeación
               </button>
             </div>
-            <div className="mini-resumen">
-              <div className="small muted" style={{marginBottom:6}}>Primero atiende estas zonas:</div>
-              {[...r.zonas].sort((a,b)=>a.orden-b.orden).slice(0,3).map((z)=> (
-                <button key={z.barrio} className="mini-zona" onClick={() => elegirZona(z.barrio)}>
-                  <span className="orden">{z.orden}</span>
-                  <span className="nombre"><b>{z.barrio}</b> <span className="muted">· {AMENAZA_LABEL[z.amenazaDominante]}</span></span>
-                  <span className="chip con-icono" style={{ background: MEDIDA_COLOR[z.medida] }}><Icono n={z.medida} size={11} grosor={2.4} />{MEDIDA_LABEL[z.medida]}</span>
-                </button>
-              ))}
-            </div>
-            <div className="row gap">
-              <input className="buscar" type="search" placeholder="Buscar barrio…" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
-              {localidades.length > 1 && (
-                <select className="buscar" value={localidad} onChange={(e) => setLocalidad(e.target.value)} aria-label="Localidad">
-                  <option value="">Todas las localidades</option>
-                  {localidades.map((l) => (
-                    <option key={l}>{l}</option>
-                  ))}
-                </select>
-              )}
-            </div>
-            <ol className="ranking">
-              {visibles.map((z, k) => (
-                <Fragment key={z.barrio}>
-                  {z.orden >= corte && (k === 0 ? true : visibles[k - 1].orden < corte) && (
-                    <li className="corte" aria-hidden>
-                      Hasta aquí alcanza el presupuesto
-                    </li>
-                  )}
-                  <li
-                    className={(z.barrio === zonaSel ? 'sel' : '') + ' ' + (z.enPlan || !cuesta(z) ? '' : 'fuera')}
-                    onClick={() => elegirZona(z.barrio)}
-                    tabIndex={0}
-                    onKeyDown={(e) => e.key === 'Enter' && elegirZona(z.barrio)}
-                  >
-                    <span className="orden">{z.orden}</span>
-                    <span className="nombre">
-                      {z.barrio}
-                      <small>{z.localidad}</small>
-                    </span>
-                    <span className="chip con-icono" style={{ background: MEDIDA_COLOR[z.medida] }}>
-                      <Icono n={z.medida} size={12} grosor={2.6} />
-                      {MEDIDA_LABEL[z.medida]}
-                    </span>
-                    <span className="crit" title={fem ? 'Manzanas críticas' : 'Inmuebles críticos'}>
-                      {z.niveles.critico || ''}
-                    </span>
-                  </li>
-                </Fragment>
-              ))}
-              {!visibles.length && <li className="muted small">Ningún barrio coincide.</li>}
-            </ol>
-          </details>
-
-
-
-        </aside>
+          </div>
         </div>
-      </details>
+      ) : vistaPrincipal === 'campo' ? (
+        <VistaCampo
+          inmuebles={r.inmuebles}
+          hogares={hogaresFilas}
+          citas={citas}
+          sesionEmail={sesion?.email ?? null}
+          onVerEnMapa={(z, id) => {
+            setRol('funcionario')
+            setVistaPrincipal('planeacion')
+            elegirZona(z, id)
+          }}
+          onAgendar={agendarCita}
+          onActualizarCita={actualizarCita}
+        />
+      ) : (
+      <div className={`main${ladoPlegado ? ' lado-plegado' : ''}`}>
+        <div className="left-col" hidden={ladoPlegado}>
+              <KeyAnswers r={r} despues={despues} unidad={unidad} onZona={(b) => elegirZona(b)} />
 
-<div className="map-wrap">
+              <aside className="side card">
+                {/* Presupuesto: la palanca principal (Pregunta 2), siempre a la vista */}
+                <section className="paso">
+                  <div className="row between gap">
+                    <span className="small muted">
+                      Presupuesto {pctEfectivo}% · <b>{plural(r.totales.zonasEnPlan, 'zona')}</b>
+                    </span>
+                    <div className="pres-input-wrap" title="Escribe el monto en millones de pesos (COP)">
+                      <span className="small muted">$</span>
+                      <input
+                        className="pres-input"
+                        type="number"
+                        min={0}
+                        max={Math.ceil(costoTotal * 1.2) || 500000}
+                        step={1000}
+                        value={Math.round(presupuesto)}
+                        onChange={(e) => fijarMonto(e.target.value)}
+                        aria-label="Monto del presupuesto en millones de pesos"
+                      />
+                      <span className="small muted">M</span>
+                    </div>
+                  </div>
+                  <input type="range" min={0} max={100} step={1} value={pctEfectivo} onChange={(e) => fijarPct(+e.target.value)} aria-label="Presupuesto" />
+                  <div className="pills-pres">
+                    {[10, 25, 50, 100].map((p) => (
+                      <button key={p} className={`pill ${montoManual == null && pct === p ? 'on' : ''}`} onClick={() => fijarPct(p)}>
+                        {p}%
+                      </button>
+                    ))}
+                  </div>
+                </section>
+                {/* Amenaza y clima: plegados en una línea que dice qué está activo */}
+                <details className="paso escenario">
+                  <summary>
+                    <span className="small muted">Escenario</span>
+                    <span className={`tag ${filtro !== 'todas' ? 'ok' : ''}`}>{filtro === 'todas' ? 'Todas las amenazas' : CORTO[filtro]}</span>
+                    <span className={`tag ${modoClima.tipo !== 'base' ? 'ok' : ''}`}>{modoClima.tipo === 'base' ? 'Año normal' : climaRes.titulo}</span>
+                  </summary>
+                  <div className="seg cuatro" role="group" aria-label="Amenaza">
+                    {(['todas', ...AMENAZAS] as FiltroAmenaza[]).map((a) => (
+                      <button key={a} className={filtro === a ? 'on' : ''} onClick={() => setFiltro(a)}>
+                        {a === 'todas' ? 'Todas' : CORTO[a]}
+                        <small>{(conteoAmenaza[a] ?? 0).toLocaleString('es-CO')}</small>
+                      </button>
+                    ))}
+                  </div>
+                  <span className="small muted">Clima (reordena prioridades)</span>
+                  <ClimaPanel d={climaD} clim={clim} modo={modoClima} onModo={setModoClima} resultado={climaRes} />
+                    <label className="ctl">
+                      <span>Peso de vulnerabilidad física vs. social</span>
+                      <input type="range" min={0} max={1} step={0.05} value={fisica} onChange={(e) => setFisica(+e.target.value)} />
+                      <span className="row between small">
+                        <span>Vivienda (Vf) {Math.round(fisica * 100)}%</span>
+                        <span>Hogar (Vs) {Math.round((1 - fisica) * 100)}%</span>
+                      </span>
+                    </label>
+                    <details className="supuestos">
+                      <summary>Fórmula y supuestos del modelo</summary>
+                      <p>
+                        <b>Riesgo</b> = 100 × A × (w·Vf + (1−w)·Vs). Niveles: bajo &lt;25, medio 25–50, alto 50–75, crítico ≥75.
+                      </p>
+                      {esReto ? (
+                        <p>
+                          Amenaza base (alta {AMENAZA_BASE.alta}, media {AMENAZA_BASE.media}, baja {AMENAZA_BASE.baja}) ± 0,10 por sitio + historial. Material/estado sin dato = {SIN_DATO} (concreto {VULN_MATERIAL['Bloque/concreto']}, madera {VULN_MATERIAL.Madera}, bueno {VULN_ESTADO.Bueno}). Costos con referencia oficial ({FRENTE_LOTE_M} m muro, ${Math.round(COMUNICAR_POR_HOGAR * 1e6).toLocaleString('es-CO')}/hogar comunicar).
+                        </p>
+                      ) : (
+                        <p>
+                          Efectos: mitigar −{Math.round(REDUCCION_AMENAZA_MITIGAR.inundacion * 100)}% inundación / −{Math.round(REDUCCION_AMENAZA_MITIGAR.deslizamiento * 100)}% deslizamiento / −{Math.round(REDUCCION_AMENAZA_MITIGAR.incendio * 100)}% incendio; comunicar −{Math.round(REDUCCION_VS_COMUNICAR * 100)}% Vs; reubicar −{Math.round(REDUCCION_REUBICAR * 100)}% exposición. Costos referenciales: {fmtCOP(COSTO_UNITARIO.reubicar)} reubicar.
+                        </p>
+                      )}
+                    </details>
+                </details>
+
+                {/* Metas: desplegable que se abre encima, para no ocupar espacio */}
+                <details className="paso metas-pop">
+                  <summary>
+                    <span className="small muted">Metas</span>
+                    <span className="tag">{r.totales.criticosAntes} críticos</span>
+                    <span className="tag ok">{despues ? `${r.totales.criticosDespues} tras el plan` : `${r.totales.criticosQueBajan} bajan con el plan`}</span>
+                  </summary>
+                  <div className="metas-cuerpo card">
+                    <Indicadores r={r} despues={despues} conHogares={esReto} />
+                    {!esReto && <QuienPaga f={fin} />}
+                  </div>
+                </details>
+
+                {funcionario && (
+                  <div className="seg pestanas dos" role="tablist">
+                    <button role="tab" aria-selected={pestana === 'zonas'} className={pestana === 'zonas' ? 'on' : ''} onClick={() => setPestana('zonas')}>
+                      Zonas<small>{r.zonas.length}</small>
+                    </button>
+                    <button role="tab" aria-selected={pestana === 'inmuebles'} className={pestana === 'inmuebles' ? 'on' : ''} onClick={() => setPestana('inmuebles')}>
+                      {fem ? 'Manzanas' : 'Inmuebles'}
+                      <small>{r.inmuebles.length.toLocaleString('es-CO')}</small>
+                    </button>
+                  </div>
+                )}
+
+                {(pestana === 'zonas' || !funcionario) && (
+                  <section className="paso grow">
+                    <div className="row gap">
+                      <input className="buscar" type="search" placeholder={esReto ? 'Buscar zona…' : 'Buscar barrio…'} value={buscar} onChange={(e) => setBuscar(e.target.value)} />
+                      {localidades.length > 1 && (
+                        <select className="buscar" value={localidad} onChange={(e) => setLocalidad(e.target.value)} aria-label="Localidad">
+                          <option value="">Todas</option>
+                          {localidades.map((l) => (
+                            <option key={l}>{l}</option>
+                          ))}
+                        </select>
+                      )}
+                      <button className="btn" onClick={() => exportarCSV(r)} title="Descargar plan por zona (CSV)">
+                        ⬇
+                      </button>
+                    </div>
+                    <ol className="ranking">
+                      {visibles.map((z, k) => (
+                        <Fragment key={z.barrio}>
+                          {z.orden >= corte && (k === 0 ? true : visibles[k - 1].orden < corte) && (
+                            <li className="corte" aria-hidden>
+                              Límite del presupuesto
+                            </li>
+                          )}
+                          <li
+                            className={`${z.barrio === zonaSel ? 'sel' : ''} ${z.enPlan || !cuesta(z) ? '' : 'fuera'}`}
+                            onClick={() => elegirZona(z.barrio)}
+                            tabIndex={0}
+                            onKeyDown={(e) => e.key === 'Enter' && elegirZona(z.barrio)}
+                          >
+                            <span className="orden">{z.orden}</span>
+                            <span className="nombre" title={z.localidad}>
+                              {z.barrio}
+                            </span>
+                            <span className="chip" style={{ background: MEDIDA_COLOR[z.medida] }}>
+                              {MEDIDA_LABEL[z.medida]}
+                            </span>
+                            <span className="crit" title="Críticos">
+                              {z.niveles.critico || ''}
+                            </span>
+                          </li>
+                        </Fragment>
+                      ))}
+                      {!visibles.length && <li className="muted small">Ninguna zona coincide.</li>}
+                    </ol>
+                  </section>
+                )}
+
+                {pestana === 'inmuebles' && funcionario && (
+                  <section className="paso grow">
+                    <div className="row between">
+                      <span className="small muted">Priorizados por puntaje</span>
+                      <button className="btn" onClick={() => exportarResultados(r, pos, fisica)}>
+                        ⬇ Resultados CSV
+                      </button>
+                    </div>
+                    <ListaInmuebles inmuebles={r.inmuebles} posicion={pos} pesoFisica={fisica} despues={despues} seleccionado={inmSel} onSelect={(z, id) => elegirZona(z, id)} />
+                  </section>
+                )}
+
+              </aside>
+        </div>
+
+        <div className="map-wrap">
+          <button className="plegar-lado" onClick={() => setLadoPlegado((v) => !v)} aria-expanded={!ladoPlegado} title={ladoPlegado ? 'Mostrar panel' : 'Ocultar panel'}>
+            {ladoPlegado ? '›' : '‹'}
+          </button>
           <MapView
+            key={tema}
+            tema={tema}
+            centrarTick={centrarTick}
+            modoReto={modoReto}
             inmuebles={r.inmuebles}
             zonas={r.zonas}
             barrios={barrios}
@@ -284,12 +701,21 @@ export default function App() {
             inmuebleSel={inmSel}
             onSelect={(b, id) => elegirZona(b, id)}
             alerta={enAlerta}
-            reportes={reportes}
-            modoReporte={modoReporte}
+            reportes={esReto ? [] : reportes}
+            modoReporte={!esReto && modoReporte}
             onReportar={marcarReporte}
-            vista={vista}
-            tresD={tresD}
+            vista={esReto ? 'riesgo' : vista}
+            tresD={!esReto && tresD}
+            capasCiudad={!esReto}
+            amenaza={esReto ? reto!.geo : null}
+            publico={!funcionario}
+            datasetId={`${fuente}-${archivo}`}
           />
+          {soloMapa && (
+            <a className="salir-solo" href={window.location.pathname}>
+              ← Volver a la app completa
+            </a>
+          )}
           {soloMapa && (
             <div className={`barrios-lista${listaAbierta ? '' : ' plegada'}`}>
               <button
@@ -349,39 +775,120 @@ export default function App() {
               )}
             </div>
           )}
+          {despues && verResultado && !verAlertas && (
+            <div className="resultado-plan card" role="status">
+              <button className="close" onClick={() => setVerResultado(false)} aria-label="Cerrar resultado">
+                ×
+              </button>
+              <div className="eyebrow">Resultado del plan</div>
+              <b className="rp-tit">
+                {plural(r.totales.zonasEnPlan, 'zona atendida', 'zonas atendidas')} · {fmtCOP(r.totales.costoPlan)}
+              </b>
+              <div className="rp-cifras">
+                <span>
+                  Críticos <b>{r.totales.criticosAntes} → {r.totales.criticosDespues}</b>
+                </span>
+                <span>
+                  Salen de crítico <b>{r.totales.personasQueBajan.toLocaleString('es-CO')} personas</b>
+                </span>
+              </div>
+              <details className="rp-detalle">
+                <summary>Ver detalle de lo que se hizo</summary>
+                <ol>
+                  {r.zonas
+                    .filter((z) => z.enPlan && z.orden > 0)
+                    .sort((a, b) => a.orden - b.orden)
+                    .map((z) => (
+                      <li key={z.barrio} onClick={() => elegirZona(z.barrio)}>
+                        <span className="chip" style={{ background: MEDIDA_COLOR[z.medida] }}>
+                          {MEDIDA_LABEL[z.medida]}
+                        </span>
+                        <span className="nombre">{z.barrio}</span>
+                        <span className="small muted">
+                          crít. {z.niveles.critico}→{z.nivelesDespues.critico}
+                        </span>
+                      </li>
+                    ))}
+                </ol>
+              </details>
+            </div>
+          )}
           <div className="acciones-mapa">
-            <button className={`run ${despues ? 'on' : ''}`} onClick={() => setDespues((d) => !d)}>
+            <button className={`run ${despues ? 'on' : ''}`} onClick={() => (setVerResultado(!despues), setDespues(!despues))}>
               {despues ? '↺ Ver situación actual' : '▶ Ejecutar plan'}
             </button>
-            <button className={`btn-mapa ${alertas.length ? 'alarma' : ''} ${verAlertas ? 'activo' : ''}`} onClick={() => setVerAlertas((v) => !v)}>
-              <Icono n="campana" size={15} /> Alertas{alertas.length ? ` · ${personasAlerta.toLocaleString('es-CO')} personas` : ''}
+            <button className={`btn-mapa ${verAlertas ? 'activo' : ''}`} onClick={() => setVerAlertas((v) => !v)}>
+              <Icono n="campana" size={14} /> Alertas{personasAlerta > 0 && verAlertas ? ` · ${personasAlerta.toLocaleString('es-CO')}` : ''}
             </button>
-            <button className={`btn-mapa ${modoReporte ? 'activo' : ''}`} onClick={() => (setModoReporte((m) => !m), setPendiente(null))}>
-              <Icono n="pin" size={15} /> {modoReporte ? 'Toca el mapa…' : `Reportar${reportes.length ? ` (${reportes.length})` : ''}`}
+            <button className="btn-mapa" onClick={() => (elegirZona(null), setCentrarTick((n) => n + 1))} title="Volver a centrar en Barranquilla">
+              ⌖ Centrar
             </button>
-          </div>
-          {!verAlertas && (
-            <div className="vista-mapa" role="group" aria-label="Cómo ver el mapa">
-              <div className="seg-mapa">
-                <span className="muted">Colorear por</span>
+            {esReto && (
+              <div className="seg-mapa" role="group" aria-label="Estilo de zonas en el mapa">
                 {(
                   [
-                    ['riesgo', 'Riesgo'],
-                    ['amenaza', 'Amenaza'],
-                    ['medida', 'Medida'],
+                    ['hex', 'Hexágonos'],
+                    ['puntos', 'Puntos'],
+                    ['zonas', 'Calor y cauces'],
                   ] as const
-                ).map(([v, l]) => (
-                  <button key={v} className={vista === v ? 'on' : ''} onClick={() => setVista(v)} aria-pressed={vista === v} disabled={tresD}>
-                    {l}
+                ).map(([m, label]) => (
+                  <button key={m} className={modoReto === m ? 'on' : ''} onClick={() => setModoReto(m)}>
+                    {label}
                   </button>
                 ))}
               </div>
-              <button className={`btn-mapa btn-3d ${tresD ? 'activo' : ''}`} onClick={() => setTresD((t) => !t)} aria-pressed={tresD}>
-                <Icono n="edificios" size={15} /> {tresD ? 'Vista plana' : 'Vista 3D'}
+            )}
+            {!esReto && (
+              <button className={`btn-mapa ${modoReporte ? 'activo' : ''}`} onClick={() => (setModoReporte((m) => !m), setPendiente(null))}>
+                <Icono n="pin" size={14} /> {modoReporte ? 'Toca el mapa…' : 'Reportar'}
+              </button>
+            )}
+          </div>
+
+          {!esReto && !verAlertas && (
+            <div className="vista-mapa" role="group" aria-label="Cómo ver el mapa">
+              <div className="seg-mapa">
+                {(['riesgo', 'amenaza', 'medida'] as const).map((v) => (
+                  <button key={v} className={vista === v ? 'on' : ''} onClick={() => setVista(v)} disabled={tresD}>
+                    {v === 'riesgo' ? 'Riesgo' : v === 'amenaza' ? 'Amenaza' : 'Medida'}
+                  </button>
+                ))}
+              </div>
+              <button className={`btn-mapa btn-3d ${tresD ? 'activo' : ''}`} onClick={() => setTresD((t) => !t)}>
+                {tresD ? '2D' : '3D'}
               </button>
             </div>
           )}
-          {verAlertas && (
+
+          {verAlertas && esReto && modoAlerta === 'temporada' && (
+            <aside className="panel card alertas">
+              <button className="close" onClick={() => setVerAlertas(false)} aria-label="Cerrar">
+                ×
+              </button>
+              <div className="seg-mapa modo-alerta" role="group" aria-label="Tipo de alerta">
+                <button className="on">Temporada</button>
+                {serie && <button onClick={() => setModoAlerta('lluvia')}>Lluvia por hora</button>}
+              </div>
+              <h2>Alertas de temporada</h2>
+              <AlertaTemporada zonas={r.zonas} inmuebles={r.inmuebles} onZona={(b) => elegirZona(b)} />
+            </aside>
+          )}
+          {verAlertas && esReto && modoAlerta === 'lluvia' && serie && (
+            <AlertaLluvia
+              onTemporada={() => setModoAlerta('temporada')}
+              serie={serie}
+              zonas={reto!.zonas}
+              data={reto!.data}
+              hogares={hogaresFilas}
+              onEnviado={sesion ? (e) => registrarEnvio(sesion, e) : undefined}
+              hora={horaLluvia}
+              onHora={setHoraLluvia}
+              funcionario={funcionario}
+              onZona={(b) => elegirZona(b)}
+              onCerrar={() => setVerAlertas(false)}
+            />
+          )}
+          {verAlertas && !esReto && (
             <AlertasPanel
               alertas={alertas}
               climaActivo={!!clima}
@@ -392,7 +899,8 @@ export default function App() {
               onCerrar={() => setVerAlertas(false)}
             />
           )}
-          {pendiente && (
+
+          {!esReto && pendiente && (
             <div className="reporte-form card">
               <div className="row between">
                 <b>Nuevo reporte ciudadano</b>
@@ -413,90 +921,75 @@ export default function App() {
               <button className="run" onClick={guardarReporte}>
                 Enviar reporte
               </button>
-              <span className="small muted">Demostración: se guarda solo en este navegador. No cambia el puntaje; marca la zona para inspección.</span>
             </div>
           )}
-          {/* Con el panel de zona, de alertas o el reporte abierto, o en 3D, la leyenda se pliega para no tapar el mapa */}
-          <details className={`leyenda card ${zona ? 'con-panel' : ''}`} open={!zona && !verAlertas && !pendiente && !movil && !tresD}>
-            <summary>
-              <b>{despues ? 'Después del plan' : 'Situación actual'}</b>
-              <span className="muted">Leyenda</span>
-            </summary>
-            <div className="ley-cuerpo">
-              <div className="ley-grupo">
-                <span className="ley-t">Riesgo</span>
-                {(['critico', 'alto', 'medio', 'bajo'] as const).map((n) => (
-                  <span key={n} className={`lv ${n}`}>
-                    {NIVEL_LABEL[n]}
-                  </span>
-                ))}
-                <span className="lv sin">Sin amenaza</span>
-                {barrios && <span className="lv nodata">Sin datos</span>}
-              </div>
-              <div className="ley-grupo">
-                <span className="ley-t">{vista === 'medida' && !tresD ? 'Medida (da el color)' : 'Medida'}</span>
-                {(Object.keys(MEDIDA_LABEL) as Medida[]).map((m) => (
-                  <span key={m} className="ley-i">
-                    <Insignia n={m} fondo={MEDIDA_COLOR[m]} size={18} />
-                    {MEDIDA_LABEL[m]}
-                  </span>
-                ))}
-              </div>
-              <div className="ley-grupo">
-                <span className="ley-t">{vista === 'amenaza' && !tresD ? 'Amenaza (da el color)' : 'Amenaza'}</span>
-                {AMENAZAS.map((a) => (
-                  <span key={a} className="ley-i">
-                    <Icono n={a} size={15} color={COLOR_AMENAZA[a]} grosor={2.4} />
-                    {AMENAZA_LABEL[a]}
-                  </span>
-                ))}
-                <span className="ley-i" title="Zonas de amenaza por inundación del POT de Barranquilla (Decreto 0893 de 2024, capa U-11). Tono más oscuro: amenaza alta, más de 3 m de lámina de agua.">
-                  <i className="ley-inund-pot" />
-                  Zonas que se inundan (POT)
+
+          {/* Leyenda minimalista en 1 sola línea para no tapar el mapa */}
+          {!verAlertas && (
+            <div className={`leyenda-mini card ${zona ? 'con-panel' : ''}`}>
+              {(['critico', 'alto', 'medio', 'bajo'] as const).map((n) => (
+                <span key={n} className={`lv ${n}`}>
+                  {NIVEL_LABEL[n]}
                 </span>
-                <span className="ley-i" title="Zonificación por influencia de arroyos del Distrito de Barranquilla (servicio riesgos/influencia): zona de arroyos que aún no están canalizados.">
-                  <i className="ley-sin-canalizar" />
-                  Arroyo sin canalizar
-                </span>
-                <span className="ley-i">
-                  <i className="ley-arroyo" />
-                  Arroyos y caños (OSM)
-                </span>
-              </div>
-              {(despues || enAlerta.length > 0 || reportes.length > 0) && (
-                <div className="ley-grupo">
-                  {despues && <span className="lv bajo-ring">Crítico que baja de nivel</span>}
-                  {enAlerta.length > 0 && (
-                    <span className="ley-i">
-                      <Icono n="alerta" size={15} color="#ef4444" grosor={2.4} />
-                      Barrio en alerta
-                    </span>
-                  )}
-                  {reportes.length > 0 && (
-                    <span className="ley-i">
-                      <Icono n="pin" size={15} color={COLOR_REPORTE} grosor={2.4} />
-                      Reporte ciudadano
-                    </span>
-                  )}
-                </div>
+              ))}
+              {esReto && (
+                <>
+                  <span className="ley-i">
+                    <i className="ley-zona-alta" /> Zona afectada
+                  </span>
+                  <span className="ley-i">
+                    <i className="ley-arroyo" /> Cauce
+                  </span>
+                </>
               )}
-              <span className="muted ley-nota">
-                {tresD
-                  ? 'Altura: cuánta gente hay en riesgo en el barrio (más personas y más riesgo, columna más alta) · color: riesgo promedio · al ejecutar el plan, las columnas bajan'
-                  : `${barrios ? 'Relleno: riesgo promedio del barrio · ' : ''}punto: ${fuente === 'real' ? 'manzana' : 'inmueble'} (tamaño = personas)${vista === 'riesgo' ? ' · resplandor rojo: crítico' : ` · color del punto: ${vista}`}`}
-              </span>
+              {despues && <span className="lv bajo-ring">Baja de nivel</span>}
             </div>
-          </details>
+          )}
+
           {data.length === 0 && fuente !== 'cargando' && (
             <div className="map-estado">
               <b>No hay datos para mostrar</b>
-              <span>Carga un GeoJSON o CSV en «Ajustes avanzados», o ejecuta <code>npm run seed</code>.</span>
+              <span>Carga un GeoJSON o CSV en la pestaña «Datos».</span>
             </div>
           )}
-          {zona && <ZonePanel zona={zona} inmueble={inmueble} pesos={pesos} unidad={unidad} reportes={reportesZona} onBorrarReporte={(id) => setReportes((rs) => rs.filter((x) => x.id !== id))} alerta={enAlerta.find((a) => a.barrio === zona.barrio)?.nivel} onClose={() => elegirZona(null)} />}
+          {esReto && (
+            <Asistente
+              contexto={{
+                plan: r,
+                presupuesto,
+                pct: costoTotal > 0 ? (presupuesto / costoTotal) * 100 : pct,
+                simular: (p) => evaluar(datos, { ...base, presupuesto: (costoTotal * p) / 100 }),
+                alertasLluvia,
+                horaLluvia: serie?.horas[horaLluvia] ?? '',
+                proyectar: (año) => {
+                  if (!climaD) return null
+                  const p = proyectarAño(proyeccionDe(climaD), año)
+                  const res = resolverClima(climaD, clim, { tipo: 'proyeccion', año })
+                  return { mult: p.mult, detalle: res.detalle, plan: evaluar(datos, { ...base, clima: p.mult, presupuesto }) }
+                },
+              }}
+            />
+          )}
+          {zona && (
+            <ZonePanel
+              onVisita={sesion && funcionario ? guardarVisita : undefined}
+              onAgendarEnCampo={() => setVistaPrincipal('campo')}
+              zona={zona}
+              inmueble={funcionario ? inmueble : null}
+              publico={!funcionario}
+              posicion={inmueble ? pos.get(inmueble.inmueble.id) : undefined}
+              pesos={pesos}
+              unidad={unidad}
+              reportes={reportesZona}
+              onBorrarReporte={(id) => setReportes((rs) => rs.filter((x) => x.id !== id))}
+              alerta={enAlerta.find((a) => a.barrio === zona.barrio)?.nivel}
+              onClose={() => elegirZona(null)}
+            />
+          )}
         </div>
       </div>
-
+      )}
+      {verLogin && <Login onEntrar={entrar} onDemo={entrarPrueba} onCerrar={() => setVerLogin(false)} />}
     </div>
   )
 }

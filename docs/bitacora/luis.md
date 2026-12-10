@@ -19,6 +19,200 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 23:55 · Vista de campo minimalista, agendamiento por zona y chat interactivo simulado
+- **Qué:**
+  - **Vista de Funcionario de Campo rediseñada (`src/components/VistaCampo.tsx`):** interfaz minimalista con barra superior limpia (`Por inmueble` | `Por zona`, niveles rápidos, buscador y filtros avanzados plegables), tabla simplificada a 4 columnas y panel derecho de 2 pestañas (`Agendar` | `Citas`).
+  - **Agendamiento por inmueble y por zona:** además de seleccionar uno o varios inmuebles (`Top 5`), el modo **`Por zona`** muestra las 14 zonas en tarjetas y permite agendar en bloque (`Críticos`, `Crít. + Altos` o `Pendientes`) con un clic y cambiar entre hogares del lote para probar cada chat.
+  - **Simulador de chat interactivo (WhatsApp, SMS, Llamada y Presencial):** al agendar, abre un chat estilo WhatsApp (o canal elegido) con el número enmascarado del hogar del sample (`hogares.telefono_enmascarado` con sesión Supabase o `telefonoSimulado(id)` en demo), animación del bot escribiendo (`•••`) y respuesta simulada del hogar con botones o texto libre: **`✓ Sí, confirmo`** (pasa la cita a `confirmada`), **`✕ No puedo (reagendar)`** (el bot propone nueva fecha/franja editable y pasa a `reprogramada`) o **`📵 No responde`** (escala al canal de respaldo en un clic).
+  - **Cierre de mejoras previas de hoy:** nuevo logo vectorial **Previene Quilla** claro/oscuro (`public/marca/`), consulta ciudadana (`/consulta`) con búsqueda por calle/carrera sin exponer direcciones exactas, botón de mapa desplegable al lado del buscador, responsive móvil y modo oscuro; corrección de seguridad DOM XSS en marcador HTML de `Map.tsx`; y optimización de arranque del mapa (carga bajo demanda y caché en memoria `CACHE_GEO` de ~1,7 MB de GeoJSON del POT, `preconnect` a CARTO y spinner desbloqueado en `render`).
+- **Por qué:** hacer el flujo del funcionario de campo sencillo e intuitivo para la demo en vivo, mostrar de forma realista la comunicación automatizada por canal con confirmación/reagendamiento, reforzar seguridad y acelerar la carga inicial del mapa.
+- **Archivos:** `src/components/VistaCampo.tsx`, `src/App.tsx`, `src/styles.css`, `src/components/VistaPublica.tsx`, `src/components/Map.tsx`, `src/data/reto.ts`, `src/data/schema.ts`, `public/marca/*`, `index.html`, `README.md`.
+- **Cómo probarlo:** `npm test` (132/132 en verde) y `npm run build`; en `http://localhost:5173/?vista=campo` probar **Por inmueble** y **Por zona** → agendar → responder «Sí» y «No puedo (reagendar)» en el chat; abrir `/consulta` y probar búsqueda por calle/carrera, «Desplegar mapa» y modo oscuro.
+- **README actualizado:** tabla «Reto «Territorio Previene»: cómo cumplimos» (Privacidad y Bonus) y «Estado actual».
+- **PR:** directo a `main` (`7334c96`).
+
+## 2026-12-09 23:40 · La herramienta interna siempre pide acceso de funcionario
+- **Qué:** se quitó el modo público de la herramienta de la Alcaldía. Sin sesión se muestra una pantalla de acceso con el logo y el botón «Entrar como funcionario de prueba» (un clic, guardado en `sessionStorage`) o «Tengo cuenta de funcionario» (Supabase Auth). Se quitó el aviso «Modo público» del mapa. Lo público queda solo en `/consulta`, enlazado desde la pantalla de acceso.
+- **Por qué:** la herramienta es siempre del funcionario; pedido de Luis. Un acceso de prueba sin credenciales para la demo.
+- **Archivos:** `src/App.tsx`, `src/components/Login.tsx`, `src/styles.css`, `README.md`, `AGENTS.md`.
+- **Cómo probarlo:** abrir http://localhost:5173/ → pantalla de acceso → «Entrar como funcionario de prueba»; «Salir» vuelve a la pantalla de acceso.
+- **README actualizado:** roles.
+
+## 2026-12-09 23:10 · Revisión punto por punto, líneas causales, importación con IA y PDF para el jurado
+- **Qué:** revisión del Word del reto y del PDF del track QVAC contra la app (todo cubierto; Pears solo vía Holesail, dicho con honestidad). `docs/analisis-datos.md`: relaciones entre tablas y cadena causal medida en el sample (temporadas concentran el 79 % de eventos; umbral ρ 0,92; cauce ρ −0,24; pendiente ρ 0,15; muro −24 % eventos; 41 construcciones 2026 informales). Módulo de importación `src/data/importar.ts` + `src/ia/importarIA.ts` (la IA propone el mapeo de columnas, el código valida, normaliza y fusiona registrando conflictos) con 5 tests, sin conectar a la interfaz. PDF `docs/Previene-Quilla-respuestas-evaluacion.pdf` (7 páginas).
+- **Por qué:** pedido de verificar cobertura, analizar los datos, dejar lista la escalabilidad y entregar un documento para la evaluación.
+- **Archivos:** `docs/analisis-datos.md`, `docs/importacion-datos.md`, `docs/pdf/respuestas-evaluacion.html`, `docs/Previene-Quilla-respuestas-evaluacion.pdf`, `src/data/importar.ts`, `src/data/importar.test.ts`, `src/ia/importarIA.ts`, `README.md`.
+- **Cómo probarlo:** `npm test` (132).
+- **README actualizado:** enlaces a los documentos y conteo de tests.
+
+## 2026-12-09 21:45 · Consulta ciudadana en su propio link y agenda de campo por zonas
+- **Qué:** la consulta ciudadana sale de la app interna y vive en `/consulta` (también `?vista=publica`), con su propio encabezado y sin menú. En la app interna, «Consulta ciudadana ↗» abre ese link en otra pestaña. El encabezado muestra «Entrar como funcionario» o «Funcionario (demo) · Salir». El botón «Funcionario de campo» abre el inicio de sesión directamente (con modo demo) en vez de dejar una tarjeta bloqueada. La agenda de campo tiene tarjetas por zona (críticos y pendientes por visitar) que filtran los inmuebles.
+- **Por qué:** pedido de separar la vista pública y de planear visitas por zona; el reto exige dos roles con accesos distintos y vistas públicas solo con agregados, así que el rol funcionario se mantiene.
+- **Archivos:** `src/App.tsx`, `src/components/VistaPublica.tsx`, `src/components/VistaCampo.tsx`, `src/styles.css`.
+- **Cómo probarlo:** abrir `/consulta`; en `/`, «Funcionario de campo» → «Entrar en modo demo» → elegir una zona → «Agendar … y simular envío» → pestaña «Envíos».
+- **README actualizado:** estado de la app (roles y campo).
+
+## 2026-12-09 21:00 · Interfaz sobria, alertas por temporada con IA y consulta ciudadana sencilla
+- **Qué:** funcionario siempre puede entrar en modo demo (antes solo sin red y quedaba bloqueado); panel izquierdo plegable; «Metas» como desplegable; se quita la pestaña «Datos» (peso Vf/Vs y supuestos pasan a «Escenario»); panel de zona minimalista con «Mostrar detalle del plan»; al ejecutar el plan, tarjeta de resultado y tarjetas encima de cada zona atendida en el mapa. Alertas por temporada (`src/model/temporadas.ts` + panel «Temporada» + herramienta `alertas_temporada` del asistente QVAC con envío simulado). Consulta ciudadana sencilla con recomendaciones grandes. Tipografía por tarea (Inter, Inter Tight, JetBrains Mono, Atkinson Hyperlegible Next).
+- **Por qué:** pedido de interfaz limpia tipo Apple, alertas por temporalidad con recomendaciones según la amenaza de cada zona, y lectura rápida para cualquier ciudadano.
+- **Archivos:** `src/model/temporadas.ts`, `src/model/temporadas.test.ts`, `src/components/AlertaTemporada.tsx`, `src/components/{AlertaLluvia,Asistente,Login,VistaPublica,ZonePanel,Map}.tsx`, `src/ia/herramientas.ts`, `src/App.tsx`, `src/styles.css`, `index.html`.
+- **Cómo probarlo:** `npm test` (127). En la app: Funcionario → «Entrar en modo demo»; «Ejecutar plan»; «Alertas» → Temporada; asistente → «Envía las alertas de temporada de este mes…»; «Consulta ciudadana» → buscar «garz».
+- **README actualizado:** estado de la app y conteo de tests.
+
+## 2026-12-09 19:20 · Evaluación del modelo de riesgo
+- **Qué:** `src/model/evaluacion.ts` (reconstrucción de variables, puntajes con otros pesos, Spearman, Kendall, AUC, Jaccard, Monte Carlo reproducible, sensibilidad a datos vacíos) y `src/model/evaluacion.test.ts` (9 tests). Documento `docs/evaluacion-modelo.md` con resultados e interpretación.
+- **Hallazgos:** reconstrucción exacta de los 910 puntajes; monotonía; sin amenaza alta no hay críticos; top 3 de zonas estable en el 100 % de 1.000 simulaciones (±30 % y ±50 % en los pesos); datos vacíos 0,4/0,6/0,8 → 43/45/44 críticos. El historial sintético del sample no tiene señal (AUC 0,58 sin historial; Spearman por zona 0,15–0,43): se reporta como limitación.
+- **Por qué:** el modelo es lo que más pesa en la evaluación (uso de datos y calidad técnica, 25 %).
+- **Archivos:** `src/model/evaluacion.ts`, `src/model/evaluacion.test.ts`, `docs/evaluacion-modelo.md`, `docs/modelo-riesgo.md`, `docs/respuestas-reto.md`, `README.md`.
+- **Cómo probarlo:** `npm test` (123).
+- **README actualizado:** fila del modelo y conteo de tests.
+
+## 2026-12-09 18:40 · Consulta ciudadana y salida del modo «solo mapa»
+- **Qué:** nueva vista «Consulta ciudadana» (`src/components/VistaPublica.tsx`, `?vista=publica`, tercera pestaña del encabezado; el botón «Público» la abre). Buscador de barrios con sugerencias y teclado (↑ ↓ Enter, sin tildes), filtro por amenaza, orden por riesgo o nombre, tarjeta por barrio y detalle: nivel del barrio, viviendas y personas, el problema (amenaza alta, cercanía al cauce, pendiente, informalidad, construcciones de 2026, emergencias desde 2015), población vulnerable, qué hará la Alcaldía (medida, prioridad, razón y umbral de lluvia de la zona) y qué hacer antes, durante y después. En el modo `?solo=mapa` se agregó el botón «← Volver a la app completa».
+- **Por qué:** el reto pide que la familia entienda su nivel de riesgo y qué hacer, con vistas públicas solo agregadas (Ley 1581). El modo solo mapa no tenía salida.
+- **Nivel del barrio:** crítico si ≥ 10 % de sus viviendas son críticas; alto si ≥ 25 % son altas o críticas; medio si ≥ 10 %; bajo en otro caso (con el promedio, las casas críticas quedaban escondidas).
+- **Archivos:** `src/components/VistaPublica.tsx`, `src/App.tsx`, `src/styles.css`, `README.md`.
+- **Cómo probarlo:** http://localhost:5173/?vista=publica → escribir «garz» → Enter.
+- **README actualizado:** fila de privacidad en «Reto «Territorio Previene»: cómo cumplimos».
+
+## 2026-12-09 18:00 · Unión de pulido/maxy en main (modo «solo mapa»)
+- **Qué:** se unió `da0bb7d` de Maxy (modo `?solo=mapa` con lista de barrios plegable). Conflictos en `src/App.tsx` y `src/styles.css` resueltos conservando todo lo de `main` (panel izquierdo limpio, vista de campo cerrada al público, asistente IA) y agregando solo el cambio de Maxy; se quitaron los estilos sobrantes de la tabla comparativa, que ya no existe.
+- **Por qué:** dejar todo el trabajo en `main` antes del congelamiento.
+- **Archivos:** `src/App.tsx`, `src/styles.css`, `docs/bitacora/maxy.md`.
+- **Cómo probarlo:** `npm test` (114), `npm run build`; http://localhost:5173/?solo=mapa → «Barrios ▸» → clic en una zona abre su panel; la vista normal sigue igual.
+- **README actualizado:** no aplica (vista por parámetro).
+
+## 2026-12-09 17:30 · Revisión contra el documento del reto: vista de campo cerrada al público
+- **Qué:** la vista «Funcionario de campo» (`?vista=campo`) ya no se abre en consulta pública: muestra «Vista solo para funcionarios» con botón para iniciar sesión. El diálogo de acceso se movió fuera de la vista de planeación para que funcione desde ahí. Con el panel de zona abierto, el botón del asistente IA pasa a la izquierda para no tapar el panel.
+- **Por qué:** el reto pide que las vistas públicas muestren solo agregados por zona y nunca datos de hogares (Ley 1581); la agenda de campo mostraba inmuebles con estrato y SISBÉN sin iniciar sesión.
+- **Archivos:** `src/App.tsx`, `src/styles.css`.
+- **Cómo probarlo:** en rol «Público», abrir `http://localhost:5173/?vista=campo` → aviso y botón «Entrar como funcionario».
+- **README actualizado:** no cambia lo descrito (la privacidad ya decía que la consulta pública no ve inmuebles).
+
+## 2026-12-09 17:00 · Panel izquierdo más limpio
+- **Qué:** el presupuesto queda arriba y siempre visible; el filtro de amenaza y el clima (calendario y proyección) se pliegan en «Escenario», cuya línea muestra lo activo (ej.: «Todas las amenazas · Año normal»); el resumen «Qué mejoró» pasa a una línea (críticos y personas antes → después), una línea de población vulnerable y dos barras cortas (se quitan la caja «Altos» y la lista de zonas intervenidas, que ya se ven en el ranking); las filas del ranking van en una línea (la localidad queda en el filtro y en el tooltip).
+- **Por qué:** pedido de Luis: a 1280×720 el ranking mostraba 1 zona sin desplazar; ahora muestra 7.
+- **Archivos:** `src/App.tsx`, `src/components/KeyAnswers.tsx`, `src/styles.css`, `README.md` (archivos de Maxy, cambio pedido por Luis para el cierre).
+- **Cómo probarlo:** abrir a 1280×720; «Escenario ▾» abre amenaza y clima; «Ejecutar plan» muestra el resumen corto.
+- **README actualizado:** «Estado» (línea de la app completa).
+
+## 2026-12-09 16:40 · Documento «Cómo responde Previene Quilla al reto»
+- **Qué:** `docs/respuestas-reto.md` con cada requisito del reto y dónde se cumple, las dos preguntas con cifras del sample (tabla de presupuesto 10/25/50/100 %), el modelo explicado con el ejemplo de INM-00656, la calificación (puntaje → nivel → posición → prioridad → financiación), clima, IA local, privacidad, preguntas probables del jurado y limitaciones.
+- **Por qué:** tener en un solo lugar las respuestas para el pitch y las preguntas.
+- **Archivos:** `docs/respuestas-reto.md`, `README.md`.
+- **Cómo probarlo:** las cifras salen de `evaluar()` con el sample y pesos por defecto (iguales a `docs/entregables/resumen.json`); con 25 % la app muestra 8 de 45.
+- **README actualizado:** enlace en «Reto «Territorio Previene»: cómo cumplimos».
+
+## 2026-12-09 16:10 · Animaciones del mapa: ola del plan, pulso, flujo de cauces y reproducción de la lluvia
+- **Qué:** al «Ejecutar plan», las áreas (hexágonos, manchas, polígonos) cambian de color en el orden de prioridad del plan (`colorOla`, `interpolate-lab` por figura con su `orden`); pulso suave de los críticos; guiones animados sobre los cauces (`reto-cauce-flujo`); botón «▶ Reproducir el mes» en la alerta por lluvia (rápido en horas sin alerta, 1,1 s en cada alerta). Todo respeta `prefers-reduced-motion`.
+- **Por qué:** mejorar las animaciones del mapa para la demo.
+- **Archivos:** `src/components/Map.tsx`, `src/components/AlertaLluvia.tsx`, `src/styles.css`, `README.md`.
+- **Cómo probarlo:** presupuesto 100 % → «Ejecutar plan» (la ola dura ~6,5 s con 14 zonas); modo «Calor y cauces» y acercar a un cauce; «Alertas» → «▶ Reproducir el mes».
+- **README actualizado:** fila del mapa en «Reto «Territorio Previene»: cómo cumplimos».
+
+## 2026-12-09 15:30 · Proyección climática a años futuros (2030–2050)
+- **Qué:** tendencias anuales de NASA POWER 2001–2025 con Theil–Sen y Mann–Kendall (aguacero de 3 días +23 mm/década, lluvia de 30 días +78 mm/década, racha seca −22 días/década, significativas). Botones 2030/2035/2040/2050 en el panel de clima, gráfica con banda de confianza y tabla; el plan se recalcula con el clima proyectado (2050: críticos 45 → 58). El asistente de IA tiene la herramienta `proyeccion_clima`.
+- **Por qué:** pedido de proyecciones del clima a años futuros según los datos del pasado.
+- **Archivos:** `src/model/proyeccion.ts`, `src/model/proyeccion.test.ts`, `src/components/ClimaPanel.tsx`, `src/ia/herramientas.ts`, `src/components/Asistente.tsx`, `src/App.tsx`, `src/styles.css`, `README.md`, `docs/qvac.md`.
+- **Cómo probarlo:** `npm test` (114), panel de clima → «Proyección a años futuros» → 2050; o preguntar al asistente «¿Cómo cambia el riesgo en 2050 con el clima?».
+- **README actualizado:** «El clima real cambia el plan» y nueva sección «02c · Proyección climática a años futuros».
+
+## 2026-12-09 14:30 · Asistente con IA local (QVAC) y P2P con Holesail; nombre «Previene Quilla»
+- **Qué:** asistente del plan con Qwen3 4B servido por QVAC en el portátil (`qvac serve --openai`), que responde llamando como herramientas al modelo determinista de la app (resumen, ranking, ficha de zona, simulación de presupuesto, alertas de lluvia). La IA del equipo central se comparte P2P con Holesail. La app pasa a llamarse **Previene Quilla**.
+- **Por qué:** track QVAC by Tether del Tether Caribe Hack 2026 (IA 100 % local, Pears/Holesail).
+- **Archivos:** `src/ia/qvac.ts`, `src/ia/herramientas.ts`, `src/components/Asistente.tsx`, `src/App.tsx`, `src/styles.css`, `qvac/qvac.config.json`, `package.json` (scripts `ia`, `ia:compartir`, `ia:conectar`), `.env.example`, `docs/qvac.md`.
+- **Cómo probarlo:** `npm install -g @qvac/cli holesail`, `npm run ia`, `npm run dev`, botón «✦ Asistente IA local». P2P: `npm run ia:compartir` y en el otro equipo `npm run ia:conectar -- <llave>`.
+- **README actualizado:** «Estado actual» y «Lo que nos diferencia»; detalle en `docs/qvac.md`.
+- **Pendiente / avisos:** respaldo con el servidor de la organización (Qwen 27B) pendiente del token.
+
+## 2026-12-09 13:45 · Vista independiente de Campo (?vista=campo), detalle inmediato e impacto del plan
+- **Qué:**
+  - **Vista separada de Funcionario de Campo (`VistaCampo.tsx`, `?vista=campo`):** pantalla completa con filtros por calificación (`0–100` y nivel), zona y «solo sin cita», selección individual o múltiple (`Top 5` / `Top 10`), agendamiento con método óptimo del agente o manual y simulador de envíos en vivo.
+  - **Detalle inmediato por inmueble (`ZonePanel.tsx`):** al hacer clic en un inmueble aparece arriba de inmediato su explicación completa, recomendación de contacto del agente y botones de ficha y agendamiento.
+  - **Desglose «Qué mejoró» al ejecutar el plan (`KeyAnswers.tsx`):** muestra antes → después de críticos, personas críticas, niveles altos, proporción `X de Y` de niños menores de 5 años / adultos mayores / discapacidad, doble barra visual y zonas intervenidas.
+  - **Cauces y KPIs:** en `Calor y cauces` se muestran los cauces del sample (`reto-cauce`) + arroyos reales del POT (U-11); se corrigió el recorte tipográfico en las 3 tarjetas de KPIs.
+- **Por qué:** mejorar la demostración en vivo frente al jurado y cumplir al 100% los 7 requisitos, privacidad y bonus del PDF oficial del reto.
+- **Archivos:** `src/components/VistaCampo.tsx`, `src/components/ZonePanel.tsx`, `src/components/KeyAnswers.tsx`, `src/components/Map.tsx`, `src/App.tsx`, `src/styles.css`, `README.md`.
+- **Cómo probarlo:** `npm test` (109/109), `npm run build`, abrir `http://localhost:5173/` (probar «Ejecutar plan» y clic en inmueble) y `http://localhost:5173/?vista=campo`.
+- **README actualizado:** sección «Estado actual».
+- **PR:** directo a `main`.
+
+## 2026-12-09 · Vista de Funcionario de Campo, agente de canal, FastAPI, UX clara y mapa hexagonal
+- **Qué:**
+  - **Funcionario de Campo y agente determinista:** nueva vista `CampoPanel.tsx` + motor puro `src/model/agendamiento.ts` (sin LLM) que ordena la cola por riesgo total, vulnerabilidad social/física o falta de visita, recomienda el canal óptimo (`Visita presencial`, `Llamada`, `WhatsApp`, `SMS`) según riesgo, estrato, SISBÉN, demografía y Ley 1581, agenda citas en `public.citas` (Supabase con RLS) y simula el envío de mensajes al celular ante cada cambio de estado.
+  - **API REST en FastAPI (`api/`):** endpoints `/api/v1` sobre Supabase y todos los archivos oficiales del reto (`zonas`, `inmuebles`, `campo/cola`, `campo/recomendar`, `campo/citas`, `campo/simular-envio`, `alertas`, `eventos`, `costos`, `datos/diccionario`), con Swagger en `/docs`.
+  - **Unificación `pulido/maxy` + limpieza UX:** tema claro por defecto con mapa CARTO Positron y botón Claro/Oscuro, header limpio con las 2 vistas principales, presupuesto editable por monto en millones, calendario climático NASA POWER activo en ambos datasets, y `maxBounds` aislado a Barranquilla con botón `⌖ Centrar`.
+  - **Mapa detallado y 100% en barrios reales:** malla hexagonal de ~115 m por celda con selector (`Hexágonos` | `Puntos` | `Calor y cauces`), capa base de los 179 barrios oficiales (POT U-17) en el sample, y ajuste de `ZF-01`/`ZF-02` para que los 910 inmuebles (100%) caigan dentro de barrios reales.
+- **Por qué:** dar flujo completo a los dos usuarios principales (Planeación y Funcionario de Campo), mejorar claridad visual en proyector/laptop y exponer una API unificada sobre Supabase.
+- **Archivos:** `src/model/agendamiento.ts`, `src/model/model.test.ts`, `src/components/CampoPanel.tsx`, `src/components/KeyAnswers.tsx`, `src/components/Map.tsx`, `src/App.tsx`, `src/styles.css`, `src/data/supabase.ts`, `supabase/migrations/20261209140000_citas_campo.sql`, `supabase/instalar.sql`, `api/*`, `scripts/ubicar_reto.py`, `public/data/reto/ubicacion_barranquilla.json`, `README.md`, `AGENTS.md`.
+- **Cómo probarlo:** `npm test` (109/109 pasan), `npm run build` (sin errores), `npm run dev` (`http://localhost:5173`) y `uvicorn api.main:app --app-dir . --port 8001` (`http://localhost:8001/docs`).
+- **README actualizado:** tabla «Reto «Territorio Previene»: cómo cumplimos» (fila Bonus) y «Estado actual».
+- **PR:** directo a `main`.
+
+## 2026-12-09 · Mapa: zonas afectadas como manchas de riesgo, no como líneas
+- **Qué:** con el sample, cada zona se dibuja como una mancha del color de su nivel de riesgo:
+  - polígono suavizado (Chaikin, solo para dibujar);
+  - halo difuso;
+  - núcleo más intenso en la franja de amenaza alta;
+  - cauce fino.
+  
+  Se quitaron los bordes punteados y la línea gris de barrio. Nueva capa `reto-calor` (heatmap, peso = (puntaje/100)²), que de lejos convierte las franjas en áreas y se apaga desde zoom 15,5. Con el plan ejecutado, mancha y calor pasan al nivel de después. La leyenda dice «Zona afectada».
+- **Por qué:** las zonas de inundación del sample miden ~150 m × 2 km, unos 4 px de ancho a escala de ciudad; con borde punteado se veían como líneas.
+- **Archivos:** `src/components/Map.tsx`, `src/styles.css` (`.ley-zona-alta`), `src/App.tsx` (texto de la leyenda).
+- **Cómo probarlo:** `npm run dev` → vista de la ciudad (manchas de calor), clic en ZI-01 (mancha redondeada con cauce), «Ejecutar plan» (la zona pasa a verde), tema oscuro.
+- **README actualizado:** tabla «Reto «Territorio Previene»: cómo cumplimos», fila del mapa.
+- **PR:** directo a `main`.
+
+## 2026-12-09 · Supabase instalado y cargado, sin alertas de seguridad
+- **Qué:** se instaló el esquema en el proyecto `miclpsqgufsnvmuoqtzk` y se cargaron los 1.220 hogares (4.560 personas, 887 inmuebles). Segunda migración para dejar el Security Advisor en cero:
+  - `hogares_resumen` pasa de vista *security definer* a tabla con RLS de solo lectura, recalculada por `privado.refrescar_resumen()`.
+  - `es_funcionario()` pasa al esquema `privado` (fuera de la API). La app comprueba el rol leyendo su propia fila de `funcionarios`.
+- **Por qué:** el reto pide proteger los datos personales y el Security Advisor marcaba 1 error y 1 aviso.
+- **Archivos:** `supabase/migrations/20261209130000_resumen_tabla_esquema_privado.sql`, `supabase/seed.sql`, `supabase/instalar.sql`, `scripts/supabase_datos.ts`, `src/data/supabase.ts`, `AGENTS.md`, `README.md`, `docs/integracion.md`.
+- **Cómo probarlo:** con la clave publicable, `GET /rest/v1/hogares` debe dar 401 y `GET /rest/v1/hogares_resumen` 887 filas iguales a `public/data/reto/hogares_resumen.csv`. Security Advisor: 0 errores, 0 avisos.
+- **README actualizado:** «Base de datos (Supabase) y privacidad».
+- **Pendiente / avisos:** crear la cuenta del funcionario en Authentication y autorizarla en `funcionarios`; apagar el registro abierto.
+- **PR:** directo a `main`.
+
+## 2026-12-09 · Supabase: hogares protegidos, acceso de funcionario, visitas y auditoría
+- **Qué:** conexión con el proyecto Supabase `miclpsqgufsnvmuoqtzk`:
+  - Esquema con RLS: `funcionarios`, `es_funcionario()`, `hogares` (solo funcionarios), vista pública `hogares_resumen`, `visitas` y `envios_alerta`.
+  - Cliente con `fetch` (sin dependencias nuevas) en `src/data/supabase.ts`; inicio de sesión, lectura de hogares, registro de visitas y de envíos.
+  - El sitio ya no publica `hogares.csv`: publica `hogares_resumen.csv` (agregado) y las filas quedan en `data/privado/` y en Supabase.
+  - Modo demo sin conexión.
+  - AGENTS.md, README, `docs/integracion.md` y GEMINI.md actualizados para que cualquier agente (Claude, Gemini) tenga el contexto.
+- **Por qué:** el reto pide proteger los datos personales (Ley 1581 de 2012) y dos roles; antes la protección era solo de interfaz.
+- **Archivos:** `src/data/supabase.ts`, `src/components/Login.tsx`, `src/components/AlertaLluvia.tsx`, `src/components/ZonePanel.tsx`, `src/App.tsx`, `src/data/reto.ts`, `scripts/supabase_datos.ts`, `supabase/*`, `data/privado/hogares.csv`, `.env.example`, `.gitignore`, `AGENTS.md`, `GEMINI.md`, `README.md`, `docs/integracion.md`.
+- **Cómo probarlo:** pegar `supabase/instalar.sql` en el SQL Editor; crear la cuenta y autorizarla en `funcionarios`; `.env.local` con la clave publicable; `npm run dev`; entrar como funcionario, abrir una zona, registrar una visita y simular un envío. Sin sesión, `hogares` debe responder vacío o 401 con la clave publicable.
+- **README actualizado:** «Arquitectura», «Base de datos (Supabase) y privacidad», «Correr localmente».
+- **Pendiente / avisos:** Maxy debe poner `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` en Vercel. Apagar el registro abierto en Authentication.
+- **PR:** pendiente.
+
+## 2026-12-09 · Sample oficial del reto «Territorio Previene» de punta a punta
+- **Qué:** la app abre con el sample del reto. Partes:
+  - Limpieza con informe: duplicados, coordenadas invertidas, barrios en mayúsculas, vacíos y construcciones de 2026.
+  - Modelo con las variables del sample: distancia al cauce, pendiente, estado, alcantarillado, muro, eventos previos, SISBÉN, tenencia, menores de 5, adultos mayores y discapacidad.
+  - Plan por `id_zona`, con grupos de inmuebles y control de la ocupación.
+  - Indicadores de población vulnerable y meta de reducción.
+  - Lista de inmuebles con filtros.
+  - Roles funcionario y consulta pública.
+  - Alerta por lluvia sobre el umbral, ficha para la familia y costeo con `costos_referencia.csv`.
+  - Resultados en CSV y los entregables 2, 3 y 4.
+- **Por qué:** el reto exige usar el sample y entregar el modelo, el plan y el documento de integración.
+- **Regla nueva:** una ladera con amenaza ≥ 0,6 y más de la mitad de viviendas informales pasa a «reubicar» (antes pedía amenaza ≥ 0,7). Con los datos de Barranquilla los resultados no cambian (31 críticos, los tests pasan).
+- **Archivos:**
+  - Datos y modelo: `public/data/reto/*`, `src/data/reto.ts`, `src/data/schema.ts`, `src/data/adapter.ts`, `src/model/risk.ts`, `src/model/prioritize.ts`, `src/model/measures.ts`, `src/model/costeoReto.ts`, `src/model/lluvia.ts`.
+  - Interfaz: `src/components/{Indicadores,ListaInmuebles,LimpiezaPanel,AlertaLluvia,ZonePanel,Map}.tsx`, `src/components/{ficha,etiquetas}.ts`, `src/App.tsx`, `src/styles.css`.
+  - Entregables y scripts: `scripts/entregables.ts`, `vitest.entregables.config.ts`, `docs/modelo-riesgo.md`, `docs/plan-prevencion.md`, `docs/integracion.md`, `docs/entregables/*`.
+- **Cómo probarlo:**
+  - `npm test` pasa 101 tests (24 nuevos del sample) y `npm run build` compila.
+  - En el navegador: datos del sample → «Ejecutar plan» → pestaña Inmuebles → abrir un inmueble → Alertas → Rol «Consulta pública» → Datos «Barranquilla real».
+- **README actualizado:** nueva sección «Reto Territorio Previene: cómo cumplimos».
+- **Avisos:**
+  - Toqué archivos de Maxy (`App.tsx`, componentes, estilos) por pedido de Luis.
+  - Para Steven: el pitch del reto oficial es de 5 minutos más 5 de preguntas.
+- **PR:** pendiente.
+
 ## 2026-12-09 · Roles: Maxy decide el diseño salvo el mapa
 - **Qué:** Maxy puede cambiar con libertad el diseño visual y la UX de la app (colores, tipografía, layout, tarjetas, paneles, controles, `index.html`, `App.tsx` completo). Luis conserva el mapa: `src/components/Map.tsx`, sus estilos en `src/styles.css` y los colores de nivel (`NIVEL_COLOR`).
 - **Por qué:** decisión de Luis para repartir el pulido visual antes del congelamiento.

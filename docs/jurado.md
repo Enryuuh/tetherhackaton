@@ -1,4 +1,4 @@
-# Preguntas difíciles del jurado · Barranquilla Previene
+# Preguntas difíciles del jurado · Previene Quilla
 
 Banco de respuestas para los 2 minutos de preguntas. Cada respuesta tiene: **lo que se dice (30–40 s)**, el **respaldo técnico** y **lo que no se debe decir**. Las cifras externas llevan fuente y fecha; los valores del modelo son los que están hoy en el código y en «Supuestos del modelo».
 

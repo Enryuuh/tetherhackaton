@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { Visita } from '../data/supabase'
 import { AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_COLOR, NIVEL_LABEL } from '../data/schema'
 import { COLOR_AMENAZA, Icono } from './iconos'
 import { plural } from './plural'
@@ -8,6 +9,9 @@ import { BarraNiveles } from './KeyAnswers'
 import { fmt1, fmt2, fmtCOP } from './format'
 import { TIPO_REPORTE_LABEL, type Reporte } from '../data/reportes'
 import { codigoDane, fuenteLegible, TIPO_FUENTE_LABEL, VARIABLES_FUENTE } from '../data/fuentes'
+import { ETIQUETA_VARIABLE } from './etiquetas'
+import { imprimirFicha } from './ficha'
+import { recomendarAgendamiento, URGENCIA_COLOR, URGENCIA_LABEL } from '../model/agendamiento'
 
 interface Props {
   zona: Zona
@@ -18,18 +22,71 @@ interface Props {
   reportes?: Reporte[]
   onBorrarReporte?: (id: string) => void
   alerta?: 'naranja' | 'roja'
+  /** Consulta pública: solo agregados de la zona, sin detalle por inmueble */
+  publico?: boolean
+  posicion?: number
+  /** Registrar visita de campo (solo con sesión de funcionario en Supabase) */
+  onVisita?: (v: Visita) => Promise<void>
+  /** Abrir vista de Funcionario de Campo para agendar este inmueble */
+  onAgendarEnCampo?: () => void
   onClose: () => void
 }
 
-const ETIQ: Record<string, string> = {
-  material: 'Material precario',
-  informalidad: 'Ocupación informal',
-  pisos: 'Número de pisos',
-  pobreza: 'Pobreza (IPM)',
-  dependientes: 'Niños y adultos mayores',
-  hacinamiento: 'Hacinamiento',
-  estrato: 'Estrato bajo',
+const MATERIALES = ['Bloque/concreto', 'Mixto', 'Bahareque', 'Madera', 'Materiales recuperados']
+
+/** Registro de visita de campo desde el celular: actualiza estado y material y recalcula el riesgo. */
+function FormVisita({ id, onVisita }: { id: string; onVisita: (v: Visita) => Promise<void> }) {
+  const [abierto, setAbierto] = useState(false)
+  const [estado, setEstado] = useState<Visita['estado_estructural']>(null)
+  const [material, setMaterial] = useState('')
+  const [notas, setNotas] = useState('')
+  const [msg, setMsg] = useState('')
+  if (!abierto)
+    return (
+      <button className="btn" onClick={() => (setAbierto(true), setMsg(''))}>
+        📋 Registrar visita de campo
+      </button>
+    )
+  return (
+    <div className="visita">
+      <b className="small">Visita a {id} · hoy</b>
+      <div className="row gap wrap">
+        {(['Bueno', 'Regular', 'Malo'] as const).map((e) => (
+          <button key={e} type="button" className={`pill ${estado === e ? 'on' : ''}`} onClick={() => setEstado(e)}>
+            {e}
+          </button>
+        ))}
+      </div>
+      <select className="buscar" value={material} onChange={(e) => setMaterial(e.target.value)} aria-label="Material predominante">
+        <option value="">Material: sin cambio</option>
+        {MATERIALES.map((m) => (
+          <option key={m}>{m}</option>
+        ))}
+      </select>
+      <input className="buscar" placeholder="Notas (opcional)" maxLength={500} value={notas} onChange={(e) => setNotas(e.target.value)} />
+      <div className="row gap">
+        <button
+          className="run"
+          disabled={!estado && !material}
+          onClick={() =>
+            onVisita({ id_inmueble: id, fecha: new Date().toISOString().slice(0, 10), estado_estructural: estado, material_predominante: material || null, notas: notas.trim() }).then(
+              () => (setAbierto(false), setMsg('Visita guardada: el riesgo se recalculó.')),
+              (e) => setMsg((e as Error).message),
+            )
+          }
+        >
+          Guardar visita
+        </button>
+        <button className="btn" onClick={() => setAbierto(false)}>
+          Cancelar
+        </button>
+      </div>
+      {msg && <span className="small aviso-dato">{msg}</span>}
+    </div>
+  )
 }
+
+const ETIQ = ETIQUETA_VARIABLE
 
 /** De dónde sale cada dato de la manzana: oficial, dato abierto o estimado. */
 function Trazabilidad({ fuentes, id }: { fuentes: Record<string, string>; id: string }) {
@@ -68,14 +125,16 @@ function Trazabilidad({ fuentes, id }: { fuentes: Record<string, string>; id: st
   )
 }
 
-function Desglose({ e, pesos, unidad }: { e: InmuebleEvaluado; pesos: Pesos; unidad: string }) {
+function Desglose({ e, z, pesos, unidad, posicion, onVisita, onAgendarEnCampo }: { e: InmuebleEvaluado; z: Zona; pesos: Pesos; unidad: string; posicion?: number; onVisita?: (v: Visita) => Promise<void>; onAgendarEnCampo?: () => void }) {
   const r = e.riesgo
   const i = e.inmueble
+  const rec = recomendarAgendamiento(e)
   return (
     <div className="desglose">
       <div className="row between">
         <b>
           {unidad === 'manzanas' ? 'Manzana' : 'Inmueble'} {i.id}
+          {posicion ? <span className="muted"> · posición {posicion}</span> : null}
         </b>
         <span className="chip" style={{ background: NIVEL_COLOR[r.nivel] }}>
           {fmt1(r.score)} · {NIVEL_LABEL[r.nivel]}
@@ -94,6 +153,28 @@ function Desglose({ e, pesos, unidad }: { e: InmuebleEvaluado; pesos: Pesos; uni
         {AMENAZA_LABEL[i.amenaza_tipo]} · {plural(i.personas, 'persona')} en {plural(i.hogares, 'hogar', 'hogares')} · estrato {i.estrato} · {plural(i.pisos, 'piso')}
         {i.informal ? ' · informal' : ''}
       </div>
+      {r.detalle.amenaza && (
+        <div className="small">
+          Amenaza {fmt2(r.Abase)} ={' '}
+          {Object.entries(r.detalle.amenaza)
+            .map(([k, v], j) => `${j ? (v >= 0 ? '+ ' : '− ') : ''}${ETIQ[k] ?? k} ${fmt2(Math.abs(v))}`)
+            .join(' ')}
+        </div>
+      )}
+      {i.reto && (
+        <div className="small muted">
+          {i.barrio} · {i.reto.material ?? 'material sin dato'} · estado {i.reto.estado ?? 'sin dato'} · {i.reto.eventos_previos} eventos previos
+          {i.amenaza_tipo === 'inundacion' && i.reto.distancia_cauce_m != null && ` · ${i.reto.distancia_cauce_m} m del cauce`}
+          {i.amenaza_tipo === 'deslizamiento' && ` · pendiente ${i.reto.pendiente_pct}%`}
+          {i.amenaza_tipo === 'incendio' && i.reto.distancia_vegetacion_m != null && ` · ${i.reto.distancia_vegetacion_m} m de la vegetación`}
+          {` · ${i.reto.menores_5} menores de 5, ${i.reto.adultos_mayores} adultos mayores, ${i.reto.discapacidad} con discapacidad`}
+          {i.reto.ultima_visita ? ` · visitado ${i.reto.ultima_visita}` : ' · nunca visitado'}
+        </div>
+      )}
+      {i.reto?.imputado.length ? (
+        <div className="small aviso-dato">Sin dato de {i.reto.imputado.join(' y ')}: se usó un valor conservador y se programa visita técnica.</div>
+      ) : null}
+      {i.reto?.construccion_nueva && <div className="small aviso-dato">Construcción nueva de 2026 en zona de amenaza: control de la ocupación.</div>}
       <div className="cols">
         {(['fisica', 'social'] as const).map((k) => (
           <div key={k}>
@@ -134,26 +215,56 @@ function Desglose({ e, pesos, unidad }: { e: InmuebleEvaluado; pesos: Pesos; uni
         </div>
       )}
       {i.fuentes && <Trazabilidad fuentes={i.fuentes} id={i.id} />}
+      <div className="campo-agente">
+        <div className="row between gap wrap">
+          <span className="campo-canal">
+            <b>Contacto óptimo: {rec.canalOptimo}</b>
+            {rec.canalRespaldo ? <span className="muted"> · respaldo {rec.canalRespaldo}</span> : null}
+          </span>
+          <span className="chip" style={{ background: URGENCIA_COLOR[rec.urgencia] }}>
+            {URGENCIA_LABEL[rec.urgencia]}
+          </span>
+        </div>
+        <div className="small muted">{rec.razon}</div>
+      </div>
+      <div className="row gap wrap">
+        {i.reto && (
+          <button className="btn" onClick={() => imprimirFicha(e, z, pesos.fisica)}>
+            🖨 Ficha para la familia
+          </button>
+        )}
+        {onAgendarEnCampo && (
+          <button className="btn" onClick={onAgendarEnCampo}>
+            📅 Agendar cita
+          </button>
+        )}
+        {i.reto && onVisita && <FormVisita key={i.id} id={i.id} onVisita={onVisita} />}
+      </div>
     </div>
   )
 }
 
-export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmuebles', reportes = [], onBorrarReporte, alerta, onClose }: Props) {
+export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmuebles', reportes = [], onBorrarReporte, alerta, publico = false, posicion, onVisita, onAgendarEnCampo, onClose }: Props) {
   const ref = useRef<HTMLElement>(null)
-  // En celular el panel vive dentro del mapa: si la zona se eligió desde la lista de abajo, quedaría fuera de la vista.
+  const [verDetalle, setVerDetalle] = useState(false)
   useEffect(() => {
     const el = ref.current
-    if (!el || !window.matchMedia('(max-width: 900px)').matches) return
+    if (!el) return
     el.scrollTop = 0
-    if (el.getBoundingClientRect().top < 0 || el.getBoundingClientRect().top > window.innerHeight * 0.6) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [z.barrio])
+    if (window.matchMedia('(max-width: 760px)').matches) {
+      if (el.getBoundingClientRect().top < 0 || el.getBoundingClientRect().top > window.innerHeight * 0.6) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [z.barrio, inmueble?.inmueble.id])
   return (
     <aside ref={ref} className="panel card">
       <button className="close" onClick={onClose} aria-label="Cerrar">
         ×
       </button>
+      {!publico && inmueble && (
+        <Desglose e={inmueble} z={z} pesos={pesos} unidad={unidad} posicion={posicion} onVisita={onVisita} onAgendarEnCampo={onAgendarEnCampo} />
+      )}
       <div className="eyebrow">
-        Prioridad {z.orden}, localidad {z.localidad}
+        Prioridad {z.orden}, {/^localidad /i.test(z.localidad) ? z.localidad : `localidad ${z.localidad}`}
       </div>
       <h2>{z.barrio}</h2>
       <div className="row gap">
@@ -168,7 +279,28 @@ export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmueble
         {soloMonitoreo(z) ? <span className="tag">Monitoreo sin costo</span> : z.enPlan ? <span className="tag ok">En el plan</span> : <span className="tag">Fuera de presupuesto</span>}
       </div>
       {alerta && <div className={`alerta-zona ${alerta}`}><Icono n="alerta" size={15} /> Alerta {alerta} con el clima seleccionado: avisar a la comunidad.</div>}
-      <p className="razon">{z.razon}</p>
+      <p className="razon">{verDetalle ? z.razon : (z.razon.match(/^[^.]*\./)?.[0] ?? z.razon)}</p>
+      <div className="zona-simple">
+        <div>
+          <b>{z.personasExpuestas.toLocaleString('es-CO')}</b>
+          <span>personas</span>
+        </div>
+        <div>
+          <b>
+            {z.niveles.critico} → {z.enPlan ? z.nivelesDespues.critico : z.niveles.critico}
+          </b>
+          <span>{unidad === 'manzanas' ? 'críticas con el plan' : 'críticos con el plan'}</span>
+        </div>
+        <div>
+          <b>{fmtCOP(z.costo)}</b>
+          <span>costo</span>
+        </div>
+      </div>
+      <button className="btn ver-detalle" onClick={() => setVerDetalle((v) => !v)} aria-expanded={verDetalle}>
+        {verDetalle ? 'Ocultar detalle del plan' : 'Mostrar detalle del plan'}
+      </button>
+      {verDetalle && (
+        <>
       {reportes.length > 0 && (
         <div className="reportes-zona">
           <b className="small">Reportes ciudadanos ({reportes.length}): inspeccionar</b>
@@ -213,6 +345,24 @@ export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmueble
           <span>personas menos en riesgo por cada $1.000 M</span>
         </div>
       </div>
+      {(z.vulnerablesCriticos.menores_5 + z.vulnerablesCriticos.adultos_mayores + z.vulnerablesCriticos.discapacidad > 0 || z.nuevas > 0) && (
+        <div className="small">
+          {z.niveles.critico > 0 && (
+            <>
+              En riesgo crítico: <b>{z.vulnerablesCriticos.menores_5}</b> menores de 5, <b>{z.vulnerablesCriticos.adultos_mayores}</b> adultos mayores y{' '}
+              <b>{z.vulnerablesCriticos.discapacidad}</b> con discapacidad.{' '}
+            </>
+          )}
+          {z.nuevas > 0 && `${plural(z.nuevas, 'construcción nueva', 'construcciones nuevas')} de 2026.`}
+        </div>
+      )}
+      <div className="small">
+        Grupos de inmuebles:{' '}
+        {(Object.keys(z.grupos) as (keyof typeof z.grupos)[])
+          .filter((m) => z.grupos[m])
+          .map((m) => `${MEDIDA_LABEL[m].toLowerCase()} ${z.grupos[m]}`)
+          .join(' · ')}
+      </div>
       <div className="small muted">
         Factores medios: A {fmt2(z.A)} · Vf {fmt2(z.Vf)} · Vs {fmt2(z.Vs)} · informal {Math.round(z.informal * 100)}%
       </div>
@@ -220,6 +370,8 @@ export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmueble
       <BarraNiveles niveles={z.niveles} total={z.n} />
       <div className="small muted">Riesgo si se ejecuta · {fmt1(z.enPlan ? z.scoreMedioDespues : z.scoreMedio)}</div>
       <BarraNiveles niveles={z.enPlan ? z.nivelesDespues : z.niveles} total={z.n} />
+        </>
+      )}
       {unidad === 'manzanas' && (
         <div className="notas-fuente">
           <div className="small eyebrow">De dónde sale</div>
@@ -242,7 +394,11 @@ export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmueble
           )}
         </div>
       )}
-      {inmueble ? <Desglose e={inmueble} pesos={pesos} unidad={unidad} /> : <p className="small hint">Haz clic en un punto del mapa para ver por qué tiene ese riesgo.</p>}
+      {publico ? (
+        <p className="small hint">Consulta pública: se muestran solo cifras de la zona. El detalle por inmueble y por hogar es solo para funcionarios.</p>
+      ) : !inmueble ? (
+        <p className="small hint">Haz clic en un punto del mapa o en la lista de inmuebles para ver por qué tiene ese riesgo.</p>
+      ) : null}
     </aside>
   )
 }

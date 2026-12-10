@@ -7,6 +7,7 @@ import { calcularAlertas, nivelAlerta } from './alertas'
 import { financiar, MEZCLA } from './financiamiento'
 import { desdeCSV, desdeGeoJSON, normalizarAmenaza, normalizarNivel } from '../data/adapter'
 import { derivar, escenarioEn, indiceDeFecha, MULT_MAX, MULT_MIN, percentil } from './clima'
+import { ordenarColaCampo, recomendarAgendamiento, simularComunicacion } from './agendamiento'
 
 const base: Inmueble = {
   id: 'x',
@@ -371,5 +372,123 @@ describe('mensaje de alerta', () => {
     expect(a.mensaje.split('\n')[0]).toBe('ALERTA ROJA POR INUNDACIÓN · Clima del 30 abr 2026')
     expect(a.mensaje).toContain('y 2 más (8 en total)')
     expect(a.mensaje.trim().endsWith('Emergencias: línea 123.')).toBe(true)
+  })
+})
+
+describe('agente de agendamiento de citas', () => {
+  const retoBase = {
+    id_zona: 'ZD-01',
+    nombre_zona: 'Alto Bonito',
+    nivel_amenaza: 'alta' as const,
+    fuente_amenaza: 'Ladera',
+    distancia_cauce_m: null,
+    distancia_vegetacion_m: null,
+    pendiente_pct: 36,
+    material: 'Madera',
+    estado: 'Malo' as const,
+    alcantarillado: false,
+    muro: false,
+    eventos_previos: 2,
+    fecha_ultimo_evento: '2025-10-12',
+    anio_construccion: 2018,
+    ultima_visita: null,
+    uso: 'Residencial',
+    menores_5: 1,
+    adultos_mayores: 2,
+    discapacidad: 0,
+    sisben: 1,
+    hogares_sisben_a: 2,
+    tenencia_insegura: 1,
+    hogares_notificables: 2,
+    canales: { WhatsApp: 0, Llamada: 1, SMS: 0, 'Visita presencial': 1 },
+    eventos_zona: 10,
+    imputado: [] as string[],
+    construccion_nueva: false,
+  }
+
+  it('respeta Ley 1581: sin autorización de notificaciones solo recomienda visita presencial', () => {
+    const inm: Inmueble = { ...base, id: 'INM-1', estrato: 3, reto: { ...retoBase, hogares_notificables: 0, canales: {} } }
+    const [ev] = evaluar([inm], { pesos: { fisica: 0.5 }, presupuesto: 0 }).inmuebles
+    const rec = recomendarAgendamiento(ev)
+    expect(rec.autorizadoDigital).toBe(false)
+    expect(rec.canalOptimo).toBe('Visita presencial')
+    expect(rec.canalRespaldo).toBeNull()
+    expect(rec.puntajes.filter((p) => p.canal !== 'Visita presencial').every((p) => !p.permitido && p.puntaje === 0)).toBe(true)
+  })
+
+  it('en estrato 1 + SISBÉN A + riesgo crítico + adultos mayores prioriza visita presencial con urgencia inmediata', () => {
+    const inm: Inmueble = { ...base, id: 'INM-2', estrato: 1, reto: retoBase }
+    const [ev] = evaluar([inm], { pesos: { fisica: 0.5 }, presupuesto: 0 }).inmuebles
+    const rec = recomendarAgendamiento(ev)
+    expect(rec.urgencia).toBe('inmediata')
+    expect(rec.plazoDias).toBe(2)
+    expect(rec.canalOptimo).toBe('Visita presencial')
+    expect(rec.franjaSugerida).toBe('manana')
+    expect(rec.guion).toContain('INM-2')
+  })
+
+  it('en estrato 3 + SISBÉN C-D + riesgo moderado con autorización recomienda WhatsApp', () => {
+    const inm: Inmueble = {
+      ...base,
+      id: 'INM-3',
+      estrato: 3,
+      informal: false,
+      amenaza_nivel: 0.4,
+      reto: {
+        ...retoBase,
+        nivel_amenaza: 'baja',
+        pendiente_pct: 10,
+        material: 'Bloque/concreto',
+        estado: 'Bueno',
+        muro: true,
+        eventos_previos: 0,
+        ultima_visita: '2026-06-01',
+        adultos_mayores: 0,
+        discapacidad: 0,
+        sisben: 0.2,
+        hogares_sisben_a: 0,
+        hogares_notificables: 1,
+        canales: { WhatsApp: 1 },
+      },
+    }
+    const [ev] = evaluar([inm], { pesos: { fisica: 0.5 }, presupuesto: 0 }).inmuebles
+    const rec = recomendarAgendamiento(ev)
+    expect(rec.canalOptimo).toBe('WhatsApp')
+    expect(rec.urgencia).toBe('programada')
+    expect(rec.franjaSugerida).toBe('tarde')
+  })
+
+  it('ordena la cola de campo según vulnerabilidad social, física o construcciones nuevas sin visita', () => {
+    const a: Inmueble = { ...base, id: 'A', material: 0.9, informal: true, ipm: 0.1, dependientes: 0.1, estrato: 4 }
+    const b: Inmueble = { ...base, id: 'B', material: 0.1, informal: false, ipm: 0.95, dependientes: 0.8, estrato: 1 }
+    const evs = evaluar([a, b], { pesos: { fisica: 0.5 }, presupuesto: 0 }).inmuebles
+    expect(ordenarColaCampo(evs, 'vuln_social')[0].inmueble.id).toBe('B')
+    expect(ordenarColaCampo(evs, 'vuln_fisica')[0].inmueble.id).toBe('A')
+  })
+
+  it('simula el envío de mensaje por celular y escala al canal de respaldo si no contesta', () => {
+    const wa = simularComunicacion({
+      id_inmueble: 'INM-00010',
+      barrio: 'La Esperanza',
+      canal: 'WhatsApp',
+      evento: 'agendada',
+      fecha: '2026-12-11',
+      franja: 'manana',
+      telefono: '300***9182',
+    })
+    expect(wa.destino).toBe('300***9182')
+    expect(wa.estadoEntrega).toContain('WhatsApp')
+    expect(wa.mensaje).toContain('2026-12-11')
+
+    const sinResp = simularComunicacion({
+      id_inmueble: 'INM-00010',
+      barrio: 'La Esperanza',
+      canal: 'WhatsApp',
+      evento: 'no_contactado',
+      fecha: '2026-12-11',
+      franja: 'manana',
+      canalRespaldo: 'Llamada',
+    })
+    expect(sinResp.siguienteAccion).toContain('Llamada')
   })
 })

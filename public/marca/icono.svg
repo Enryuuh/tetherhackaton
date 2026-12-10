@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-label="Previene Quilla">
+  <rect width="128" height="128" rx="28" fill="#0B1F4D"/>
+  <path d="M44 92C33.5 94 27 97.6 27 101.8C27 107.6 43.6 112 64 112C84.4 112 101 107.6 101 101.8C101 97.6 94.5 94 84 92" stroke="#FFC700" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M64 18C44.1 18 28 33.9 28 53.5C28 70.6 46.6 87.9 60 99.3C62.3 101.3 65.7 101.3 68 99.3C81.4 87.9 100 70.6 100 53.5C100 33.9 83.9 18 64 18Z" fill="#FFFFFF"/>
+  <circle cx="64" cy="52" r="23" fill="#0B1F4D"/>
+  <path d="M53.5 52.3L61 59.8L75.5 45.3" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

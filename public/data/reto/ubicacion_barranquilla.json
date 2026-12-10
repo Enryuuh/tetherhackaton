@@ -1,0 +1,217 @@
+{
+ "descripcion": "Ubicación de las zonas del sample sobre el mapa real de Barranquilla. El sample es sintético: sus coordenadas no corresponden a lugares reales. Cada zona se traslada (y, si es de inundación, se gira) para que caiga donde Barranquilla tiene esa misma amenaza. Solo cambian las coordenadas: atributos, distancias, puntajes y costos quedan iguales.",
+ "transformacion": "Para cada punto p de la zona: p_nuevo = destino + Rot(giro) · (p − origen), en metros (1° lon = 109.300 m, 1° lat = 110.600 m a 11° N).",
+ "fuentes": "Arroyos: capa de influencia de arroyos del Distrito (public/data/real/arroyos_estado.geojson). Remoción en masa: POT de Barranquilla, mapa U-10 (Decreto 0893 de 2024). Incendio: NASA FIRMS + ESA WorldCover (public/data/real/FUENTES.md). Barrios: POT U-17.",
+ "zonas": [
+  {
+   "id_zona": "ZI-01",
+   "origen": [
+    -74.774875,
+    10.962875
+   ],
+   "destino": [
+    -74.7818,
+    10.9498
+   ],
+   "giro_grados": 72.46,
+   "barrio_real": "Las Nieves",
+   "localidad_real": "Suroriente",
+   "criterio": "tramo recto de arroyo del Distrito"
+  },
+  {
+   "id_zona": "ZI-02",
+   "origen": [
+    -74.7845,
+    10.986625
+   ],
+   "destino": [
+    -74.7849,
+    10.9814
+   ],
+   "giro_grados": 17.2,
+   "barrio_real": "El Rosario",
+   "localidad_real": "Norte - Centro Histórico",
+   "criterio": "tramo recto de arroyo del Distrito"
+  },
+  {
+   "id_zona": "ZI-03",
+   "origen": [
+    -74.7875,
+    10.975375
+   ],
+   "destino": [
+    -74.7965,
+    11.0012
+   ],
+   "giro_grados": 13.62,
+   "barrio_real": "El Prado",
+   "localidad_real": "Norte - Centro Histórico",
+   "criterio": "tramo recto de arroyo del Distrito"
+  },
+  {
+   "id_zona": "ZI-04",
+   "origen": [
+    -74.812625,
+    10.946
+   ],
+   "destino": [
+    -74.8019,
+    10.9682
+   ],
+   "giro_grados": -34.49,
+   "barrio_real": "Pumarejo",
+   "localidad_real": "Suroccidente",
+   "criterio": "tramo recto de arroyo del Distrito"
+  },
+  {
+   "id_zona": "ZI-05",
+   "origen": [
+    -74.82975,
+    10.934125
+   ],
+   "destino": [
+    -74.8318,
+    10.967
+   ],
+   "giro_grados": -41.17,
+   "barrio_real": "La Paz",
+   "localidad_real": "Suroccidente",
+   "criterio": "tramo recto de arroyo del Distrito"
+  },
+  {
+   "id_zona": "ZI-06",
+   "origen": [
+    -74.856875,
+    11.034
+   ],
+   "destino": [
+    -74.8114,
+    11.0107
+   ],
+   "giro_grados": 24.06,
+   "barrio_real": "Riomar",
+   "localidad_real": "Riomar",
+   "criterio": "tramo recto de arroyo del Distrito"
+  },
+  {
+   "id_zona": "ZI-07",
+   "origen": [
+    -74.820375,
+    11.036625
+   ],
+   "destino": [
+    -74.8105,
+    10.9955
+   ],
+   "giro_grados": -57.69,
+   "barrio_real": "El Porvenir",
+   "localidad_real": "Norte - Centro Histórico",
+   "criterio": "tramo recto de arroyo del Distrito"
+  },
+  {
+   "id_zona": "ZD-01",
+   "origen": [
+    -74.83,
+    10.976
+   ],
+   "destino": [
+    -74.8241,
+    10.9796
+   ],
+   "giro_grados": 0.0,
+   "barrio_real": "Me Quejo",
+   "localidad_real": "Suroccidente",
+   "criterio": "manzanas con remoción en masa Alta/Muy alta (POT U-10)"
+  },
+  {
+   "id_zona": "ZD-02",
+   "origen": [
+    -74.82,
+    10.957
+   ],
+   "destino": [
+    -74.8136,
+    10.9561
+   ],
+   "giro_grados": 0.0,
+   "barrio_real": "El Bosque",
+   "localidad_real": "Suroccidente",
+   "criterio": "manzanas con remoción en masa Alta/Muy alta (POT U-10)"
+  },
+  {
+   "id_zona": "ZD-03",
+   "origen": [
+    -74.843,
+    10.943
+   ],
+   "destino": [
+    -74.8177,
+    10.9688
+   ],
+   "giro_grados": 0.0,
+   "barrio_real": "La Esmeralda",
+   "localidad_real": "Suroccidente",
+   "criterio": "manzanas con remoción en masa Alta/Muy alta (POT U-10)"
+  },
+  {
+   "id_zona": "ZD-04",
+   "origen": [
+    -74.8185,
+    10.9365
+   ],
+   "destino": [
+    -74.8104,
+    10.945
+   ],
+   "giro_grados": 0.0,
+   "barrio_real": "La Sierrita",
+   "localidad_real": "Metropolitana",
+   "criterio": "manzanas con remoción en masa Alta/Muy alta (POT U-10)"
+  },
+  {
+   "id_zona": "ZD-05",
+   "origen": [
+    -74.833,
+    10.953
+   ],
+   "destino": [
+    -74.8176,
+    10.9317
+   ],
+   "giro_grados": 0.0,
+   "barrio_real": "7 de Abril",
+   "localidad_real": "Metropolitana",
+   "criterio": "manzanas con remoción en masa Alta/Muy alta (POT U-10)"
+  },
+  {
+   "id_zona": "ZF-01",
+   "origen": [
+    -74.847,
+    10.925
+   ],
+   "destino": [
+    -74.8315,
+    10.9615
+   ],
+   "giro_grados": 0.0,
+   "barrio_real": "Los Rosales",
+   "localidad_real": "Suroccidente",
+   "criterio": "manzanas con amenaza de incendio alta (NASA FIRMS + ESA WorldCover)"
+  },
+  {
+   "id_zona": "ZF-02",
+   "origen": [
+    -74.838,
+    11.047
+   ],
+   "destino": [
+    -74.828,
+    11.0145
+   ],
+   "giro_grados": 0.0,
+   "barrio_real": "Villa Santos",
+   "localidad_real": "Riomar",
+   "criterio": "manzanas con amenaza de incendio alta en borde norte (NASA FIRMS + ESA WorldCover)"
+  }
+ ]
+}

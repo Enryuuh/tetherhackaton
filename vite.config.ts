@@ -6,6 +6,9 @@ export default defineConfig({
   plugins: [react()],
   // maplibre-gl 6 carga su worker con una URL relativa al módulo; el pre-bundle de Vite la rompe.
   optimizeDeps: { exclude: ['maplibre-gl'] },
+  // IA local: el servidor QVAC (npm run ia) se llama por el mismo origen. QVAC no manda CORS en las
+  // respuestas en streaming, así que el navegador solo puede leerlas a través de este proxy local.
+  server: { proxy: { '/qvac': { target: 'http://127.0.0.1:11435', rewrite: (p) => p.replace(/^\/qvac/, '') } } },
   build: {
     rollupOptions: {
       input: {

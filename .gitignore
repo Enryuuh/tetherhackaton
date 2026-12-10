@@ -5,3 +5,7 @@ __pycache__
 *.pyc
 .venv
 *.tsbuildinfo
+.env
+.env.local
+.env.*.local
+supabase/.temp

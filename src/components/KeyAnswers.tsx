@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_COLOR, NIVELES, NIVEL_LABEL, type Nivel } from '../data/schema'
-import { soloMonitoreo, type ResultadoPlan, type Zona } from '../model/prioritize'
+import { NIVEL_COLOR, NIVELES, NIVEL_LABEL, type Nivel } from '../data/schema'
+import type { ResultadoPlan } from '../model/prioritize'
 import { fmtCOP } from './format'
-import { plural } from './plural'
 
-function useAnimado(valor: number, ms = 700) {
+function useAnimado(valor: number, ms = 600) {
   const [v, setV] = useState(valor)
   const desde = useRef(valor)
   useEffect(() => {
@@ -46,106 +45,85 @@ export function BarraNiveles({ niveles, total }: { niveles: Record<Nivel, number
 interface Props {
   r: ResultadoPlan
   despues: boolean
-  /** 'manzanas' con datos reales agregados, 'inmuebles' con datos por predio */
   unidad?: string
   onZona: (b: string) => void
 }
 
-export default function KeyAnswers({ r, despues, unidad = 'inmuebles', onZona }: Props) {
+/** Resumen compacto: 3 KPIs legibles + panel explícito de «Qué mejoró» al ejecutar el plan. */
+export default function KeyAnswers({ r, despues }: Props) {
   const t = r.totales
   const bajan = useAnimado(despues ? t.criticosQueBajan : 0)
-  // La prioridad no depende del presupuesto: siempre las 3 primeras, marcando las que no alcanzan
-  const top: Zona[] = [...r.zonas].sort((a, b) => a.orden - b.orden).slice(0, 3)
-  const reduccion = t.personasRiesgoAntes > 0 ? 1 - t.personasRiesgoDespues / t.personasRiesgoAntes : 0
-  const red = useAnimado(despues ? reduccion * 100 : 0)
+  const reduccion = t.personasRiesgoAntes > 0 ? Math.round((1 - t.personasRiesgoDespues / t.personasRiesgoAntes) * 100) : 0
+  const vc = t.vulnerablesCriticos
+  const vb = t.vulnerablesQueBajan
+  const hayVuln = vb.menores_5 + vb.adultos_mayores + vb.discapacidad > 0
 
   return (
-    <div className="answers">
-      <details className="card q desplegable" open>
-        <summary className="eyebrow summary-toggle"><span className="qn">1</span> ¿Qué zonas atiendo primero, con qué medida y por qué?</summary>
-        <div className="eyebrow"><span className="qn">1</span> ¿Qué zonas atiendo primero, con qué medida y por qué?</div>
-        {top.length === 0 ? (
-          <p className="muted">No hay zonas expuestas a la amenaza seleccionada.</p>
-        ) : (
-          <ol className="top">
-            {top.map((z) => (
-              <li
-                key={z.barrio}
-                onClick={() => onZona(z.barrio)}
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    onZona(z.barrio)
-                  }
-                }}
-              >
-                <span className="orden">{z.orden}</span>
-                <div>
-                  <div className="top-title">
-                    <b>{z.barrio}</b>
-                    <span className="chip" style={{ background: MEDIDA_COLOR[z.medida] }}>
-                      {MEDIDA_LABEL[z.medida]}
-                    </span>
-                    <span className="muted small">{AMENAZA_LABEL[z.amenazaDominante]}</span>
-                    {soloMonitoreo(z) ? <span className="tag">Monitoreo sin costo</span> : !z.enPlan && <span className="tag">Sin presupuesto</span>}
-                  </div>
-                  <div className="small muted clamp2">
-                    {/* El «por qué» empieza con la cifra que fija el orden: personas expuestas y casos críticos */}
-                    <b className="cifra">
-                      {plural(z.personasExpuestas, 'persona expuesta', 'personas expuestas')}
-                      {z.niveles.critico > 0 &&
-                        `, ${unidad === 'manzanas' ? plural(z.niveles.critico, 'manzana crítica', 'manzanas críticas') : plural(z.niveles.critico, 'crítico', 'críticos')}`}
-                      .
-                    </b>{' '}
-                    {z.razon}
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ol>
-        )}
-      </details>
-      <details className="card q desplegable">
-        <summary className="eyebrow summary-toggle"><span className="qn">2</span> <span>¿Cuántos inmuebles críticos bajarían de nivel?{unidad === "manzanas" && <span className="eyebrow-nota" title="El censo DANE publica viviendas y personas por manzana, no por inmueble: cada punto del mapa es una manzana con todas sus viviendas."> · contados por manzana del censo</span>}</span></summary>
-        <div className="eyebrow"><span className="qn">2</span> <span>¿Cuántos inmuebles críticos bajarían de nivel?{unidad === 'manzanas' && <span className="eyebrow-nota" title="El censo DANE publica viviendas y personas por manzana, no por inmueble: cada punto del mapa es una manzana con todas sus viviendas."> · contados por manzana del censo</span>}</span></div>
-        <div className="big-row">
-          {/* Regla de nivel (como las de los arroyos): el agua marca las críticas que quedan y baja con el plan */}
-          <div className="regla" role="img" aria-label={`Quedan ${Math.round(t.criticosAntes - bajan)} de ${t.criticosAntes} críticas`}>
-            <div className="regla-agua" style={{ height: `${t.criticosAntes ? ((t.criticosAntes - bajan) / t.criticosAntes) * 100 : 0}%` }} />
+    <div className={`resumen-compacto card ${despues ? 'plan-activo' : ''}`}>
+      <div className="kpi-strip">
+        <div className="kpi-box" title="Inmuebles críticos que bajan de nivel con este presupuesto">
+          <span className="kpi-lbl">Críticos</span>
+          <b className={`kpi-val ${despues ? 'ok' : ''}`}>
+            {despues ? Math.round(bajan) : t.criticosQueBajan}
+            <small>/{t.criticosAntes}</small>
+          </b>
+        </div>
+        <div className="kpi-box" title="Zonas cubiertas con el presupuesto actual">
+          <span className="kpi-lbl">Zonas</span>
+          <b className="kpi-val">
+            {t.zonasEnPlan}
+            <small>/{r.zonas.length}</small>
+          </b>
+        </div>
+        <div className="kpi-box" title="Inversión estimada del plan">
+          <span className="kpi-lbl">Inversión</span>
+          <b className="kpi-val kpi-dinero">{fmtCOP(t.costoPlan)}</b>
+        </div>
+      </div>
+
+      {despues ? (
+        <div className="impacto-plan">
+          <div className="row between">
+            <b className="small impacto-titulo">✓ Qué mejoró al ejecutar el plan</b>
+            <span className="tag ok">−{reduccion}% riesgo</span>
           </div>
-          <div className="big">
-            <span className={`num ${!despues && Math.round(bajan) === 0 ? 'pendiente' : ''}`}>{!despues && Math.round(bajan) === 0 ? '¿?' : Math.round(bajan)}</span>
-            <span className="de">
-              de {t.criticosAntes} {unidad === 'manzanas' ? 'manzanas críticas' : 'inmuebles críticos'}
-              {unidad === 'manzanas' && (
-                <small>
-                  {despues ? `${t.personasQueBajan.toLocaleString('es-CO')} de ` : ''}
-                  {t.personasCriticasAntes.toLocaleString('es-CO')} personas
-                </small>
-              )}
+
+          <div className="impacto-linea">
+            <span>
+              Críticos <b>{t.criticosAntes} → <span className="ok-txt">{t.criticosDespues}</span></b>
+            </span>
+            <span>
+              Personas críticas{' '}
+              <b>
+                {t.personasCriticasAntes.toLocaleString('es-CO')} → <span className="ok-txt">{(t.personasCriticasAntes - t.personasQueBajan).toLocaleString('es-CO')}</span>
+              </b>
             </span>
           </div>
-          <div className="kpis">
-            <div>
-              <b>{t.zonasEnPlan}</b> zonas en el plan
+
+          {hayVuln && (
+            <div className="small impacto-vuln">
+              Salen de crítico: <b>{vb.menores_5}</b>/{vc.menores_5} niños &lt;5 · <b>{vb.adultos_mayores}</b>/{vc.adultos_mayores} mayores · <b>{vb.discapacidad}</b>/{vc.discapacidad} con discapacidad
             </div>
-            <div>
-              <b>{fmtCOP(t.costoPlan)}</b> inversión estimada
-            </div>
-            <div>
-              <b>{despues ? `−${Math.round(red)}%` : '—'}</b> personas en riesgo
-            </div>
+          )}
+
+          <div className="barra-wrap barras-mini">
+            <span className="small muted">Antes</span>
+            <BarraNiveles niveles={t.nivelesAntes} total={t.inmuebles} />
+            <span className="small muted">Después</span>
+            <BarraNiveles niveles={t.nivelesDespues} total={t.inmuebles} />
           </div>
         </div>
-        <div className="small muted">Antes</div>
-        <BarraNiveles niveles={t.nivelesAntes} total={t.inmuebles} />
-        <div className="small muted">Después del plan{!despues && ' · sin ejecutar'}</div>
-        <div className={despues ? undefined : 'barra-sin-ejecutar'}>
-          <BarraNiveles niveles={despues ? t.nivelesDespues : t.nivelesAntes} total={t.inmuebles} />
+      ) : (
+        <div className="barra-wrap">
+          <div className="row between small muted">
+            <span>Distribución actual de riesgo</span>
+            <span>
+              <b>{t.criticosAntes}</b> crít. · <b>{t.nivelesAntes.alto}</b> altos
+            </span>
+          </div>
+          <BarraNiveles niveles={t.nivelesAntes} total={t.inmuebles} />
         </div>
-        {!despues && <div className="small hint">Pulsa «Ejecutar plan» para ver el resultado</div>}
-      </details>
+      )}
     </div>
   )
 }

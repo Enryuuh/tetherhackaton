@@ -25,7 +25,7 @@
 
 ```
 🔴 ALERTA ROJA · Inundación
-Barranquilla Previene · {fecha}
+Previene Quilla · {fecha}
 
 Se esperan {lluvia3} mm en 72 h (percentil {p3}).
 {probLluvia} % de probabilidad de lluvia intensa.
@@ -66,7 +66,7 @@ Si hay más de un barrio en reubicación, se listan los dos primeros y «y N má
 
 ```
 🔴 ALERTA ROJA · Inundación
-Barranquilla Previene · 9 dic 2026, 6:00 p. m.
+Previene Quilla · 9 dic 2026, 6:00 p. m.
 
 Se esperan 118 mm en 72 h (percentil 96).
 80 % de probabilidad de lluvia intensa.
@@ -100,7 +100,7 @@ Cuando **no** hay alerta vigente, el bot no puede quedarse callado: tiene que de
 
 ```
 ✅ Sin alerta vigente
-Barranquilla Previene · {fecha}
+Previene Quilla · {fecha}
 
 El escenario climático de las próximas 72 h está por debajo
 del umbral de alerta (multiplicador {mult}).
@@ -193,7 +193,7 @@ Prototipo: no reemplaza las alertas oficiales.
 ## 5 · `/start` y `/ayuda`
 
 ```
-Barranquilla Previene · alertas de riesgo por barrio
+Previene Quilla · alertas de riesgo por barrio
 
 Este bot avisa cuando el clima de las próximas 72 h puede
 agravar la amenaza de inundación, deslizamiento o incendio
@@ -239,7 +239,7 @@ const alerta = (a, fecha, url) => {
   const cabecera = a.nivel === 'roja' ? '🔴 ALERTA ROJA' : '🟠 ALERTA NARANJA'
   return [
     `${cabecera} · ${esc(a.amenaza)}`,
-    `Barranquilla Previene · ${esc(fecha)}`,
+    `Previene Quilla · ${esc(fecha)}`,
     '',
     `${a.personas} personas en manzanas de riesgo alto o crítico`,
     `en ${a.barrios.length} barrios.`,
