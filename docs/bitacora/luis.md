@@ -19,6 +19,18 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-10 00:40 · Chat natural en Campo conectado al bot local QVAC y fuentes reales en Barranquilla
+- **Qué:**
+  - **Bot local QVAC en el chat de agendamiento de campo (`src/model/chatCampo.ts`, `src/components/VistaCampo.tsx`, `e259e13`):**
+    - **Para qué se usa QVAC aquí:** cuando el servidor local QVAC (`npm run ia`, Qwen3 4B en hardware propio) está encendido, el chat simulado de citas (WhatsApp/SMS/Llamada/Presencial) detecta `estadoQvac()` automáticamente, muestra la insignia **`✦ QVAC`** y usa el modelo local para **redactar en vivo las respuestas conversacionales del bot** al hogar (confirmación de visita, propuesta empática de reagendamiento y cierre de nueva fecha) manteniendo un tono cercano y sin enviar datos personales a la nube. La lógica de fechas, canal óptimo, Ley 1581 y cambio de estado de la cita (`confirmada`/`reprogramada`/`no_contactado`) sigue siendo 100 % determinista en código.
+    - **Respuestas naturales (sin sonar robótico):** si QVAC no está encendido (o tarda >4,5 s), responde al instante con un banco de variaciones cotidianas por inmueble (`chatCampo.ts`) y fechas humanas (*«viernes 11 de dic en la mañana»* en lugar de ISO), además de interpretar texto libre escrito por la familia (por ejemplo, si pide cambiar a la tarde).
+  - **Fuentes abiertas reales visibles solo en la vista «Barranquilla» (`76c6fd1`):** bloque desplegable «Ejemplo real · Datos abiertos oficiales (DANE · POT .gov.co · NASA)» con enlace a `FUENTES.md`, dejando intacta la vista **Sample** del reto.
+- **Por qué:** aprovechar el bot local QVAC también en el flujo de atención a familias del funcionario de campo, hacer la conversación de la demo realista y natural, y dejar trazabilidad visible de las fuentes abiertas reales en la pestaña Barranquilla.
+- **Archivos:** `src/model/chatCampo.ts`, `src/components/VistaCampo.tsx`, `src/model/model.test.ts`, `src/App.tsx`, `src/styles.css`, `docs/qvac.md`, `README.md`.
+- **Cómo probarlo:** `npm test` (133/133 en verde), `npm run build`; abrir `?vista=campo` con y sin `npm run ia` encendido y probar confirmar/reagendar o escribir libremente en el chat; cambiar el selector a `Barranquilla` para ver el bloque de fuentes reales.
+- **README actualizado:** «Estado actual» (133 tests, QVAC en planeación + chat de campo, y bloque de fuentes reales en Barranquilla) y `docs/qvac.md`.
+- **PR:** directo a `main` (`76c6fd1`, `e259e13`).
+
 ## 2026-12-10 00:25 · Historial de visitas del sample, responsive por pestaña y code-splitting
 - **Qué:**
   - **Historial de visitas previas (`fecha_ultima_visita`) en Campo (`9f756b1`):** en el sample oficial, 620 de 910 inmuebles ya tenían visita técnica previa (2021–2026) y 290 nunca habían sido visitados. Ahora `VistaCampo` muestra `Visitado AAAA-MM-DD` o **`Sin visita previa`** en cada fila y ficha, agrega filtro rápido **`Sin visita previa (290)`**, suma el alcance **`Sin visita (N)`** en el agendamiento por zona y adapta el texto del bot (primera visita preventiva vs. visita de seguimiento).

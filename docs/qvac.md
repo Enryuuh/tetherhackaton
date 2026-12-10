@@ -24,6 +24,14 @@
 
 **Privacidad (Ley 1581 de 2012):** las herramientas entregan solo agregados por zona: ningún teléfono ni fila de hogar llega al modelo. Y aunque llegara, no saldría del equipo.
 
+### Segundo uso en vivo: bot conversacional de agendamiento en Campo (`VistaCampo.tsx` + `src/model/chatCampo.ts`)
+
+En la vista de **Funcionario de Campo** (`?vista=campo`), la app comprueba en silencio `estadoQvac()` al abrirse:
+
+- **Para qué se usa QVAC:** cuando `npm run ia` está encendido, aparece la insignia **`✦ QVAC`** en el encabezado del chat simulado (WhatsApp/SMS/Llamada/Presencial) y Qwen3 4B **redacta en vivo las respuestas del bot a la familia** (confirmación cálida, propuesta de reagendamiento y cierre con nueva fecha) en tono cotidiano colombiano, sin enviar nada a la nube.
+- **Qué sigue siendo 100 % determinista en código:** la selección de canal óptimo, la restricción de Ley 1581 (`acepta_notificaciones`), el cálculo de fechas y la actualización del estado de la cita (`confirmada`, `reprogramada`, `no_contactado`) en Supabase/estado local.
+- **Respaldo instantáneo sin QVAC:** si QVAC está apagado o tarda más de 4,5 s, el simulador usa el banco de frases naturales por inmueble de `src/model/chatCampo.ts` con fechas humanas (*«viernes 11 de dic»*) y detección de intención sobre texto libre.
+
 ## Arquitectura: ruta de datos e inferencia
 
 ```

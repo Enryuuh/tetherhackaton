@@ -33,55 +33,21 @@ La app abre con el **sample oficial del reto** (`public/data/reto/`, sintético:
 
 ---
 
-## Resumen
+## Resumen ejecutivo
 
-### El problema del reto
-En Barranquilla, tres amenazas afectan viviendas y familias:
-- **Inundación por desbordamiento** en los arroyos del suroccidente, del suroriente y en la ribera del río.
-- **Deslizamiento** en las laderas del suroccidente, muchas veces con ocupación informal.
-- **Incendio de cobertura vegetal** en lotes con vegetación durante la temporada seca.
-
-La pregunta clave es **dónde intervenir, con qué medida y en qué orden**.
-
-### Qué construimos
-Una herramienta web que cruza datos de **amenaza, inmuebles y hogares** y arma un **plan de prevención por zona**. Cumple los tres requisitos del reto:
-
-| Requisito | Cómo lo resolvemos |
-|---|---|
-| **01 · Mapa interactivo** | Los 179 barrios oficiales del POT (capa U-17) se pintan según su riesgo promedio, así que ninguna zona queda en blanco: el único sin manzanas censadas (Villa San Carlos II) se marca como «sin datos». Encima va cada manzana expuesta, coloreada por nivel y con tamaño según sus personas. Las zonas se rotulan con su orden de prioridad. |
-| **02 · Riesgo explicable** | Puntaje de 0 a 100 por inmueble: **Riesgo = 100 × Amenaza × (peso · Vul. física + peso · Vul. social)**. Al hacer clic en un inmueble se ve su fórmula con números reales, qué factor pesa más y **de dónde sale cada dato** (oficial, dato abierto o estimado, con el código DANE de la manzana). Además se **contrasta con el mapa oficial de «Áreas en riesgo» del Distrito**: 22 de las 31 manzanas críticas caen en un área en riesgo oficial, 16 de ellas en riesgo alto o muy alto. |
-| **03 · Plan por zona** | Cada barrio recibe una medida, un orden de intervención, su costo y cuánto bajaría el riesgo. |
-
-**Qué entra en cada factor del riesgo:**
-- **Amenaza:** el tipo y su nivel.
-- **Vulnerabilidad física:** material de la construcción, informalidad y número de pisos. Una casa de un piso no tiene refugio ante una inundación.
-- **Vulnerabilidad social:** pobreza, niños y adultos mayores, hacinamiento y estrato.
-
-El riesgo es **explicable**: la herramienta no solo dice «este inmueble es crítico», muestra por qué.
+Una herramienta web que cruza datos de **amenaza, inmuebles y hogares** para responder las dos preguntas del reto con **riesgo explicable**, **plan priorizado por zona**, **agenda de campo con chat simulado + IA local QVAC** y **consulta ciudadana separada (`/consulta`)**.
 
 ### Pregunta 1: ¿Qué zonas atiendo primero, con qué medida y por qué?
 
-**Orden.** Las zonas se ordenan por *personas en riesgo*: el riesgo de cada inmueble multiplicado por la gente que vive en él. Primero va donde hay más personas en más peligro.
-
-**Medida.** Se decide con reglas claras según lo que domina el riesgo de la zona:
-
-| Medida | Cuándo se elige |
-|---|---|
-| **Reubicar** | Deslizamiento muy alto con ocupación informal, o viviendas informales sobre el cauce. Se reubican solo los críticos y el resto se mitiga. |
-| **Mitigar** | Amenaza alta. Se baja en la fuente: canalización de arroyos, muros de contención, limpieza de lotes y franjas cortafuego. Si el arroyo de la zona ya está canalizado según el Distrito, se propone mantenimiento del canal y no una canalización nueva. |
-| **Comunicar** | Amenaza media con hogares muy vulnerables: alerta temprana, simulacros y plan comunitario. |
-| **Vigilar** | Amenaza baja: monitoreo comunitario, sin costo para el plan (la app lo marca «Monitoreo sin costo»). |
-
-**Por qué.** Cada zona trae su razón escrita en lenguaje simple, sin fórmulas. Por ejemplo: *«Ladera muy inestable y 54% de las viviendas son informales: una obra no garantiza la seguridad. Se reubican los hogares en riesgo crítico y el resto de la zona se protege con obras»*. Los números de cada factor están en el panel de la zona.
+- **Orden:** por *personas-equivalentes en riesgo* (`Σ riesgo/100 × personas`), para intervenir primero donde más gente corre mayor peligro.
+- **Medida:** decidida por reglas transparentes (**Reubicar**, **Mitigar**, **Comunicar** o **Vigilar**; ver tabla técnica en la sección 2 · «03 · Plan por zona»).
+- **Por qué:** cada zona y cada inmueble explican su razón en lenguaje claro y muestran el peso de cada variable.
 
 ### Pregunta 2: ¿Cuántos inmuebles críticos bajarían de nivel?
 
-1. Se fija un **presupuesto** como porcentaje de lo que costaría atender todo, con atajos de 10, 25, 50 y 100%. La app dice para cuántas zonas alcanza y cuánto cuesta la siguiente.
-2. La herramienta financia las zonas en orden estricto de prioridad hasta que la siguiente no alcance. Así más presupuesto nunca da peor resultado.
-3. Al pulsar **«Ejecutar plan»** aplica a cada inmueble el efecto de su medida y recalcula el riesgo. Por ejemplo, mitigar una inundación baja la amenaza 55% y comunicar baja la vulnerabilidad social 40%.
-4. Muestra cuántos críticos bajan de nivel, la inversión, el porcentaje de personas en riesgo que se reduce y el mapa antes y después.
+El presupuesto se ajusta por porcentaje o monto en millones (atajos `10 %`, `25 %`, `50 %`, `100 %`) y financia las zonas en orden estricto de prioridad. Al pulsar **«Ejecutar plan»** se aplica el efecto de cada medida y se compara el antes y el después en cifras y en el mapa.
 
-Con los **datos reales** (7.812 manzanas del censo DANE 2018, amenazas oficiales del POT) hay **31 manzanas críticas, con 4.254 personas**. Atender todo costaría ≈ $120,6 mil M (costos referenciales). La primera zona, Villas de San Pablo, cuesta $35,3 mil M; por eso con 10 % o 25 % no se financia ninguna, y la app arranca en el primer atajo que sí la cubre (50 %). La Pregunta 1 muestra igual las 3 zonas prioritarias, porque el orden no depende del presupuesto.
+Con los **datos abiertos reales de Barranquilla** (7.812 manzanas DANE 2018 + amenazas oficiales POT) hay **31 manzanas críticas (4.254 personas)** y atender todo costaría ≈ $120,6 mil M (costos referenciales):
 
 | Presupuesto | Zonas | Críticas que bajan de nivel | Personas que salen de crítico | Personas en riesgo |
 |---|---|---|---|---|
@@ -90,46 +56,26 @@ Con los **datos reales** (7.812 manzanas del censo DANE 2018, amenazas oficiales
 | **50% ($60,3 mil M)** | **6** | **11 de 31** | **1.218** | **−15%** |
 | 100% ($120,6 mil M) | 51 | 31 de 31 | 4.254 | −37% |
 
-Con la semilla sintética (si no está el GeoJSON real) y 25% del presupuesto: 3 zonas, 40 de 89 críticos bajan de nivel y −14% de personas en riesgo. Cifras calculadas el 9 dic. 2026 con los pesos por defecto, año normal y todas las amenazas.
-
-### El clima real cambia el plan (NASA POWER)
-La amenaza de cada inmueble es **estructural** (dónde está). El **clima es el detonante**: con 25 años de datos diarios de NASA POWER para Barranquilla (lluvia, temperatura, humedad y viento, 2001–2026), la herramienta ajusta la amenaza según la fecha:
-- **Inundación** sube con la lluvia de los últimos 3 días (crecientes súbitas de los arroyos).
-- **Deslizamiento** sube con la lluvia acumulada de 30 días (suelo saturado en la ladera).
-- **Incendio** sube con la racha de días secos, el calor y el aire seco.
-
-Se elige la temporada con tres botones: **Año normal**, **Lluvias** (el mes más lluvioso, octubre típico, 233 mm) y **Sequía** (el mes más seco, marzo típico). En «Elegir otro mes o una fecha real» están las barras de lluvia mensual, una fecha exacta y los atajos «Peor aguacero» y «Más reciente». El plan y el ranking se recalculan solos.
-
-**Proyección a años futuros (2030, 2035, 2040, 2050).** Con la tendencia de los 25 años completos (2001–2025), el aguacero más fuerte de 3 días sube **+23 mm por década** y la lluvia máxima de 30 días **+78 mm por década** (ambas significativas, Mann–Kendall 90 %); la racha seca más larga se acorta 22 días por década. Proyectado a **2050**: inundación ×1,07 y deslizamiento ×1,08, y los inmuebles críticos pasan de **45 a 58** con el mismo sample. Es una extrapolación estadística (Theil–Sen), no un escenario oficial del IDEAM; detalle en «02c · Proyección climática».
-
-### Alertas y reportes ciudadanos (prototipos)
-- **¿A quién avisar?** Cuando el clima real supera lo normal, la app dice qué barrios y cuántas personas hay que alertar, y deja listo el mensaje para la comunidad. Con el peor aguacero registrado (30 de abril de 2026, 316 mm en 3 días): la amenaza sube 39 %. Hay alerta roja por inundación en 15 barrios (5.356 personas en manzanas de riesgo alto o crítico) y por deslizamiento en 22 barrios (25.979 personas), porque el suelo queda saturado tras 375 mm en 30 días.
-- **Reportes ciudadanos.** Cualquiera marca en el mapa un arroyo creciendo, una grieta o humo. El reporte aparece en la zona para que se inspeccione. Es una demostración: se guarda solo en el navegador.
-
-### ¿Quién paga? Financiamiento mixto
-No se le pide todo a la Alcaldía. En el paso 3, la app reparte el costo del plan elegido entre **público directo**, **banca de desarrollo y cooperación** (BID, FDN, Fondo Adaptación), **beneficiarios** (valorización, que ya pagó arroyos en Barranquilla) y **privado** (APP, operador de alcantarillado, cajas de compensación, aseguradoras).
-
-Con el plan completo (≈ $1,1 billones), solo ≈ 28% sale del presupuesto público. Prevenir ahorra ≈ $4 por cada $1 invertido (NIBS 2019; Banco Mundial 2019).
-
-Como la app **mide el resultado** (críticos que bajan de nivel), permite **pagar por resultados**: Colombia hizo el primer bono de impacto social de un país en desarrollo en 2017. Y su índice de lluvia de NASA POWER podría activar un **seguro paramétrico**. Detalle, fuentes y lo que falta verificar en [`docs/financiamiento.md`](docs/financiamiento.md).
+*(Las cifras del **sample oficial del reto** —910 inmuebles, 45 críticos, 14 zonas— están desglosadas por presupuesto en [`docs/respuestas-reto.md`](docs/respuestas-reto.md).)*
 
 ### Lo que nos diferencia
-- **Sirve para decidir, no solo para mostrar.** Moviendo el presupuesto o el peso entre lo físico y lo social, el plan se recalcula al instante. El jurado o la Alcaldía pueden probar sus propios criterios.
-- **Transparente.** Pesos, efectos y costos son supuestos visibles en la app y documentados. Nada es una caja negra.
-- **Funciona con cualquier dato.** Acepta GeoJSON o CSV con columnas distintas, así que se pueden cargar datos oficiales sin tocar código.
-- **Datos abiertos reales.** El script cruza el censo del DANE 2018 por manzana (7.812 manzanas habitadas), edificios de OpenStreetMap, las **amenazas oficiales del POT** (inundación U-11 y remoción en masa U-10), elevación del terreno, focos de calor de la NASA y cobertura vegetal.
-- **IA soberana:** el asistente corre con QVAC en hardware del Distrito, sin APIs en la nube; los datos de los hogares nunca salen del equipo.
-- **Rápido y sin dependencias:** web estática, sin servidor, publicable en Vercel con un link.
+- **Sirve para decidir, no solo para mostrar:** al mover el presupuesto, el clima (NASA POWER + proyección 2030–2050) o el peso físico/social, el plan se recalcula al instante.
+- **Transparente y sin caja negra:** pesos, efectos, fuentes y costos son visibles en la interfaz y probados con 133 tests unitarios.
+- **Privacidad real (Ley 1581):** hogares protegidos por RLS en Supabase, consulta ciudadana separada en `/consulta` solo con agregados, y notificaciones respetando `acepta_notificaciones = True`.
+- **IA 100 % local y soberana (QVAC):** Qwen3 4B corre en el portátil del Distrito sin APIs en la nube (asistente de planeación con herramientas + bot conversacional en Campo), compartible P2P con **Holesail**.
+- **Dos datasets separados:** **Sample** conserva intacto el dataset oficial del reto; **Barranquilla** demuestra el mismo modelo sobre datos abiertos reales (DANE, POT `barranquilla.gov.co`, NASA POWER/FIRMS, Copernicus y OSM).
 
 ### Estado actual
-**Documentos para el jurado (9 dic.):** [`docs/Previene-Quilla-respuestas-evaluacion.pdf`](docs/Previene-Quilla-respuestas-evaluacion.pdf) responde punto por punto los criterios del reto y del track QVAC (fuente editable en `docs/pdf/respuestas-evaluacion.html`, se exporta con Edge o Chrome «Imprimir a PDF»). Análisis de datos y líneas causales: [`docs/analisis-datos.md`](docs/analisis-datos.md). Importación de datos nuevos con IA local (lista, sin conectar a la interfaz): [`docs/importacion-datos.md`](docs/importacion-datos.md).
+**Documentos para el jurado:** [`docs/Previene-Quilla-respuestas-evaluacion.pdf`](docs/Previene-Quilla-respuestas-evaluacion.pdf) (9 páginas, fuente en `docs/pdf/respuestas-evaluacion.html`), [`docs/respuestas-reto.md`](docs/respuestas-reto.md), [`docs/analisis-datos.md`](docs/analisis-datos.md), [`docs/evaluacion-modelo.md`](docs/evaluacion-modelo.md) e [`docs/importacion-datos.md`](docs/importacion-datos.md).
 
-- ✅ **App completa y funcionando (132 tests en verde):** identidad visual **Previene Quilla** (logo vectorial claro/oscuro en `public/marca/`), dos vistas principales independientes (**Planeación del riesgo** y **Funcionario de campo** en `?vista=campo`), tema claro por defecto (Positron) con selector Claro/Oscuro, **code-splitting por vista con `React.lazy` + `Suspense`** (`index.js` reducido −56 % a **99,8 kB**, 33,8 kB gzip; `/consulta` y `?vista=campo` no descargan MapLibre GL hasta abrir el mapa) y **responsive revisado en todas las pestañas** (`content-visibility: auto` y `overscroll-behavior: contain`), mapa optimizado (carga bajo demanda y caché en memoria para GeoJSON pesados del POT, `preconnect` a CARTO y escape HTML contra DOM XSS) aislado a Barranquilla con **179 barrios oficiales (POT U-17)** y 3 modos (**Hexágonos**, **Puntos**, **Calor y cauces**), presupuesto editable por monto o porcentaje siempre a la vista, amenaza y calendario climático NASA POWER (con proyección a años futuros) plegados en «Escenario», detalle inmediato por inmueble al hacer clic, desglose «Qué mejoró» al ejecutar el plan y exportación CSV. **Interfaz sobria (9 dic.):** panel izquierdo plegable, «Metas» como desplegable, peso Vf/Vs y supuestos dentro de «Escenario», panel de zona minimalista con «Mostrar detalle del plan», y al ejecutar el plan una tarjeta de resultado más una tarjeta encima de cada zona atendida. **Alertas por temporada** (`src/model/temporadas.ts`): panel «Temporada» con mensaje por zona y herramienta `alertas_temporada` del asistente QVAC. **Consulta ciudadana (`/consulta`):** buscador grande por barrio, calle o carrera (sin exponer direcciones individuales), botón **Desplegar mapa** junto al buscador (mapa cargado bajo demanda), modo claro/oscuro, responsive móvil y recomendaciones en letra grande (Atkinson Hyperlegible Next). **Roles (reto: dos roles con accesos distintos):** la herramienta interna (`/` y `?vista=campo`) siempre pide acceso de funcionario («Entrar como funcionario de prueba» en un clic o Supabase Auth); las filas de hogares solo llegan con sesión real (RLS). **Funcionario de campo minimalista:** selector **`Por inmueble` | `Por zona`** (agendamiento individual, en lote o de toda una zona por críticos, sin visita previa o pendientes), historial real de **`fecha_ultima_visita`** del sample (620 ya visitados y 290 sin visita previa con filtro directo), agente determinista de canal que respeta Ley 1581, y **chat interactivo simulado** estilo WhatsApp/SMS/llamada/presencial usando el número del sample, con indicador del bot escribiendo, distinción entre primera visita y seguimiento, y simulación de respuesta del hogar (confirmación inmediata, negativa con reagendamiento editable o escalamiento al canal de respaldo).
-- ✅ **Sample del reto 100% ubicado en barrios reales:** los 910 inmuebles limpios (14 zonas) caen al 100% dentro de barrios reales de Barranquilla (`public/data/reto/ubicacion_barranquilla.json`).
-- ✅ **Supabase + FastAPI (`api/`):** base instalada en `miclpsqgufsnvmuoqtzk` con 1.220 hogares, `visitas`, `envios_alerta` y `citas` protegidas por RLS (`privado.es_funcionario()`), más servicio FastAPI (`/api/v1/*`, Swagger en `/docs`) y agente determinista de recomendación de canal para citas de campo.
-- ✅ **IA 100 % local con QVAC (track QVAC by Tether):** «✦ Asistente IA local» con Qwen3 4B corriendo en el portátil (`npm run ia`, servidor QVAC compatible con OpenAI). Responde sobre el plan usando el modelo de la app como herramientas (no inventa cifras) y se comparte P2P con **Holesail** (Pears) a equipos de campo. Arquitectura, ruta de datos e instalación: [`docs/qvac.md`](docs/qvac.md).
-- ✅ **Datos reales de Barranquilla:** 7.812 manzanas DANE 2018 con amenazas oficiales del POT (U-10/U-11) y barrios U-17.
-- ⏳ Pendiente: conectar Vercel al repo desde `main`, verificar cifras finales del pitch y ensayar la demo antes del congelamiento del 10 de diciembre a la 1:00 p. m.
+- ✅ **App web completa y optimizada (133 tests en verde):** identidad **Previene Quilla** (`public/marca/`), tema claro por defecto (Positron) + modo oscuro, **code-splitting con `React.lazy` + `Suspense`** (`index.js` reducido −56 % a **101 kB**, `/consulta` y `?vista=campo` no cargan MapLibre GL hasta abrir el mapa), responsive en escritorio/tablet/móvil y mapa con carga bajo demanda de capas POT.
+- ✅ **Planeación del riesgo (`/`):** presupuesto editable por monto o %, escenario climático NASA POWER + proyección 2030–2050, 3 vistas del mapa (**Hexágonos**, **Puntos**, **Calor y cauces**), detalle inmediato por inmueble, alertas por lluvia/temporada, tarjetas de impacto «Qué mejoró» al ejecutar el plan y exportación CSV.
+- ✅ **Funcionario de campo minimalista (`?vista=campo`):** agendamiento **Por inmueble** y **Por zona** (críticos, sin visita previa o pendientes), historial real de `fecha_ultima_visita` del sample (620 ya visitados y 290 sin visita previa), agente determinista de canal (Ley 1581 + estrato + SISBÉN + riesgo) y **chat interactivo simulado** (`src/model/chatCampo.ts`) con respuestas naturales, confirmación/reagendamiento y **conexión en vivo al bot local `✦ QVAC`**.
+- ✅ **Consulta ciudadana independiente (`/consulta`):** buscador por barrio, calle o carrera (sin direcciones exactas ni datos personales), botón **Desplegar mapa** bajo demanda, modo claro/oscuro y recomendaciones en letra grande (`Atkinson Hyperlegible Next`).
+- ✅ **Acceso por rol, Supabase + FastAPI (`api/`):** `/` y `?vista=campo` piden acceso de funcionario (Supabase Auth o acceso de prueba en un clic); base instalada en `miclpsqgufsnvmuoqtzk` (`hogares`, `visitas`, `envios_alerta` y `citas` con RLS) + API REST FastAPI (`/api/v1/*`, Swagger en `/docs`).
+- ✅ **IA 100 % local con QVAC + Holesail:** Qwen3 4B local (`npm run ia`) en el **Asistente de planeación** (tool calling sobre el modelo determinista) y en el **chat de agendamiento de Campo** (`✦ QVAC`, redacción natural de respuestas con respaldo instantáneo sin QVAC). Detalle en [`docs/qvac.md`](docs/qvac.md).
+- ✅ **Sample + Barranquilla real:** 910 inmuebles del sample ubicados 100 % en barrios reales (`ubicacion_barranquilla.json`) y vista separada **Barranquilla** con 7.812 manzanas reales y bloque desplegable de fuentes abiertas ([`FUENTES.md`](public/data/real/FUENTES.md)).
+- ⏳ **Pendiente:** conectar Vercel desde `main`, ensayar la demo y cerrar entrega en DoraHacks.
 
 > El detalle técnico de cada parte está en las secciones siguientes.
 
@@ -170,15 +116,9 @@ Una SPA con tres piezas:
 - Al pasar el mouse sobre un barrio o un punto se ve su resumen. Al hacer clic se abre su explicación.
 - El botón **«Ejecutar plan»** está sobre el mapa para que siempre quede a la vista. Antes de pulsarlo, la Pregunta 2 muestra «¿?» en lugar de un 0.
 
-**Identidad visual:** una sola familia tipográfica, Archivo (Google Fonts; sin internet se usa la del sistema). Va condensada y pesada en titulares y cifras, de ancho normal en el texto, siempre en minúscula de oración. Usa los colores del hackathon (navy, verde, amarillo) y curvas de nivel tenues de fondo. La pieza distintiva es una **regla de nivel** junto a la Pregunta 2, como las que miden los arroyos: el agua marca las manzanas críticas que quedan y baja al ejecutar el plan. En el celular el mapa va primero, luego las dos preguntas y después el panel.
+**Identidad visual:** marca **Previene Quilla** (`public/marca/`), tema claro por defecto (Positron) con selector Claro/Oscuro, y tipografía por tarea: **Inter** (interfaz), **Inter Tight** (títulos y cifras), **JetBrains Mono** (fórmulas y códigos) y **Atkinson Hyperlegible Next** (lectura ciudadana). En móvil el mapa va primero, luego los controles y el panel.
 
-**Panel lateral en tres pasos**, con preguntas simples:
-1. **¿Qué temporada?** Año normal / Lluvias / Sequía, o un mes o una fecha real.
-2. **¿Qué amenaza?** Todas / Inundación / Deslizamiento / Incendio. Una sola opción a la vez, con el número de manzanas expuestas a cada una.
-3. **¿Cuánto presupuesto hay?** En porcentaje del costo total, con lo que alcanza.
-
-Debajo está el **orden de intervención**, con buscador de barrio, filtro por localidad y exportación a CSV. Los pesos, la carga de archivos y los supuestos están en «Ajustes avanzados».
-- Al hacer clic en una zona o un inmueble se abre su explicación.
+**Panel lateral compacto:** presupuesto siempre visible (editable por porcentaje o monto en millones), **«Escenario»** desplegable (amenaza, calendario climático NASA POWER con proyección 2030–2050, peso Vf/Vs y supuestos), **«Metas»** desplegable e índice de **Zonas / Inmuebles** con buscador, filtro por localidad y exportación CSV. Al hacer clic en una zona o inmueble se abre su explicación inmediata.
 
 ### 02 · Riesgo explicable (0 a 100)
 
@@ -238,7 +178,7 @@ En el panel de clima, «Proyección a años futuros» (`src/model/proyeccion.ts`
 
 Limitación: es una extrapolación de la historia local, no un escenario de emisiones (IPCC / IDEAM). La gráfica muestra la banda de confianza y la tabla marca qué tendencias son significativas. El asistente de IA local también responde con esta proyección (herramienta `proyeccion_clima`).
 
-### 02c · Alertas tempranas y reportes ciudadanos (prototipos)
+### 02d · Alertas tempranas y reportes ciudadanos (prototipos)
 - **Regla de alerta** ([`src/model/alertas.ts`](src/model/alertas.ts)):
   - Una amenaza entra en alerta cuando su multiplicador climático es ≥ 1,15 (**naranja**) o ≥ 1,3 (**roja**), es decir, cuando la lluvia o la sequía están muy por encima de lo normal.
   - Se avisa a los barrios con inmuebles en riesgo **alto o crítico** para esa amenaza, ordenados por críticos y personas.
@@ -311,7 +251,7 @@ La app carga `public/data/real/inmuebles.geojson` si existe y, si no, la semilla
 - **No disponibles como dato abierto:** microzonificación sísmica de Barranquilla y estudio geotécnico por lote. Se documentan como límite; no se ingieren.
 - **Barrio por cercanía:** 177 manzanas (26.326 personas) no caen dentro de ningún polígono de barrio del POT y se asignan al más cercano (`fuente_barrio = POT-U17-cercano`). El panel de zona lo avisa cuando pasa en el 10 % o más de sus manzanas: Villas de San Pablo (71 de 98, 18.552 personas), Las Granjas (38 de 54), Juan Mina, El Pueblo, Siape, Los Ángeles I y El Golfo.
 - **Contraste con el Distrito:** 22 de las 31 manzanas críticas caen en «Áreas en riesgo» oficiales, 16 de ellas en riesgo alto o muy alto. Las 9 restantes son de incendio, que el mapa oficial no cubre.
-- Verificado con `npm test` (67/67) y `npm run build`.
+- Verificado con `npm test` (133/133) y `npm run build`.
 
 **Funciona con cualquier dataset.** [`src/data/adapter.ts`](src/data/adapter.ts) normaliza GeoJSON o CSV con nombres de columna distintos, por ejemplo `NOMBRE_BARRIO`, `NIVEL_AMENAZA = "Alta"` o `AMENAZA = "Remoción en masa"`. Desde la UI se puede cargar un archivo nuevo en «Ajustes avanzados» → «⬆ Cargar otros datos».
 
@@ -321,56 +261,59 @@ La app carga `public/data/real/inmuebles.geojson` si existe y, si no, la semilla
 
 ```
 src/
-  data/schema.ts        Esquema interno (Inmueble, niveles, medidas)
-  data/adapter.ts       Normaliza cualquier GeoJSON/CSV al esquema
-  model/risk.ts         Riesgo 0–100 y su desglose explicable
-  model/measures.ts     Reglas de decisión, efectos y costos de las medidas
-  model/prioritize.ts   Agregación por zona, prioridad, presupuesto y antes/después
-  model/clima.ts        Cruce con NASA POWER: acumulados, percentiles y multiplicadores por fecha
-  components/ClimaPanel.tsx  Selector de escenario climático (mes típico, fecha, atajos)
-  model/model.test.ts   Tests unitarios (27)
-  components/Map.tsx         Mapa MapLibre (barrios, puntos por nivel, insignias de zona, alertas, reportes)
-  components/iconos.tsx      Iconos propios (amenaza, medida, reportes) para el mapa y la interfaz
-  components/KeyAnswers.tsx  Tarjetas de las dos preguntas del reto
-  components/ZonePanel.tsx   Detalle de zona y desglose por inmueble
-  App.tsx               Estado, controles, ranking, exportación
-  data/reto.ts          Lectura y limpieza del sample del reto, zonas, resumen de hogares, visitas
-  data/supabase.ts      Cliente Supabase (Auth + PostgREST con fetch, sin SDK)
-  data/reto.test.ts     Tests del sample del reto
-  model/costeoReto.ts   Costeo con costos_referencia.csv
-  model/lluvia.ts       Alerta temprana por lluvia sobre el umbral de cada zona
-  components/Login.tsx       Acceso de funcionario (Supabase Auth)
-  components/AlertaLluvia.tsx  ¿A quién avisar? + envío simulado con auditoría
-public/data/reto/       Sample oficial del reto (+ hogares_resumen.csv, agregado y público)
-data/privado/           hogares.csv con filas por hogar: NO se publica (tests y semilla)
+  data/schema.ts         Esquema interno (Inmueble, niveles, medidas)
+  data/adapter.ts        Normaliza cualquier GeoJSON/CSV al esquema
+  data/reto.ts           Lectura y limpieza del sample, zonas, resumen de hogares, vías y visitas
+  data/importar.ts       Módulo de importación y fusión con validación y conflictos
+  data/supabase.ts       Cliente Supabase (Auth + PostgREST con fetch, sin SDK)
+  model/risk.ts          Riesgo 0–100 y desglose explicable
+  model/measures.ts      Reglas de decisión, efectos y costos
+  model/prioritize.ts    Agregación por zona, prioridad, presupuesto y antes/después
+  model/evaluacion.ts    Evaluación estadística (Monte Carlo, Spearman, sensibilidad)
+  model/clima.ts         Cruce con NASA POWER (acumulados, percentiles, multiplicadores)
+  model/proyeccion.ts    Proyección climática 2030–2050 (Theil–Sen y Mann–Kendall)
+  model/temporadas.ts    Alertas por temporada climática (seca / lluvias)
+  model/costeoReto.ts    Costeo con costos_referencia.csv
+  model/lluvia.ts        Alerta temprana por lluvia horaria sobre umbral
+  model/agendamiento.ts  Agente determinista de canal (Ley 1581, estrato, SISBÉN, riesgo)
+  model/chatCampo.ts     Respuestas naturales del chat de campo + conexión opcional a QVAC
+  ia/qvac.ts             Cliente local de QVAC (Qwen3 4B, OpenAI-compatible con streaming)
+  ia/herramientas.ts     Herramientas del asistente de planeación sobre el modelo determinista
+  components/Map.tsx           Mapa MapLibre (hexágonos, puntos, calor/cauces, POT, 3D)
+  components/VistaCampo.tsx    Vista minimalista del Funcionario de Campo (por inmueble/zona + chat)
+  components/VistaPublica.tsx  Consulta ciudadana (/consulta, búsqueda por calle/barrio + mapa)
+  components/Asistente.tsx     Panel flotante del Asistente IA local (QVAC)
+  components/ZonePanel.tsx     Detalle de zona e inmueble + registro de visitas
+  components/KeyAnswers.tsx    Tarjetas de las dos preguntas y desglose «Qué mejoró»
+  components/ClimaPanel.tsx    Calendario climático y proyección a años futuros
+  components/Login.tsx         Pantalla de acceso de funcionario (Supabase Auth + modo prueba)
+  App.tsx                Orquestador principal con code-splitting (React.lazy + Suspense)
+api/                     Servicio REST en FastAPI (/api/v1/*, Swagger en /docs) sobre Supabase
+public/marca/            Logos vectoriales oficiales Previene Quilla (claro/oscuro/icono)
+public/data/reto/        Sample oficial del reto (+ hogares_resumen.csv público)
+public/data/real/        Datos abiertos reales de Barranquilla (DANE, POT, NASA, OSM)
+data/privado/            hogares.csv con filas por hogar: NO se publica (solo tests y semilla)
 supabase/
-  migrations/           Esquema con RLS (funcionarios, hogares, hogares_resumen, visitas, envios_alerta)
-  seed.sql              Los 1.220 hogares del sample
-  instalar.sql          Migración + semilla en un solo archivo para el SQL Editor
-docs/
-  bitacora/             Registro de cambios por rol (uno por integrante)
-  investigacion/        Costos, efectividad de las medidas, caso de uso y respaldo de la demo
-  arquitectura-demo.md  Propuesta de arquitectura y flujo para la presentación
-  motor-decisiones.md   Explicación técnica del modelo y sus límites
-bot/                    Diseño y contratos del servicio de alertas (sin código ejecutable)
-AGENTS.md               Reglas de trabajo para agentes de IA (CLAUDE.md y GEMINI.md lo importan)
-scripts/
-  seed.mjs              Generador de datos semilla
-  build_data.py         Pipeline de datos reales → public/data/real/
+  migrations/            Esquema con RLS (funcionarios, hogares, hogares_resumen, visitas, envios_alerta, citas)
+  seed.sql               Los 1.220 hogares del sample
+  instalar.sql           Migración completa + semilla en un solo archivo para SQL Editor
+docs/                    Entregables, evaluación, análisis causal, QVAC, PDF jurado y bitácoras
+bot/                     Diseño y contratos de servicio de alertas por Telegram (sin código)
+scripts/                 seed.mjs, build_data.py, clima_nasa_power.mjs y generadores de entregables
 ```
 
-**Stack:** Vite · React 19 · TypeScript · MapLibre GL (basemap CARTO Dark Matter, sin API key) · Vitest · Supabase (Postgres + Auth + RLS). El modelo corre en el cliente; Supabase solo guarda lo protegido (hogares, visitas, auditoría de alertas). Se despliega como sitio estático en Vercel.
+**Stack:** Vite 8 (Rolldown) · React 19 · TypeScript 7 · MapLibre GL 6 (CARTO Positron claro por defecto + Dark Matter en modo oscuro, sin API key) · Vitest 5 · Supabase (Postgres + Auth + RLS) · FastAPI (`api/`) · QVAC + Holesail (IA local). El modelo corre en el cliente; Supabase guarda lo protegido (`hogares`, `visitas`, `envios_alerta`, `citas`). Se despliega como sitio estático en Vercel.
 
 ### Base de datos (Supabase) y privacidad
 
 - **Proyecto:** `miclpsqgufsnvmuoqtzk` (`https://miclpsqgufsnvmuoqtzk.supabase.co`).
-- **Dos roles:** consulta pública (sin cuenta: zonas y agregados) y funcionario (inicia sesión; ve inmuebles, hogares, registra visitas y envía alertas).
-- **Ley 1581 de 2012:** las filas por hogar (teléfono enmascarado, canal, autorización) solo se leen con sesión de funcionario (RLS). Al público solo llega `hogares_resumen` (tabla de solo lectura), agregado por inmueble; da los mismos puntajes que las filas completas (test en `src/data/reto.test.ts`).
-- **Mensajes** solo a hogares con `acepta_notificaciones = true`; cada envío queda en `envios_alerta` (quién, cuándo, cuántos, canal). El envío es simulado: los teléfonos del sample son ficticios.
-- **Estado:** instalado y cargado (1.220 hogares). Security Advisor de Supabase sin errores ni avisos; sin sesión, las tablas protegidas responden 401.
+- **Dos roles separados:** la **consulta ciudadana** vive en `/consulta` (sin cuenta, solo agregados por barrio); la herramienta interna (`/` y `?vista=campo`) siempre pide acceso de **funcionario** (sesión Supabase o acceso de prueba en un clic).
+- **Ley 1581 de 2012:** las filas por hogar (teléfono enmascarado, canal, autorización) solo se leen con sesión real de funcionario (RLS). Al público solo llega `hogares_resumen` (tabla agregada de solo lectura), que produce los mismos puntajes (verificado en `src/data/reto.test.ts`).
+- **Mensajes y citas:** las notificaciones digitales solo se permiten para hogares con `acepta_notificaciones = true`; las citas quedan en `public.citas` y los envíos en `public.envios_alerta`. Todo envío es simulado con teléfonos ficticios del sample.
+- **Estado:** instalado y cargado (1.220 hogares). Security Advisor de Supabase sin errores ni avisos; sin sesión, las tablas protegidas responden `401`.
 - **Instalar en un proyecto nuevo:** pegar `supabase/instalar.sql` en Supabase → SQL Editor → Run. Crear la cuenta del funcionario en Authentication (con el registro abierto apagado) y autorizarla:
   `insert into public.funcionarios (user_id) select id from auth.users where email = '<correo>';`
-- **Sin Supabase** (sin variables o sin internet) la app sigue funcionando con los datos estáticos y el funcionario entra en modo demo, sin filas de hogares.
+- **Sin Supabase** (sin variables o sin internet) la app funciona igual con datos estáticos y acceso de prueba, sin filas de hogares.
 
 ### Correr localmente
 
@@ -508,7 +451,7 @@ git push origin pulido/<tu-nombre>
 - [ ] Exportar el plan también en **PDF** (hoy solo hay CSV).
 - [ ] Carga de archivos: mensajes claros cuando el archivo no sirve y mostrar cuántas filas se leyeron o descartaron.
 - [ ] Rendimiento con los datos reales (miles de inmuebles): que mover los sliders no se trabe (memoización, *debounce*).
-- [ ] Separar el bundle: cargar MapLibre aparte para que la página abra más rápido (hoy pesa > 500 kB).
+- [x] Separar el bundle: cargar MapLibre aparte para que la página abra más rápido (code-splitting con `React.lazy` + `Suspense`, `index.js` bajó −56 % a 101 kB).
 - [ ] Guardar en la URL el presupuesto, los pesos y la zona elegida, para compartir un escenario con un link.
 - [ ] Diseño visual y UX con libertad (colores, tipografía, layout, tarjetas, paneles, controles), **salvo el mapa** (`Map.tsx` y sus estilos, que siguen con Luis). Verificar en proyector, laptop y celular.
 - [ ] Pedirle a Luis cualquier cambio de diseño que necesite tocar el mapa.
@@ -568,7 +511,7 @@ git push origin pulido/<tu-nombre>
 ---
 
 ## 7. Próximos pasos
-- Reemplazar la semilla por datos reales y los costos referenciales por costos oficiales.
-- Polígonos reales de barrios y manzanas en el mapa.
-- Escenarios de La Niña o El Niño y pronóstico (no solo histórico) para anticipar la próxima temporada.
-- Exportar el plan en PDF para la Oficina de Gestión del Riesgo.
+- Publicar en Vercel desde `main` y calibrar los costos referenciales de la vista Barranquilla con obras reales del SECOP.
+- Conectar a la interfaz el módulo de importación con IA local (`src/data/importar.ts` + `src/ia/importarIA.ts`) para ingestar nuevos catastros/censos sin código.
+- Empaquetar capas pesadas del POT en **PMTiles** y habilitar modo **PWA offline-first** para brigadas de campo en zonas sin señal.
+- Exportar el plan en PDF para la Oficina de Gestión del Riesgo e integrar pronóstico meteorológico a 72 h (Open-Meteo / IDEAM).
