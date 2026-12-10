@@ -1109,3 +1109,7 @@ No se editó `docs/pitch.md`, porque es de Steven. Correcciones sugeridas, con l
 ## 2026-12-09 · Logo nuevo en la pantalla de acceso
 
 - `Login.tsx` usaba todavía el PNG viejo (`previene-quilla.png`); ahora muestra el logo vectorial nuevo (`previene-quilla.svg` o `-dark.svg` según el tema), igual que la cabecera. Aviso a Maxy: toca `Login.tsx` y `.login-logo` en `styles.css`.
+
+## 2026-12-09 · Deck de 5 diapositivas para el jurado
+
+- `docs/Previene-Quilla-evaluacion.pptx`: portada con cifras clave, datos (limpieza y hallazgos), el modelo explicado (fórmula, pesos, por qué multiplicar, ejemplo INM-00656), mapa y plan (preguntas 1 y 2, costos del CSV, gráfico por presupuesto) y dónde está integrada la IA QVAC (asistente, bot de campo, importador, Holesail). Cada diapositiva lleva notas para el presentador.
