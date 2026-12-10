@@ -165,14 +165,16 @@ export default function VistaCampo({ inmuebles, hogares, citas, sesionEmail, onV
   const timersRef = useRef<number[]>([])
   const chatEndRef = useRef<HTMLDivElement | null>(null)
 
-  // Detecta silenciosamente si el bot local QVAC está corriendo para redactar respuestas en vivo
+  // Al abrir el chat, detecta en silencio si el bot local QVAC está corriendo para redactar respuestas en vivo
+  const chatAbierto = chat !== null
   useEffect(() => {
+    if (!chatAbierto || iaLista) return
     let vivo = true
     estadoQvac().then((r) => vivo && setIaLista(r.ok))
     return () => {
       vivo = false
     }
-  }, [])
+  }, [chatAbierto, iaLista])
 
   const limpiarTimers = () => {
     for (const t of timersRef.current) window.clearTimeout(t)

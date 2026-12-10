@@ -7,7 +7,7 @@ Este archivo es para cualquier agente de IA (Claude Code, Cursor, Copilot, Codex
 1. Pregunta (o identifica por la rama actual con `git branch --show-current`) **para qué integrante trabajas**. Cada rama `pulido/<nombre>` corresponde a un rol (sección 2).
 2. Si estás en `main`, **no edites nada** (salvo que trabajes para Luis, ver «Git»): cámbiate a la rama del integrante (`git checkout pulido/<nombre>`).
 3. Trae lo último: `git pull origin main`.
-4. Lee las tareas de ese integrante en `README.md` (sección 5, «Reparto») y su bitácora en `docs/bitacora/<nombre>.md` para saber qué se hizo ya. Trabaja en esas tareas, no en otras.
+4. Lee las tareas de ese integrante en [`docs/equipo.md`](docs/equipo.md) («Reparto») y su bitácora en `docs/bitacora/<nombre>.md` para saber qué se hizo ya. Trabaja en esas tareas, no en otras.
 
 ## 1. Reglas generales (todos los roles)
 
@@ -27,7 +27,7 @@ Este archivo es para cualquier agente de IA (Claude Code, Cursor, Copilot, Codex
 Todo lo que se agregue o cambie **se documenta en el mismo PR**, para que el trabajo quede unificado y rastreable por rol:
 1. **Bitácora del rol:** agrega una entrada arriba de todo en `docs/bitacora/<nombre>.md` con fecha, qué, por qué, archivos, cómo probarlo, sección del README actualizada y link del PR. Sigue el formato que está en ese archivo.
 2. **README actualizado:** si el cambio afecta algo que el README describe (funcionalidad, fórmula, supuestos, datos, archivos, comandos, arquitectura), actualiza **esa sección** en el mismo PR. El README siempre debe describir la app tal como está en `main`.
-3. **Tareas:** marca `[x]` en tus tareas de la sección 5 del README. Si aparece una tarea nueva, agrégala en tu lista.
+3. **Tareas:** marca `[x]` en tus tareas de `docs/equipo.md`. Si aparece una tarea nueva, agrégala en tu lista.
 4. **Conflictos en Markdown:** cada uno escribe en su bitácora y en sus casillas. Si dos tocan la misma sección del README, al hacer `git pull origin main` conserva **ambos** cambios.
 5. Un PR sin entrada en la bitácora o con el README desactualizado **no se une**. El agente debe recordárselo al integrante antes del commit.
 
@@ -69,7 +69,7 @@ Todo lo que se agregue o cambie **se documenta en el mismo PR**, para que el tra
 | `pulido/steven` | Steven | Validación, contenido y pitch | `docs/pitch.md`, `docs/jurado.md`, sección 1 de `README.md` |
 | `pulido/pimienta` | Pimienta | Investigación de referencias y plan de respaldo | `docs/investigacion/*`, `public/data/referencia/*` |
 
-Además de sus archivos, **todos** pueden editar: su bitácora `docs/bitacora/<nombre>.md`, sus casillas (`[ ]` → `[x]`) en la sección 5 del `README.md` y la sección del README que describa lo que cambiaron.
+Además de sus archivos, **todos** pueden editar: su bitácora `docs/bitacora/<nombre>.md`, sus casillas (`[ ]` → `[x]`) en `docs/equipo.md` y la sección del README que describa lo que cambiaron.
 
 ### Luis · modelo, tests y diseño del mapa
 - Cada cambio en `src/model/` va con su test en `src/model/model.test.ts`.
@@ -106,7 +106,7 @@ Además de sus archivos, **todos** pueden editar: su bitácora `docs/bitacora/<n
 ## 3. Contexto técnico actual (léelo antes de cambiar datos, modelo o base de datos)
 
 ### Reto «Territorio Previene» y los dos datasets
-- El reto del evento (documento «Hackaton Territorios Inteligentes - Reto Prevención del Riesgo v3») entrega un **sample oficial** que la app **debe** usar. **Requisito 1 del reto:** cargarlo y limpiarlo (duplicados, coordenadas invertidas, vacíos y barrios inconsistentes). Lo hace `limpiarReto()` en `src/data/reto.ts` cada vez que la app abre, y el paso 1 de la app muestra el informe: 5 duplicados quitados, 3 coordenadas invertidas corregidas (INM-00067, INM-00142, INM-00259), 6 barrios en mayúsculas normalizados, 37 vacíos imputados y marcados «sin dato», y 41 construcciones de 2026 detectadas. Los tests de `src/data/reto.test.ts` fijan esas cifras: si cambias la limpieza, deben seguir dando lo mismo o actualizarse con su porqué. Está en `public/data/reto/`: `inmuebles.csv` (887 filas tras limpiar), `zonas_amenaza.geojson` (14 zonas), `eventos_historicos.csv`, `estaciones_lluvia.csv`, `lluvia_horaria_sep2026.csv`, `costos_referencia.csv`, `diccionario_de_datos.csv` y `hogares_resumen.csv` (generado).
+- El reto del evento (documento «Hackaton Territorios Inteligentes - Reto Prevención del Riesgo v3») entrega un **sample oficial** que la app **debe** usar. **Requisito 1 del reto:** cargarlo y limpiarlo (duplicados, coordenadas invertidas, vacíos y barrios inconsistentes). Lo hace `limpiarReto()` en `src/data/reto.ts` cada vez que la app abre, y el paso 1 de la app muestra el informe: 5 duplicados quitados, 3 coordenadas invertidas corregidas (INM-00067, INM-00142, INM-00259), 6 barrios en mayúsculas normalizados, 37 vacíos imputados y marcados «sin dato», y 41 construcciones de 2026 detectadas. Los tests de `src/data/reto.test.ts` fijan esas cifras: si cambias la limpieza, deben seguir dando lo mismo o actualizarse con su porqué. Está en `public/data/reto/`: `inmuebles.csv` (915 filas en bruto, 910 tras limpiar), `zonas_amenaza.geojson` (14 zonas), `eventos_historicos.csv`, `estaciones_lluvia.csv`, `lluvia_horaria_sep2026.csv`, `costos_referencia.csv`, `diccionario_de_datos.csv` y `hogares_resumen.csv` (generado).
 - La app abre con el sample (selector «Datos» en el encabezado). Barranquilla con datos reales (`public/data/real/`) queda como segunda opción.
 - Cómo se cumple cada requisito del reto: tabla en `README.md`, sección «Reto «Territorio Previene»: cómo cumplimos».
 - Entregables generados: `docs/entregables/` (`resultados_riesgo_inmuebles.csv`, `plan_prevencion_por_zona.csv`, `resumen.json`), con `npm run entregables`. Documentos: `docs/modelo-riesgo.md`, `docs/plan-prevencion.md`, `docs/integracion.md`.
@@ -128,7 +128,7 @@ Además de sus archivos, **todos** pueden editar: su bitácora `docs/bitacora/<n
 - **Proyecto:** `miclpsqgufsnvmuoqtzk` · URL `https://miclpsqgufsnvmuoqtzk.supabase.co`.
 - **Variables** (en `.env.local`, que no se sube, y en Vercel): `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`. Plantilla en `.env.example`. Tras cambiarlas, reinicia `npm run dev`.
 - **Esquema:** `supabase/migrations/20261209120000_privacidad_hogares.sql` y `20261209130000_resumen_tabla_esquema_privado.sql` (corrige las alertas del Security Advisor). Ambas se pueden volver a correr. `supabase/seed.sql` carga los 1.220 hogares y recalcula el resumen. `supabase/instalar.sql` = las dos migraciones + la semilla, para pegar en el SQL Editor de un proyecto nuevo.
-- **Estado (9 dic.):** instalado en el proyecto, con 1.220 hogares (4.560 personas, 887 inmuebles). Security Advisor sin errores ni avisos. Verificado con la clave publicable: sin sesión, `hogares`, `visitas`, `envios_alerta` y `funcionarios` responden 401, y `hogares_resumen` es idéntico a `hogares_resumen.csv`.
+- **Estado (9 dic.):** instalado en el proyecto, con 1.220 hogares (4.560 personas en 887 inmuebles con hogares). Security Advisor sin errores ni avisos. Verificado con la clave publicable: sin sesión, `hogares`, `visitas`, `envios_alerta` y `funcionarios` responden 401, y `hogares_resumen` es idéntico a `hogares_resumen.csv`.
 - **Cómo se cargó:** por el SQL Editor del panel. El conector MCP de Supabase de este equipo está en otra cuenta y no ve este proyecto; no uses la contraseña de la base de datos ni la clave secreta para cargar.
 
 | Objeto | Quién lo ve | Para qué |

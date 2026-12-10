@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Visita } from '../data/supabase'
-import { AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_COLOR, NIVEL_LABEL } from '../data/schema'
+import { AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_COLOR, NIVEL_LABEL, type Medida } from '../data/schema'
+import { ACCION_MITIGAR } from '../model/measures'
 import { COLOR_AMENAZA, Icono } from './iconos'
 import { plural } from './plural'
 import { principalesFactores, soloMonitoreo, type InmuebleEvaluado, type Zona } from '../model/prioritize'
@@ -29,7 +30,57 @@ interface Props {
   onVisita?: (v: Visita) => Promise<void>
   /** Abrir vista de Funcionario de Campo para agendar este inmueble */
   onAgendarEnCampo?: () => void
+  /** El plan ya se ejecutó: la zona muestra qué se hizo y cómo bajó su riesgo */
+  ejecutado?: boolean
   onClose: () => void
+}
+
+const QUE_SE_HACE: Record<Medida, (z: Zona) => string> = {
+  reubicar: (z) =>
+    `Se reubican ${plural(z.reubicados, 'hogar', 'hogares')} en riesgo crítico a vivienda segura${z.amenazaDominante !== 'ninguna' ? ` y el resto de la zona se protege con ${ACCION_MITIGAR[z.amenazaDominante]}` : ''}.`,
+  mitigar: (z) => (z.amenazaDominante !== 'ninguna' ? `Obra que ataca la causa: ${ACCION_MITIGAR[z.amenazaDominante]}.` : 'Obras de mitigación en la zona.'),
+  comunicar: () => 'Alerta temprana, simulacros y plan comunitario con los hogares más vulnerables.',
+  vigilar: () => 'Monitoreo comunitario y control de la ocupación (visita técnica a construcciones nuevas).',
+}
+
+function QueSeHizo({ z, unidad }: { z: Zona; unidad: string }) {
+  const crit = unidad === 'manzanas' ? 'Manzanas críticas' : 'Inmuebles críticos'
+  if (!z.enPlan) {
+    return (
+      <div className="que-se-hizo fuera">
+        <b>Sin intervención con este presupuesto</b>
+        <span className="small">La zona quedó después del límite del presupuesto. Súbelo para incluirla en el plan.</span>
+      </div>
+    )
+  }
+  const grupos = (Object.keys(z.grupos) as Medida[]).filter((m) => z.grupos[m])
+  return (
+    <div className="que-se-hizo">
+      <b>
+        <Icono n="check" size={15} grosor={2.6} /> Qué se hizo en esta zona
+      </b>
+      <p className="small">
+        <b>{MEDIDA_LABEL[z.medida]}:</b> {QUE_SE_HACE[z.medida](z)}
+        {z.puntuales > 0 && ` Además, ${plural(z.puntuales, 'inmueble crítico', 'inmuebles críticos')} con mitigación puntual.`}
+      </p>
+      {grupos.length > 1 && (
+        <p className="small muted">
+          Por inmueble: {grupos.map((m) => `${MEDIDA_LABEL[m].toLowerCase()} ${z.grupos[m]}`).join(' · ')}
+        </p>
+      )}
+      <ul className="que-se-hizo-res small">
+        <li>
+          {crit}: <b>{z.niveles.critico}</b> → <b className="ok">{z.nivelesDespues.critico}</b>
+        </li>
+        <li>
+          Riesgo medio: <b>{fmt1(z.scoreMedio)}</b> → <b className="ok">{fmt1(z.scoreMedioDespues)}</b>
+        </li>
+        <li>
+          Inversión: <b>{fmtCOP(z.costo)}</b>
+        </li>
+      </ul>
+    </div>
+  )
 }
 
 const MATERIALES = ['Bloque/concreto', 'Mixto', 'Bahareque', 'Madera', 'Materiales recuperados']
@@ -255,7 +306,7 @@ function Desglose({ e, z, pesos, unidad, posicion, onVisita, onAgendarEnCampo }:
   )
 }
 
-export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmuebles', reportes = [], onBorrarReporte, alerta, publico = false, posicion, onVisita, onAgendarEnCampo, onClose }: Props) {
+export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmuebles', reportes = [], onBorrarReporte, alerta, publico = false, posicion, onVisita, onAgendarEnCampo, ejecutado = false, onClose }: Props) {
   const ref = useRef<HTMLElement>(null)
   const [verDetalle, setVerDetalle] = useState(false)
   useEffect(() => {
@@ -289,6 +340,7 @@ export default function ZonePanel({ zona: z, inmueble, pesos, unidad = 'inmueble
         </span>
         {soloMonitoreo(z) ? <span className="tag">Monitoreo sin costo</span> : z.enPlan ? <span className="tag ok">En el plan</span> : <span className="tag">Fuera de presupuesto</span>}
       </div>
+      {ejecutado && !publico && !soloMonitoreo(z) && <QueSeHizo z={z} unidad={unidad} />}
       {alerta && <div className={`alerta-zona ${alerta}`}><Icono n="alerta" size={15} /> Alerta {alerta} con el clima seleccionado: avisar a la comunidad.</div>}
       <p className="razon">{verDetalle ? z.razon : (z.razon.match(/^[^.]*\./)?.[0] ?? z.razon)}</p>
       <div className="zona-simple">

@@ -61,7 +61,7 @@ No es el pitch. Es el **seguro**: se reproduce si la demo en vivo no arranca. De
 - [ ] Zoom del navegador al 100 %
 - [ ] Cursor visible pero sin movimientos bruscos
 - [ ] Una sola toma por bloque; si hay que cortar, se corta entre bloques
-- [ ] Las cifras del video coinciden con las del pitch (§15.3 de `docs/arquitectura-demo.md`)
+- [ ] Las cifras del video coinciden con las del pitch (§15.3 de `docs/archivo/arquitectura-demo.md`)
 
 ### 1.5 Dónde se guarda
 

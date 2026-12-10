@@ -69,13 +69,13 @@ Con los **datos abiertos reales de Barranquilla** (7.812 manzanas DANE 2018 + am
 **Documentos para el jurado:** [`docs/Previene-Quilla-respuestas-evaluacion.pdf`](docs/Previene-Quilla-respuestas-evaluacion.pdf) (9 páginas, fuente en `docs/pdf/respuestas-evaluacion.html`), [`docs/respuestas-reto.md`](docs/respuestas-reto.md), [`docs/analisis-datos.md`](docs/analisis-datos.md), [`docs/evaluacion-modelo.md`](docs/evaluacion-modelo.md) e [`docs/importacion-datos.md`](docs/importacion-datos.md).
 
 - ✅ **App web completa y optimizada (133 tests en verde):** identidad **Previene Quilla** (`public/marca/`), tema claro por defecto (Positron) + modo oscuro, **code-splitting con `React.lazy` + `Suspense`** (`index.js` reducido −56 % a **101 kB**, `/consulta` y `?vista=campo` no cargan MapLibre GL hasta abrir el mapa), responsive en escritorio/tablet/móvil y mapa con carga bajo demanda de capas POT.
-- ✅ **Planeación del riesgo (`/`):** presupuesto editable por monto o %, escenario climático NASA POWER + proyección 2030–2050, 3 vistas del mapa (**Hexágonos**, **Puntos**, **Calor y cauces**), detalle inmediato por inmueble, alertas por lluvia/temporada, tarjetas de impacto «Qué mejoró» al ejecutar el plan y exportación CSV.
+- ✅ **Planeación del riesgo (`/`):** presupuesto editable por monto o %, escenario climático NASA POWER + proyección 2030–2050, 3 vistas del mapa (**Hexágonos**, **Puntos**, **Calor y cauces**), detalle inmediato por inmueble, alertas por lluvia/temporada, tarjetas de impacto «Qué mejoró» al ejecutar el plan, recuadro «Qué se hizo en esta zona» (obra, críticos y riesgo antes → después, inversión), menú lateral en 4 secciones desplegables (Presupuesto, Escenario, Metas, Orden de atención) y exportación CSV.
 - ✅ **Funcionario de campo minimalista (`?vista=campo`):** agendamiento **Por inmueble** y **Por zona** (críticos, sin visita previa o pendientes), historial real de `fecha_ultima_visita` del sample (620 ya visitados y 290 sin visita previa), agente determinista de canal (Ley 1581 + estrato + SISBÉN + riesgo) y **chat interactivo simulado** (`src/model/chatCampo.ts`) con respuestas naturales, confirmación/reagendamiento y **conexión en vivo al bot local `✦ QVAC`**.
 - ✅ **Consulta ciudadana independiente (`/consulta`):** buscador por barrio, calle o carrera (sin direcciones exactas ni datos personales), botón **Desplegar mapa** bajo demanda, modo claro/oscuro, recomendaciones en letra grande (`Atkinson Hyperlegible Next`) y los números de emergencia que se pueden marcar desde el celular: 123 (línea única), 144 Defensa Civil, 119 Bomberos y 132 Cruz Roja, con Bomberos antes si el barrio tiene amenaza de incendio.
 - ✅ **Acceso por rol, Supabase + FastAPI (`api/`):** `/` y `?vista=campo` piden acceso de funcionario (Supabase Auth o acceso de prueba en un clic); base instalada en `miclpsqgufsnvmuoqtzk` (`hogares`, `visitas`, `envios_alerta` y `citas` con RLS) + API REST FastAPI (`/api/v1/*`, Swagger en `/docs`).
 - ✅ **IA 100 % local con QVAC + Holesail:** Qwen3 4B local (`npm run ia`) en el **Asistente de planeación** (tool calling sobre el modelo determinista) y en el **chat de agendamiento de Campo** (`✦ QVAC`, redacción natural de respuestas con respaldo instantáneo sin QVAC). Detalle en [`docs/qvac.md`](docs/qvac.md); para arrancarla antes de la demo: [`docs/INICIAR-IA.md`](docs/INICIAR-IA.md).
 - ✅ **Sample + Barranquilla real:** 910 inmuebles del sample ubicados 100 % en barrios reales (`ubicacion_barranquilla.json`) y vista separada **Barranquilla** con 7.812 manzanas reales y bloque desplegable de fuentes abiertas ([`FUENTES.md`](public/data/real/FUENTES.md)).
-- ⏳ **Pendiente:** conectar Vercel desde `main`, ensayar la demo y cerrar entrega en DoraHacks.
+- ✅ **Listo para publicar:** `vercel.json` configurado y guía paso a paso en [`docs/DESPLIEGUE-VERCEL.md`](docs/DESPLIEGUE-VERCEL.md).
 
 > El detalle técnico de cada parte está en las secciones siguientes.
 
@@ -134,7 +134,7 @@ Riesgo = 100 × A × ( w · Vf + (1 − w) · Vs )
 
 - **Niveles:** bajo < 25 · medio 25–50 · alto 50–75 · **crítico ≥ 75**.
 - Cada inmueble muestra su fórmula con números reales, por ejemplo `72 = 100 × 0.90 × (0.5·0.80 + 0.5·0.60)`, el aporte de cada componente y el factor dominante.
-- El peso `w` entre lo físico y lo social se ajusta en «Ajustes avanzados» («¿Qué pesa más? Estado de la vivienda ↔ Condición del hogar»).
+- El peso `w` entre lo físico y lo social se ajusta en «Escenario» → «Peso de vulnerabilidad física vs. social».
 - **Vulnerabilidad relativa.** Los datos reales vienen agregados por manzana y eso comprime los valores: casi nada llega a crítico. Por eso Vf y Vs se expresan como **percentil frente al resto de manzanas expuestas de la ciudad** (rango medio, de 0 a 1). Una manzana con Vs 0,9 es más vulnerable que el 90% de la ciudad. El percentil se calcula siempre sobre toda la ciudad, así que filtrar por amenaza no lo cambia ([`normalizadorRelativo`](src/model/risk.ts)).
 
 ### 02b · Escenario climático (NASA POWER)
@@ -218,7 +218,7 @@ Se puede exportar el plan completo en CSV.
 
 Las pérdidas evitadas se estiman con la referencia internacional de 4:1.
 
-> Todos los porcentajes y costos son **supuestos explícitos**, visibles en la UI («Ajustes avanzados y supuestos») y editables en [`src/model/measures.ts`](src/model/measures.ts).
+> Todos los porcentajes y costos son **supuestos explícitos**, visibles en la UI («Escenario» → «Supuestos del modelo») y editables en [`src/model/measures.ts`](src/model/measures.ts).
 
 ---
 
@@ -253,7 +253,7 @@ La app carga `public/data/real/inmuebles.geojson` si existe y, si no, la semilla
 - **Contraste con el Distrito:** 22 de las 31 manzanas críticas caen en «Áreas en riesgo» oficiales, 16 de ellas en riesgo alto o muy alto. Las 9 restantes son de incendio, que el mapa oficial no cubre.
 - Verificado con `npm test` (133/133) y `npm run build`.
 
-**Funciona con cualquier dataset.** [`src/data/adapter.ts`](src/data/adapter.ts) normaliza GeoJSON o CSV con nombres de columna distintos, por ejemplo `NOMBRE_BARRIO`, `NIVEL_AMENAZA = "Alta"` o `AMENAZA = "Remoción en masa"`. Desde la UI se puede cargar un archivo nuevo en «Ajustes avanzados» → «⬆ Cargar otros datos».
+**Funciona con cualquier dataset.** [`src/data/adapter.ts`](src/data/adapter.ts) normaliza GeoJSON o CSV con nombres de columna distintos, por ejemplo `NOMBRE_BARRIO`, `NIVEL_AMENAZA = "Alta"` o `AMENAZA = "Remoción en masa"`. La carga de archivos nuevos desde la interfaz está en «Próximos pasos».
 
 ---
 
@@ -298,7 +298,6 @@ supabase/
   seed.sql               Los 1.220 hogares del sample
   instalar.sql           Migración completa + semilla en un solo archivo para SQL Editor
 docs/                    Entregables, evaluación, análisis causal, QVAC, PDF jurado y bitácoras
-bot/                     Diseño y contratos de servicio de alertas por Telegram (sin código)
 scripts/                 seed.mjs, build_data.py, clima_nasa_power.mjs y generadores de entregables
 ```
 
@@ -331,187 +330,14 @@ Requiere Node 22.12 o superior. En Vercel, configura `VITE_SUPABASE_URL` y `VITE
 
 ---
 
-## 5. Equipo: pulir por partes
+## 5. Equipo
 
-La base ya funciona de punta a punta: modelo, mapa, plan y antes/después. **Cada integrante toma una parte de lo que ya existe y la pule.** No se construye nada desde cero: se mejora, se valida y se deja lista para la demo.
-
-### Ramas
-
-| Integrante | Rama |
-|---|---|
-| Luis | `pulido/luis` |
-| Ronaldo | `pulido/ronaldo` |
-| Maxy | `pulido/maxy` |
-| Steven | `pulido/steven` |
-| Pimienta | `pulido/pimienta` |
-
-`main` es la versión estable, la que se presenta. **Nadie hace commit directo a `main`**: todo entra por Pull Request.
-
-#### Primera vez (cada integrante)
-```bash
-git clone https://github.com/Enryuuh/tetherhackaton.git
-cd tetherhackaton
-git checkout pulido/<tu-nombre>      # ej: git checkout pulido/maxy
-npm install
-npm run seed                         # datos de demostración
-npm run dev                          # http://localhost:5173
-```
-
-#### Ciclo de trabajo
-```bash
-# 1. Antes de empezar: traer lo último de main a tu rama
-git checkout pulido/<tu-nombre>
-git pull origin main
-
-# 2. Trabajar SOLO en los archivos de tu parte (ver «Reparto»)
-
-# 3. Verificar antes de subir
-npm test
-npm run build
-
-# 4. Documentar: entrada en docs/bitacora/<tu-nombre>.md + README actualizado
-
-# 5. Guardar y subir
-git add <archivos>
-git commit -m "Qué cambiaste, en una línea"
-git push origin pulido/<tu-nombre>
-```
-
-#### Pull Request
-1. En GitHub, **Compare & pull request**: de `pulido/<tu-nombre>` hacia `main`.
-2. En la descripción: qué cambiaste, cómo probarlo y una captura si es visual. Incluye el link a tu entrada de bitácora.
-3. Luis revisa, prueba en el navegador y une. Después del merge, todos hacen `git pull origin main` en su rama.
-4. Marca tus tareas como hechas (`[x]`) en este README dentro del mismo PR.
-
-#### Reglas
-- **Documenta cada cosa que agregues** en el mismo PR: una entrada en tu bitácora [`docs/bitacora/<tu-nombre>.md`](docs/bitacora/README.md) (qué, por qué, archivos, cómo probarlo) y la sección del README que cambie. Así todo queda unificado y rastreable por rol. **Un PR sin esto no se une.**
-- **Si usas un agente de IA** (Claude Code, Cursor, Copilot…), debe leer y seguir [`AGENTS.md`](AGENTS.md) antes de tocar código. Ahí están las reglas de cada rol.
-- **Toca solo tus archivos.** Si necesitas un cambio en la parte de otro, pídeselo o avísale antes.
-- **PR pequeños y seguidos** (uno por tarea): son más fáciles de revisar y de deshacer.
-- **Si hay conflicto** al hacer `git pull origin main`, resuélvelo en tu rama, no en `main`. Si dudas, pregunta antes.
-- **No subir** `node_modules/`, `dist/`, `scripts/.cache/` ni archivos con claves (ya están en `.gitignore`).
-- **10 de diciembre, 1:00 p. m.:** congelamiento. Después de esa hora solo entran arreglos críticos.
-
-### Reparto
-
-| Integrante | Parte que pule | Archivos |
-|---|---|---|
-| **Luis** | Modelo de riesgo, integración, tests y **diseño del mapa** | `src/model/*`, `src/data/*`, `src/components/Map.tsx`, estilos del mapa en `src/styles.css` |
-| **Ronaldo** | Datos reales | `scripts/*`, `public/data/*` |
-| **Maxy** | Funcionalidad del frontend, **diseño visual y UX (salvo el mapa)**, rendimiento y deploy | `src/App.tsx`, `src/components/*` (menos `Map.tsx`), `src/styles.css` (menos los estilos del mapa), `index.html`, `vite.config.ts`, `package.json`, configuración de Vercel |
-| **Steven** | Validación, contenido y pitch | `docs/pitch.md`, `docs/jurado.md`, `README.md` (sección 1) |
-| **Pimienta** | Investigación de referencias y plan de respaldo | `docs/investigacion/*`, `public/data/referencia/*` |
-
-#### Luis · Modelo, integración, tests y diseño del mapa
-- [x] Revisar pesos y umbrales en `src/model/risk.ts`. Con datos reales, ¿quedan pocos o demasiados críticos? Ajustar con criterio y documentarlo.
-- [ ] Calibrar efectos y costos de cada medida en `src/model/measures.ts` con referencias reales (costo de canalización por km, subsidio de reubicación, VIS).
-- [x] Revisar las reglas de `decidirMedida`: casos borde y textos de «por qué» claros para el jurado.
-- [x] Integrar el GeoJSON real de Ronaldo y ajustar `src/data/adapter.ts` si cambian las columnas.
-- [x] Agregar tests por cada ajuste en `src/model/model.test.ts`.
-- [ ] Revisar y unir los PR del equipo.
-
-**Tests** (`src/model/model.test.ts`, `npm test`)
-- [x] Ampliar los tests del modelo: cada regla de `decidirMedida`, cada efecto de medida y los umbrales de nivel.
-- [x] Tests del adapter con archivos reales: GeoJSON de Ronaldo, CSV con `;` y comas decimales, columnas faltantes o vacías. *(El GeoJSON real se prueba en `src/data/datos.test.ts`: esquema exacto, tipos, rangos, fuentes y campos opcionales `arroyo` y `riesgo_pot`.)*
-- [x] Test de invariantes del plan con los datos reales: los conteos cuadran, el riesgo nunca sube, presupuesto 0 → nada cambia, más presupuesto → nunca menos críticos que bajan, y el gasto nunca supera el presupuesto. *(En `src/data/datos.test.ts`, con 0 %, 10 %, 25 %, 50 %, 75 % y 100 % del costo total.)*
-- [x] Prueba completa en el navegador antes de cada PR grande: cargar app → «Ejecutar plan» → seleccionar zona → clic en inmueble → mover sliders → exportar CSV → cargar archivo. *(9 dic.: todo verificado. El CSV, capturado en el navegador, da 178 zonas y 15 columnas con totales iguales al plan. «Cargar otros datos» acepta el GeoJSON semilla y un CSV con `;` y coma decimal; un JSON roto o vacío muestra error y conserva los datos anteriores.)*
-- [ ] Probar el deploy de Vercel en otro computador y en celular el 10 de diciembre en la mañana.
-
-**Diseño visual y UX** (`src/components/*`, `src/styles.css`) · *desde el 9 de diciembre lo decide Maxy; Luis conserva el mapa*
-- [x] Sistema visual: paleta, tipografía, espaciados y jerarquía coherentes con la marca del hackathon (navy, verde, amarillo). *(Archivo como única familia, minúscula de oración, regla de nivel en la Pregunta 2.)*
-- [x] Tarjetas de las dos preguntas: que se lean en 3 segundos desde el fondo de la sala.
-- [x] Ranking, panel de zona y controles (presupuesto, pesos, amenazas): claridad, estados hover y selección, microinteracciones. *(Más la fuente de cada amenaza en el panel y el contraste con el mapa oficial del Distrito.)*
-- [x] Flujo de la demo: que el recorrido «ver ranking → elegir zona → clic en inmueble → Ejecutar plan» sea obvio sin explicarlo.
-- [x] Responsive: proyector (1280×720), laptop y celular. Que el panel de zona no tape el mapa. *(Proyector y celular listos: en celular el mapa va antes del panel.)*
-- [x] Estados de carga, vacío y error con diseño propio.
-- [ ] Accesibilidad básica: contraste, tamaños mínimos y foco con teclado. *(Foco visible listo.)*
-
-**Diseño del mapa** (`src/components/Map.tsx`)
-- [x] Estilo del mapa base, colores por nivel, tamaño y opacidad de los puntos, y rótulos de zona legibles en el proyector.
-- [x] Animación de «Ejecutar plan»: transición de colores en el mapa, no solo en las tarjetas.
-- [x] Dibujar polígonos de barrios (cuando Ronaldo los tenga) y resaltar la zona seleccionada.
-- [x] Tooltip al pasar el mouse sobre un inmueble (nivel y puntaje).
-- [x] Leyenda clara y, si da tiempo, una capa opcional por tipo de amenaza. *(Leyenda con iconos de medida y amenaza; cada zona y cada manzana muestran el icono de su amenaza.)*
-- [x] Iconos relevantes en el mapa: medida y amenaza por zona, alertas, reportes por tipo, arroyos resaltados.
-- [x] Que el efecto de «Ejecutar plan» se note: contorno verde en las zonas del plan, «−X % en riesgo» en su rótulo y cámara hacia ellas en 3D.
-
-**Clima real** (`src/model/clima.ts`, `src/components/ClimaPanel.tsx`)
-- [x] Cruzar la amenaza con NASA POWER por fecha: lluvia, calor, humedad y días secos.
-- [ ] Validar con eventos reales conocidos (por ejemplo, aguaceros fuertes en Barranquilla) que el índice sube en esas fechas.
-
-#### Ronaldo · Datos reales
-- [x] Revisar el pipeline `scripts/build_data.py` (lo arrancamos con IA): correrlo, entender cada paso y corregir lo que falle.
-- [x] Verificar que `public/data/real/inmuebles.geojson` cumpla el esquema de `src/data/schema.ts` y pese menos de 15 MB.
-- [x] Revisar la calidad: barrios bien asignados, amenazas donde corresponde (arroyos del sur, ladera suroccidental, ribera), sin valores vacíos raros.
-- [x] Mejorar `scripts/seed.mjs` con coordenadas reales de barrios, por si los datos reales no alcanzan.
-- [x] Documentar fuentes, licencias y supuestos en `public/data/real/FUENTES.md`.
-
-#### Maxy · Funcionalidad del frontend, rendimiento y deploy
-- [ ] **Deploy en Vercel** conectado a `main` (cada merge se publica solo) y link probado desde otro computador.
-- [ ] Exportar el plan también en **PDF** (hoy solo hay CSV).
-- [ ] Carga de archivos: mensajes claros cuando el archivo no sirve y mostrar cuántas filas se leyeron o descartaron.
-- [ ] Rendimiento con los datos reales (miles de inmuebles): que mover los sliders no se trabe (memoización, *debounce*).
-- [x] Separar el bundle: cargar MapLibre aparte para que la página abra más rápido (code-splitting con `React.lazy` + `Suspense`, `index.js` bajó −56 % a 101 kB).
-- [ ] Guardar en la URL el presupuesto, los pesos y la zona elegida, para compartir un escenario con un link.
-- [ ] Diseño visual y UX con libertad (colores, tipografía, layout, tarjetas, paneles, controles), **salvo el mapa** (`Map.tsx` y sus estilos, que siguen con Luis). Verificar en proyector, laptop y celular.
-- [ ] Pedirle a Luis cualquier cambio de diseño que necesite tocar el mapa.
-
-#### Steven · Validación, contenido y pitch
-- [x] Verificar con fuente y fecha cada dato de la sección 1 (68 barrios, ~300 casas en Nueva Colombia, 9 de 15 arroyos, Salamanca 2024). Quitar lo que no se pueda confirmar.
-- [x] Comparar el ranking de la app con la realidad: ¿las zonas #1 a #5 tienen sentido? Reportar a Luis lo que no cuadre.
-- [x] Revisar todos los textos de la app (títulos, botones, razones de cada medida, «Supuestos del modelo»): ortografía y claridad para alguien no técnico. Pasar los cambios a Luis (interfaz y razones en `src/model/measures.ts`).
-- [x] Escribir `docs/pitch.md` con el guion de 5 minutos y preparar las slides.
-- [x] Preparar respuestas para el jurado: «¿de dónde salen los datos?», «¿por qué esos pesos?», «¿cómo lo usaría la Alcaldía?».
-- [ ] Ensayar la demo con el equipo y subir el proyecto a DoraHacks antes de las 3:00 p. m. del 10 de diciembre.
-
-#### Pimienta · Investigación de referencias y plan de respaldo
-- [x] Documentar la arquitectura propuesta para la demo, el motor de decisiones y el plano del bot en `docs/arquitectura-demo.md`, `docs/motor-decisiones.md` y `bot/`. El desarrollo del bot sigue sin asignar.
-- [ ] **Costos reales** para reemplazar los referenciales de `src/model/measures.ts`: canalización de arroyos (por km o por obra: calle 85, Hospital, calles 75–76), muros de contención en ladera, subsidio de reubicación/VIS, campañas de alerta temprana. Con fuente y fecha → `docs/investigacion/costos.md`. Entregar a Luis.
-- [ ] **Efectividad de las medidas**: evidencia de cuánto reduce el riesgo cada una (canalización vs. inundación, obras en ladera, sistemas de alerta temprana). Sirve para defender los % del modelo → `docs/investigacion/efectividad.md`.
-- [ ] **Capas de referencia oficiales**: lista de arroyos y puntos críticos de la Alcaldía, barrios priorizados del Plan de Laderas, límites de localidades. Si se consiguen como GeoJSON → `public/data/referencia/`. Entregar a Ronaldo.
-- [ ] **Caso de uso real**: cómo usaría esto la Oficina de Gestión del Riesgo de Barranquilla (qué decisiones toma hoy, con qué herramientas). Entregar a Steven para el pitch.
-- [ ] **Plan de respaldo para la demo**: grabar un video de 2 minutos de la demo funcionando y capturas clave por si falla internet o el proyector. Guardar el link en `docs/investigacion/respaldo.md`.
-- [ ] Redactar la ficha del proyecto para DoraHacks (descripción, problema, solución, stack, equipo) y pasársela a Steven para que la suba.
-
-### Entregas entre partes
-- **Ronaldo → Luis:** GeoJSON real con el esquema → integración en la app.
-- **Luis → Steven:** números finales (ranking, críticos que bajan de nivel) → pitch.
-- **Steven → Maxy:** qué se muestra en la demo y en qué orden, y correcciones de texto de la interfaz → ajustes de diseño y UX (las razones de cada medida en `src/model/measures.ts` y el mapa siguen con Luis).
-- **Luis ↔ Maxy:** Maxy decide el diseño de toda la app salvo el mapa; Luis mantiene `Map.tsx`, sus estilos y los colores de nivel. Si un cambio de diseño toca el mapa, Maxy se lo pide a Luis.
-- **Pimienta → Luis:** costos y efectividad con fuentes → calibración del modelo.
-- **Pimienta → Ronaldo:** capas oficiales de referencia → validación de los datos.
-- **Pimienta → Steven:** caso de uso real, ficha de DoraHacks y video de respaldo → pitch y entrega.
-- **Todos → Luis:** antes de cada PR, `npm test` y `npm run build` pasan. Luis corre la prueba completa en el navegador antes de unir.
-- **Todos:** congelar el código el 10 de diciembre a la 1:00 p. m.
+Luis, Maxy, Ronaldo, Steven y Pimienta. El reparto de tareas por integrante, las ramas y el cronograma están en [`docs/equipo.md`](docs/equipo.md); el registro de cada uno, en [`docs/bitacora/`](docs/bitacora/). El paquete de entrega se describe en [`docs/ENTREGA.md`](docs/ENTREGA.md).
 
 ---
 
-## 6. Cronograma
-
-| Cuándo | Qué |
-|---|---|
-| **Lun 7 – Mar 8 dic** | ✅ Esqueleto, adapter, semilla, modelo, motor de medidas, mapa y UI. 🔄 Pipeline de datos reales. |
-| **Mié 9 dic, mañana** (9:00, registro) | Integrar los datos reales y ajustar el mapeo y los umbrales. |
-| **Mié 9 dic, tarde y noche** | Pulir la UI, el antes/después y la explicabilidad. Primer ensayo del pitch. |
-| **Jue 10 dic, 1:00 p. m.** | **Congelar el código.** Deploy final en Vercel. |
-| **Jue 10 dic, 3:00 p. m.** | **Cierre de entregas en DoraHacks.** |
-| **Jue 10 dic, 4:00 p. m.** | Pitch: 5 min + 2 min de preguntas. |
-
-### Guion del pitch (5 min)
-1. **(45 s) Problema:** las tres amenazas, con un dato real verificado por cada una.
-2. **(2 min 30 s) Demo:**
-   - Pregunta 1: el top 3 (Villas de San Pablo, El Bosque, Villanueva) y la razón de cada una.
-   - Clic en una manzana crítica de Me Quejo: «este 75,5 sale de amenaza 0,85 × vulnerabilidad…, y el mapa oficial del Distrito también la pone en riesgo alto».
-   - **Ejecutar plan:** «con $60,3 mil M (el 50 %), 11 de 31 manzanas críticas bajan de nivel y las personas en riesgo bajan 15 %».
-   - **Clima:** clic en «Lluvias» → «en temporada de lluvias las manzanas críticas pasan de 31 a 53 (de 4.254 a 8.259 personas); el plan se reordena solo».
-   - Mover el presupuesto y el peso social para mostrar que la herramienta sirve para decidir.
-3. **(1 min) Cómo funciona:** fórmula, datos abiertos y que acepta cualquier dataset.
-4. **(45 s) Impacto y siguiente paso:** integración con la Oficina de Gestión del Riesgo, datos catastrales oficiales y alertas.
-
----
-
-## 7. Próximos pasos
-- Publicar en Vercel desde `main` y calibrar los costos referenciales de la vista Barranquilla con obras reales del SECOP.
+## 6. Próximos pasos
+- Calibrar los costos referenciales de la vista Barranquilla con obras reales del SECOP.
 - Conectar a la interfaz el módulo de importación con IA local (`src/data/importar.ts` + `src/ia/importarIA.ts`) para ingestar nuevos catastros/censos sin código.
 - Empaquetar capas pesadas del POT en **PMTiles** y habilitar modo **PWA offline-first** para brigadas de campo en zonas sin señal.
 - Exportar el plan en PDF para la Oficina de Gestión del Riesgo e integrar pronóstico meteorológico a 72 h (Open-Meteo / IDEAM).

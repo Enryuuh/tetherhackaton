@@ -1,5 +1,7 @@
 # Preguntas difíciles del jurado · Previene Quilla
 
+> **Versión del 8 de diciembre con datos de la semilla.** Las cifras vigentes (sample oficial: 910 inmuebles, 45 críticos, 14 zonas) están en el pitch final `docs/Previene-Quilla-evaluacion.pptx`, en el video de la entrega y en [`docs/respuestas-reto.md`](respuestas-reto.md).
+
 Banco de respuestas para los 2 minutos de preguntas. Cada respuesta tiene: **lo que se dice (30–40 s)**, el **respaldo técnico** y **lo que no se debe decir**. Las cifras externas llevan fuente y fecha; los valores del modelo son los que están hoy en el código y en «Supuestos del modelo».
 
 > **Regla:** si no sabes una cifra, no la inventes. Di: «Ese dato lo tenemos marcado como *por verificar*; prefiero no darlo sin fuente». Eso suma credibilidad.

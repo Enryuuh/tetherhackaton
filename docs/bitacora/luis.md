@@ -1110,6 +1110,25 @@ No se editó `docs/pitch.md`, porque es de Steven. Correcciones sugeridas, con l
 
 - `Login.tsx` usaba todavía el PNG viejo (`previene-quilla.png`); ahora muestra el logo vectorial nuevo (`previene-quilla.svg` o `-dark.svg` según el tema), igual que la cabecera. Aviso a Maxy: toca `Login.tsx` y `.login-logo` en `styles.css`.
 
+## 2026-12-10 · Auditoría de la entrega, limpieza del repo y mejoras de la vista
+
+- **Auditoría:** tres agentes revisaron por separado el paquete de entrega, el repo y la app, y otros agentes comprobaron cada hallazgo antes de aplicarlo. Se aplicaron los seguros:
+  - `respuestas-evaluacion.html`: 133 tests, fecha 10-dic, la fila del pitch apunta al pptx y a `pitch.mp4`, y cada entregable dice su carpeta en el paquete.
+  - `README.md`: la organización interna (ramas, reparto, cronograma) pasó a `docs/equipo.md`; se quitó el guion viejo con cifras de la semilla, el pendiente de Vercel y la promesa de «Cargar otros datos», que no existe en la interfaz.
+  - `docs/archivo/`: ahí quedan `bot/` (plano sin código), `arquitectura-demo.md` y `motor-decisiones.md`, con una nota de que son históricos.
+  - `docs/pitch.md` y `docs/jurado.md`: nota de que usan cifras de la semilla.
+  - `AGENTS.md`: 915 filas en bruto y 910 tras limpiar; las tareas ahora están en `docs/equipo.md`.
+  - El paquete npm se llama `previene-quilla` y `FUENTES.md` usa la marca actual.
+  - El PNG de 1,3 MB que la app no usaba pasó de `public/` a `docs/pdf/`, así que ya no se publica.
+  - Se quitó la función de carga `subir`, que nadie llamaba.
+  - Se agregaron `aria-label` a los buscadores.
+  - La vista de campo consulta QVAC solo al abrir el chat, no al montarse.
+- **Zona tras ejecutar el plan:** el panel de la zona muestra el recuadro «Qué se hizo en esta zona», con la medida, la obra concreta, los críticos antes y después, el riesgo medio antes y después y la inversión. Si la zona quedó fuera del presupuesto, lo dice.
+- **Menú izquierdo:** quedó en 4 secciones numeradas: 1 Presupuesto (abierta, con el resumen en el título), 2 Escenario, 3 Metas y 4 Orden de atención.
+- **Responsive:** en celular, las tres vistas del menú superior caben sin scroll horizontal. Revisado sin desbordes en 375, 768 y 1280 px, en `/`, `/consulta` y `?vista=campo`.
+- **Archivos:** `src/App.tsx`, `src/components/ZonePanel.tsx`, `src/components/VistaCampo.tsx` y `src/styles.css` (de Maxy: avisado); `README.md`, `AGENTS.md`, `docs/equipo.md`, `docs/archivo/`, `docs/pdf/` y `package.json`.
+- **Cómo probar:** ejecutar el plan y abrir ZI-01; ver el recuadro «Qué se hizo». Probar también en vista de celular.
+
 ## 2026-12-10 · Detalle del inmueble más liviano y ficha técnica en PDF
 
 - **Qué:** la tarjeta del inmueble ahora muestra solo lo esencial:

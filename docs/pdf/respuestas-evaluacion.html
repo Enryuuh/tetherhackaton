@@ -44,7 +44,7 @@
 <body>
 
 <section class="portada">
-  <img src="../../public/marca/previene-quilla.png" alt="Previene Quilla" />
+  <img src="previene-quilla.png" alt="Previene Quilla" />
   <h1>Respuesta a los criterios de evaluación</h1>
   <p class="sub">Reto «Territorio Previene» (Hackatón Territorios Inteligentes) y track «Sé tu propio Centro de Datos» (QVAC by Tether)</p>
   <div class="kpis">
@@ -53,7 +53,7 @@
     <div class="kpi"><b>45 → 0</b><span>críticos si se ejecuta el plan completo ($279.311 M)</span></div>
     <div class="kpi"><b>100 %</b><span>de la IA en hardware propio con QVAC, sin nube</span></div>
   </div>
-  <p class="meta">Barranquilla · 9 de diciembre de 2026 · Repositorio público: github.com/Enryuuh/tetherhackaton<br />Datos del sample: sintéticos (entregados por la organización). Clima: NASA POWER 2001–2025.</p>
+  <p class="meta">Barranquilla · 10 de diciembre de 2026 · Repositorio público: github.com/Enryuuh/tetherhackaton<br />Datos del sample: sintéticos (entregados por la organización). Clima: NASA POWER 2001–2025.</p>
 </section>
 
 <h2>1. El modelo en un minuto: cómo calculamos el riesgo</h2>
@@ -137,18 +137,18 @@
 <h3>Entregables</h3>
 <table>
   <tr><th>Entregable</th><th>Estado</th><th>Dónde</th></tr>
-  <tr><td>1. Prototipo funcional</td><td class="ok">Cumple</td><td>Ejecutable en local (<code>npm install</code> y <code>npm run dev</code>); desplegable estático en Vercel.</td></tr>
-  <tr><td>2. Modelo de riesgo + archivo de resultados</td><td class="ok">Cumple</td><td><code>docs/modelo-riesgo.md</code>, <code>docs/evaluacion-modelo.md</code>, <code>docs/entregables/resultados_riesgo_inmuebles.csv</code> (id, puntaje, nivel, posición).</td></tr>
-  <tr><td>3. Plan por zona con meta de reducción</td><td class="ok">Cumple</td><td><code>docs/plan-prevencion.md</code> y <code>docs/entregables/plan_prevencion_por_zona.csv</code>.</td></tr>
-  <tr><td>4. Documento de integración (≤ 3 páginas)</td><td class="ok">Cumple</td><td><code>docs/integracion.md</code>: catastro, SISBÉN, POT, emergencias; GeoJSON y API REST; actualización; canales; Ley 1581.</td></tr>
-  <tr><td>5. Pitch con demo en vivo</td><td class="ok">Listo</td><td><code>docs/pitch.md</code> y <code>docs/jurado.md</code>.</td></tr>
+  <tr><td>1. Prototipo funcional</td><td class="ok">Cumple</td><td>Ejecutable en local (<code>npm install</code> y <code>npm run dev</code>); desplegable estático en Vercel (<code>1-prototipo/</code> del paquete).</td></tr>
+  <tr><td>2. Modelo de riesgo + archivo de resultados</td><td class="ok">Cumple</td><td><code>docs/modelo-riesgo.md</code>, <code>docs/evaluacion-modelo.md</code>, <code>docs/entregables/resultados_riesgo_inmuebles.csv</code> (id, puntaje, nivel, posición). En el paquete: <code>2-modelo/</code>.</td></tr>
+  <tr><td>3. Plan por zona con meta de reducción</td><td class="ok">Cumple</td><td><code>docs/plan-prevencion.md</code> y <code>docs/entregables/plan_prevencion_por_zona.csv</code>. En el paquete: <code>3-plan/</code>.</td></tr>
+  <tr><td>4. Documento de integración (≤ 3 páginas)</td><td class="ok">Cumple</td><td><code>docs/integracion.md</code>: catastro, SISBÉN, POT, emergencias; GeoJSON y API REST; actualización; canales; Ley 1581. En el paquete: <code>4-integracion/integracion.pdf</code>.</td></tr>
+  <tr><td>5. Pitch con demo en vivo</td><td class="ok">Listo</td><td><code>5-pitch/Previene-Quilla-evaluacion.pptx</code> (8 diapositivas) y <code>5-pitch/pitch.mp4</code> (video de 4:28); preguntas del jurado en <code>docs/respuestas-reto.md</code>.</td></tr>
 </table>
 
 <h2 class="salto">4. Reto «Territorio Previene»: criterios de evaluación</h2>
 <table>
   <tr><th style="width:22%">Criterio (peso)</th><th>Evidencia</th></tr>
   <tr><td><b>Impacto en prevención y poblaciones vulnerables (25 %)</b></td><td>La vulnerabilidad social pesa la mitad del puntaje y suma niños menores de 5, adultos mayores, discapacidad, SISBÉN, hacinamiento y tenencia. Con el plan completo salen de crítico 66 menores de 5, 39 adultos mayores y 8 personas con discapacidad. El orden por personas en riesgo pone primero donde hay más gente en peligro.</td></tr>
-  <tr><td><b>Uso de datos y calidad técnica (25 %)</b></td><td>Los cinco errores intencionales se detectan y tratan (sección 3). El modelo se evaluó: los 910 puntajes se reconstruyen exactos desde variables y pesos publicados; es monótono; sin amenaza alta nadie llega a crítico; en 1.000 simulaciones con los pesos ±30 % y ±50 % las 3 zonas prioritarias no cambian nunca; el valor dado a los vacíos (0,4/0,6/0,8) deja 43/45/44 críticos. 132 tests automáticos. TypeScript estricto.</td></tr>
+  <tr><td><b>Uso de datos y calidad técnica (25 %)</b></td><td>Los cinco errores intencionales se detectan y tratan (sección 3). El modelo se evaluó: los 910 puntajes se reconstruyen exactos desde variables y pesos publicados; es monótono; sin amenaza alta nadie llega a crítico; en 1.000 simulaciones con los pesos ±30 % y ±50 % las 3 zonas prioritarias no cambian nunca; el valor dado a los vacíos (0,4/0,6/0,8) deja 43/45/44 críticos. 133 tests automáticos. TypeScript estricto.</td></tr>
   <tr><td><b>Calidad del plan (15 %)</b></td><td>Cada zona tiene una medida coherente con su tipo de amenaza y su nivel, una regla escrita, un orden justificado y una meta medible. El presupuesto se asigna en orden estricto de prioridad y se puede simular por monto o porcentaje.</td></tr>
   <tr><td><b>Viabilidad para una entidad pública (15 %)</b></td><td>Sitio estático (costo de hosting casi cero) y Supabase en plan gratuito; IA en un portátil del Distrito sin pagar APIs. Datos en CSV y GeoJSON que un técnico actualiza; interfaz sobria pensada para funcionarios sin capacitación extensa.</td></tr>
   <tr><td><b>Interoperabilidad y escalabilidad (10 %)</b></td><td>GeoJSON, CSV y API REST (PostgREST de Supabase). Esquema interno único (<code>src/data/schema.ts</code>) con adaptador; la app ya corre con un segundo dataset (Barranquilla real, 179 barrios oficiales del POT). <b>Módulo de importación nuevo</b> (sección 8) para sumar fuentes con IA local y fusión sin conflictos.</td></tr>
@@ -186,7 +186,7 @@
   <tr><td><b>Implementación de Pears (10 %)</b></td><td>La IA se comparte <b>de equipo a equipo con Holesail</b> (Hyperswarm de Pears), cifrado de punta a punta, sin IP pública ni servidor intermedio: un funcionario en campo usa la IA del portátil de la oficina (<code>npm run ia:compartir</code> / <code>ia:conectar</code>).</td></tr>
   <tr><td><b>Creatividad (10 %)</b></td><td>IA que explica un modelo auditable en vez de reemplazarlo; alertas que combinan temporada climática, amenaza y vulnerabilidad de cada zona; ola de color que recorre el mapa en el orden del plan.</td></tr>
   <tr><td><b>Presentación (10 %)</b></td><td>Guion de demo: plan → ejecutar → resultado por barrio → asistente local enviando alertas de temporada → consulta ciudadana.</td></tr>
-  <tr><td><b>Arquitectura técnica (5 %)</b></td><td>TypeScript estricto, 132 tests, modelo separado de la interfaz, documentación de instalación, topología limpia con Holesail.</td></tr>
+  <tr><td><b>Arquitectura técnica (5 %)</b></td><td>TypeScript estricto, 133 tests, modelo separado de la interfaz, documentación de instalación, topología limpia con Holesail.</td></tr>
 </table>
 <div class="aviso"><b>Lo que decimos con honestidad:</b> de Pears usamos Holesail para la topología P2P; no construimos una app sobre el runtime Pear ni sincronización de estado P2P. Es el siguiente paso natural (sincronizar visitas de campo sin internet con Hypercore).</div>
 
@@ -235,7 +235,7 @@
 npm install -g @qvac/cli holesail
 npm run ia          # QVAC local en 127.0.0.1:11435
 npm run dev         # http://localhost:5173  ·  consulta ciudadana: /consulta
-npm test            # 132 tests</pre>
-<p class="pie">Previene Quilla · Tether Caribe Hack 2026 · Datos del sample sintéticos; cifras generadas por la app el 9 de diciembre de 2026.</p>
+npm test            # 133 tests</pre>
+<p class="pie">Previene Quilla · Tether Caribe Hack 2026 · Datos del sample sintéticos; cifras generadas por la app el 10 de diciembre de 2026.</p>
 </body>
 </html>

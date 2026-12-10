@@ -1,4 +1,4 @@
-# Fuentes de datos reales: Barranquilla Previene
+# Fuentes de datos reales: Previene Quilla
 
 `scripts/build_data.py` genera los archivos de esta carpeta (`pip install -r scripts/requirements.txt` y luego `python scripts/build_data.py`). Las descargas crudas quedan en `scripts/.cache/`; con `--refresh` se descargan de nuevo.
 

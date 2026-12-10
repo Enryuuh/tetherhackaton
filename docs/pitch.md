@@ -1,5 +1,7 @@
 # Pitch · Previene Quilla
 
+> **Versión del 8 de diciembre con datos de la semilla.** Las cifras vigentes (sample oficial: 910 inmuebles, 45 críticos, 14 zonas) están en el pitch final `docs/Previene-Quilla-evaluacion.pptx`, en el video de la entrega y en [`docs/respuestas-reto.md`](respuestas-reto.md).
+
 **Formato:** 5 minutos de presentación + 2 minutos de preguntas.
 **Objetivo:** que el jurado entienda el problema, vea la app resolver las dos preguntas y confíe en el modelo.
 **Regla de oro:** cada cifra de este guion tiene fuente y fecha (ver anexo). Si una cifra no está aquí, no se dice.

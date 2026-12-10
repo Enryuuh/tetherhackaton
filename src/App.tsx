@@ -1,7 +1,7 @@
 import { Fragment, Suspense, lazy, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import type { FeatureCollection } from 'geojson'
 import { AMENAZAS, AMENAZA_LABEL, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_LABEL, type Amenaza, type Inmueble } from './data/schema'
-import { cargarArchivo, cargarDatos } from './data/adapter'
+import { cargarDatos } from './data/adapter'
 import { evaluar, posiciones, principalesFactores, soloMonitoreo, type InmuebleEvaluado, type ResultadoPlan, type Zona } from './model/prioritize'
 import { aplicarVisitas, cargarReto, type DatosRetoCargados, type Fila } from './data/reto'
 import { actualizarCitaSupabase, cerrarSesion, crearCitaSupabase, esFuncionario, iniciarSesion, leerCitas, leerHogares, leerVisitas, registrarEnvio, registrarVisita, sesionGuardada, supabaseConfigurado, type Cita, type Sesion, type Visita } from './data/supabase'
@@ -368,22 +368,6 @@ export default function App() {
   }
   const reportesZona = zona ? reportes.filter((x) => x.barrio === zona.barrio) : []
 
-  const subir = async (f: File | undefined) => {
-    if (!f) return
-    try {
-      const d = await cargarArchivo(f)
-      if (!d.length) throw new Error('sin filas válidas')
-      setData(d)
-      setFuente('archivo')
-      setArchivo(f.name)
-      setReto(null)
-      setBarrios(null)
-      elegirZona(null)
-    } catch (e) {
-      alert(`No se pudo leer el archivo: ${(e as Error).message}`)
-    }
-  }
-
   const soloMapa = new URLSearchParams(window.location.search).get('solo') === 'mapa'
 
   if (SOLO_CONSULTA)
@@ -560,12 +544,18 @@ export default function App() {
               <KeyAnswers r={r} despues={despues} unidad={unidad} onZona={(b) => elegirZona(b)} />
 
               <aside className="side card">
-                {/* Presupuesto: la palanca principal (Pregunta 2), siempre a la vista */}
-                <section className="paso">
-                  <div className="row between gap">
-                    <span className="small muted">
-                      Presupuesto {pctEfectivo}%
+                {/* Menú en 4 secciones numeradas que se despliegan por partes */}
+                {/* 1 · Presupuesto: la palanca principal (Pregunta 2), abierta por defecto */}
+                <details className="paso seccion" open>
+                  <summary>
+                    <span className="sec-n">1</span>
+                    <span className="sec-t">Presupuesto</span>
+                    <span className="sec-v">
+                      {pctEfectivo}% · {fmtCOP(presupuesto)}
                     </span>
+                  </summary>
+                  <div className="row between gap">
+                    <span className="small muted">Monto a invertir</span>
                     <div className="pres-input-wrap" title="Escribe el monto en millones de pesos (COP)">
                       <span className="small muted">$</span>
                       <input
@@ -589,11 +579,12 @@ export default function App() {
                       </button>
                     ))}
                   </div>
-                </section>
-                {/* Amenaza y clima: plegados en una línea que dice qué está activo */}
+                </details>
+                {/* 2 · Amenaza y clima: plegados en una línea que dice qué está activo */}
                 <details className="paso escenario">
                   <summary>
-                    <span className="small muted">Escenario</span>
+                    <span className="sec-n">2</span>
+                    <span className="sec-t">Escenario</span>
                     <span className={`tag ${filtro !== 'todas' ? 'ok' : ''}`} title="Amenazas incluidas">{filtro === 'todas' ? 'Todas' : CORTO[filtro]}</span>
                     <span className={`tag ${modoClima.tipo !== 'base' ? 'ok' : ''}`} title={modoClima.tipo === 'base' ? 'Año normal' : climaRes.titulo}>{modoClima.tipo === 'base' ? 'Año normal' : climaRes.titulo}</span>
                   </summary>
@@ -632,10 +623,11 @@ export default function App() {
                     </details>
                 </details>
 
-                {/* Metas: desplegable que se abre encima, para no ocupar espacio */}
+                {/* 3 · Metas: desplegable que se abre encima, para no ocupar espacio */}
                 <details className="paso metas-pop">
                   <summary>
-                    <span className="small muted">Metas</span>
+                    <span className="sec-n">3</span>
+                    <span className="sec-t">Metas</span>
                     <span className="tag ok">{despues ? `${r.totales.criticosDespues} tras el plan` : `${r.totales.criticosQueBajan} bajan con el plan`}</span>
                   </summary>
                   <div className="metas-cuerpo card">
@@ -644,6 +636,12 @@ export default function App() {
                   </div>
                 </details>
 
+                {/* 4 · Orden de atención: el ranking, siempre a la vista */}
+                <div className="sec-cab">
+                  <span className="sec-n">4</span>
+                  <span className="sec-t">Orden de atención</span>
+                  <span className="sec-v">{despues ? 'plan ejecutado' : 'por prioridad'}</span>
+                </div>
                 {funcionario && (
                   <div className="seg pestanas dos" role="tablist">
                     <button role="tab" aria-selected={pestana === 'zonas'} className={pestana === 'zonas' ? 'on' : ''} onClick={() => setPestana('zonas')}>
@@ -659,7 +657,7 @@ export default function App() {
                 {(pestana === 'zonas' || !funcionario) && (
                   <section className="paso grow">
                     <div className="row gap">
-                      <input className="buscar" type="search" placeholder={esReto ? 'Buscar zona…' : 'Buscar barrio…'} value={buscar} onChange={(e) => setBuscar(e.target.value)} />
+                      <input className="buscar" type="search" aria-label={esReto ? 'Buscar zona' : 'Buscar barrio'} placeholder={esReto ? 'Buscar zona…' : 'Buscar barrio…'} value={buscar} onChange={(e) => setBuscar(e.target.value)} />
                       {localidades.length > 1 && (
                         <select className="buscar" value={localidad} onChange={(e) => setLocalidad(e.target.value)} aria-label="Localidad">
                           <option value="">Todas</option>
@@ -956,7 +954,7 @@ export default function App() {
                   </button>
                 ))}
               </div>
-              <input className="buscar" placeholder="Qué está pasando (opcional)" maxLength={200} value={textoRep} onChange={(e) => setTextoRep(e.target.value)} />
+              <input className="buscar" aria-label="Qué está pasando (opcional)" placeholder="Qué está pasando (opcional)" maxLength={200} value={textoRep} onChange={(e) => setTextoRep(e.target.value)} />
               <button className="run" onClick={guardarReporte}>
                 Enviar reporte
               </button>
@@ -1014,6 +1012,7 @@ export default function App() {
               <ZonePanel
                 onVisita={sesion && funcionario ? guardarVisita : undefined}
                 onAgendarEnCampo={() => setVistaPrincipal('campo')}
+                ejecutado={despues}
                 zona={zona}
                 inmueble={funcionario ? inmueble : null}
                 publico={!funcionario}

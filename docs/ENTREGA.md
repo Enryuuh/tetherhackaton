@@ -5,7 +5,7 @@ Reto «Territorio Previene» y Track QVAC by Tether · Tether Caribe Hack 2026.
 Responde **dónde intervenir, con qué medida y en qué orden** para prevenir inundaciones, deslizamientos e incendios, con un modelo explicable, un plan por zona e IA 100 % local (QVAC).
 
 - **Repositorio:** <https://github.com/Enryuuh/tetherhackaton>
-- **Prototipo publicado:** URL de Vercel (se agrega al publicar; guía en `1-prototipo/DESPLIEGUE-VERCEL.pdf`).
+- **Prototipo:** corre en local con `npm run dev` (abajo) y está listo para publicarse en Vercel (guía en `1-prototipo/DESPLIEGUE-VERCEL.pdf`).
 
 ## Qué hay en esta entrega
 
@@ -15,7 +15,7 @@ Responde **dónde intervenir, con qué medida y en qué orden** para prevenir in
 | **2. Modelo de clasificación de riesgo** | `2-modelo/modelo-riesgo.pdf` (variables, pesos, rangos de cada nivel y justificación) · `2-modelo/resultados_riesgo_inmuebles.csv` (`id_inmueble`, `puntaje`, `nivel`, `posicion` y factores) |
 | **3. Plan de prevención por zona** | `3-plan/plan-prevencion.pdf` (reglas, orden, justificación y meta de reducción) · `3-plan/plan_prevencion_por_zona.csv` (zona, medida, inmuebles, personas, orden, meta y razón) · `3-plan/resumen.json` |
 | **4. Documento de integración** | `4-integracion/integracion.pdf` (3 páginas: catastro, SISBÉN, POT, emergencias, formatos, actualización, notificaciones y datos personales) |
-| **5. Pitch** | `5-pitch/Previene-Quilla-evaluacion.pptx` (8 diapositivas con notas para el presentador) · `5-pitch/video.mp4` (presentación de 4:28) |
+| **5. Pitch** | `5-pitch/Previene-Quilla-evaluacion.pptx` (8 diapositivas con notas para el presentador) · `5-pitch/pitch.mp4` (presentación de 4:28) |
 | Extra | `Previene-Quilla-respuestas-evaluacion.pdf` (cómo cumplimos cada requisito y criterio) |
 
 ## Cifras principales
