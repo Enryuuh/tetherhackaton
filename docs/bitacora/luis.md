@@ -19,6 +19,18 @@ Registro de todo lo que Luis agrega o cambia. Cada PR suma **una entrada arriba 
 
 <!-- Nuevas entradas aquí, arriba de las anteriores -->
 
+## 2026-12-09 23:55 · Vista de campo minimalista, agendamiento por zona y chat interactivo simulado
+- **Qué:**
+  - **Vista de Funcionario de Campo rediseñada (`src/components/VistaCampo.tsx`):** interfaz minimalista con barra superior limpia (`Por inmueble` | `Por zona`, niveles rápidos, buscador y filtros avanzados plegables), tabla simplificada a 4 columnas y panel derecho de 2 pestañas (`Agendar` | `Citas`).
+  - **Agendamiento por inmueble y por zona:** además de seleccionar uno o varios inmuebles (`Top 5`), el modo **`Por zona`** muestra las 14 zonas en tarjetas y permite agendar en bloque (`Críticos`, `Crít. + Altos` o `Pendientes`) con un clic y cambiar entre hogares del lote para probar cada chat.
+  - **Simulador de chat interactivo (WhatsApp, SMS, Llamada y Presencial):** al agendar, abre un chat estilo WhatsApp (o canal elegido) con el número enmascarado del hogar del sample (`hogares.telefono_enmascarado` con sesión Supabase o `telefonoSimulado(id)` en demo), animación del bot escribiendo (`•••`) y respuesta simulada del hogar con botones o texto libre: **`✓ Sí, confirmo`** (pasa la cita a `confirmada`), **`✕ No puedo (reagendar)`** (el bot propone nueva fecha/franja editable y pasa a `reprogramada`) o **`📵 No responde`** (escala al canal de respaldo en un clic).
+  - **Cierre de mejoras previas de hoy:** nuevo logo vectorial **Previene Quilla** claro/oscuro (`public/marca/`), consulta ciudadana (`/consulta`) con búsqueda por calle/carrera sin exponer direcciones exactas, botón de mapa desplegable al lado del buscador, responsive móvil y modo oscuro; corrección de seguridad DOM XSS en marcador HTML de `Map.tsx`; y optimización de arranque del mapa (carga bajo demanda y caché en memoria `CACHE_GEO` de ~1,7 MB de GeoJSON del POT, `preconnect` a CARTO y spinner desbloqueado en `render`).
+- **Por qué:** hacer el flujo del funcionario de campo sencillo e intuitivo para la demo en vivo, mostrar de forma realista la comunicación automatizada por canal con confirmación/reagendamiento, reforzar seguridad y acelerar la carga inicial del mapa.
+- **Archivos:** `src/components/VistaCampo.tsx`, `src/App.tsx`, `src/styles.css`, `src/components/VistaPublica.tsx`, `src/components/Map.tsx`, `src/data/reto.ts`, `src/data/schema.ts`, `public/marca/*`, `index.html`, `README.md`.
+- **Cómo probarlo:** `npm test` (132/132 en verde) y `npm run build`; en `http://localhost:5173/?vista=campo` probar **Por inmueble** y **Por zona** → agendar → responder «Sí» y «No puedo (reagendar)» en el chat; abrir `/consulta` y probar búsqueda por calle/carrera, «Desplegar mapa» y modo oscuro.
+- **README actualizado:** tabla «Reto «Territorio Previene»: cómo cumplimos» (Privacidad y Bonus) y «Estado actual».
+- **PR:** directo a `main` (`7334c96`).
+
 ## 2026-12-09 23:40 · La herramienta interna siempre pide acceso de funcionario
 - **Qué:** se quitó el modo público de la herramienta de la Alcaldía. Sin sesión se muestra una pantalla de acceso con el logo y el botón «Entrar como funcionario de prueba» (un clic, guardado en `sessionStorage`) o «Tengo cuenta de funcionario» (Supabase Auth). Se quitó el aviso «Modo público» del mapa. Lo público queda solo en `/consulta`, enlazado desde la pantalla de acceso.
 - **Por qué:** la herramienta es siempre del funcionario; pedido de Luis. Un acceso de prueba sin credenciales para la demo.
