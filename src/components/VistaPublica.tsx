@@ -1,3 +1,4 @@
+import { SelloAlcaldia } from './SelloAlcaldia'
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import type { FeatureCollection } from 'geojson'
 import { AMENAZA_LABEL, AMENAZAS, claveZona, MEDIDA_COLOR, MEDIDA_LABEL, NIVEL_COLOR, NIVEL_LABEL, NIVELES, type Amenaza, type Nivel } from '../data/schema'
@@ -526,6 +527,7 @@ export default function VistaPublica({ inmuebles, zonas, zonasReto, barriosGeo, 
           )}
         </section>
       </div>
+      <SelloAlcaldia className="pub-sello" />
     </div>
   )
 }

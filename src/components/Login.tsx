@@ -1,3 +1,4 @@
+import { SelloAlcaldia } from './SelloAlcaldia'
 import { useState } from 'react'
 
 interface Props {
@@ -81,6 +82,7 @@ export default function Login({ onEntrar, onDemo, onCerrar, pantalla, conCuenta 
             ¿Eres ciudadano? Consulta tu barrio aquí →
           </a>
         )}
+        {pantalla && <SelloAlcaldia />}
       </form>
     </div>
   )

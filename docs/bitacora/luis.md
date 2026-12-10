@@ -1110,6 +1110,13 @@ No se editó `docs/pitch.md`, porque es de Steven. Correcciones sugeridas, con l
 
 - `Login.tsx` usaba todavía el PNG viejo (`previene-quilla.png`); ahora muestra el logo vectorial nuevo (`previene-quilla.svg` o `-dark.svg` según el tema), igual que la cabecera. Aviso a Maxy: toca `Login.tsx` y `.login-logo` en `styles.css`.
 
+## 2026-12-10 · Logo de la Alcaldía de Barranquilla
+
+- **Qué:** sello «Prototipo para el reto de la Alcaldía de Barranquilla» con el escudo, en la pantalla de acceso y al pie de la consulta ciudadana. Lleva versión azul para el tema claro y blanca para el oscuro (`public/marca/alcaldia-barranquilla*.png`, fondo transparente, 25 y 42 kB).
+- **Por qué:** muestra para quién es el reto. La frase deja claro que no es una app oficial de la Alcaldía.
+- **Archivos:** `src/components/SelloAlcaldia.tsx` (nuevo), `Login.tsx`, `VistaPublica.tsx`, `styles.css` (de Maxy: avisado).
+- **Verificado:** claro, oscuro y celular (375 px) sin desbordes; 133 tests y build.
+
 ## 2026-12-10 · Optimización para la publicación
 
 - **Qué:**

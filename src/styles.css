@@ -1253,3 +1253,12 @@ h1 { font-weight: 700; }
   .vistas-nav { flex-wrap: wrap; overflow-x: visible; }
   .vistas-nav button, .vistas-nav .nav-externo { flex: 1 1 30%; justify-content: center; text-align: center; padding: 6px 6px; font-size: 12px; white-space: normal; line-height: 1.2; }
 }
+/* Sello de la Alcaldía (reto): en la pantalla de acceso y al pie de la consulta ciudadana */
+.sello-alc { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 12px; border-top: 1px solid var(--regla); }
+.sello-alc-txt { font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.sello-alc img { width: 180px; height: auto; opacity: 0.9; }
+.sello-alc .alc-azul { display: none; }
+:root[data-theme='light'] .sello-alc .alc-azul { display: block; }
+:root[data-theme='light'] .sello-alc .alc-blanco { display: none; }
+.pub-sello { margin: 24px auto 8px; max-width: 420px; padding-bottom: 8px; }
+.pub-sello img { width: 200px; }
