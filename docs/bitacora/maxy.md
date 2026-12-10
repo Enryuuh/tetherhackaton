@@ -6,6 +6,27 @@ Registro de lo que Maxy agrega o cambia. Cada PR suma una entrada arriba de todo
 
 ---
 
+## 2026-12-09 - Vista pública para ciudadanía
+- **Qué:** Creé una página nueva de vista pública (`publico.html`) para consulta ciudadana: búsqueda de barrio, nivel de riesgo, recomendación simple, mapa y reporte ciudadano. Reutiliza el mismo CSS y los datos/modelo existentes, sin controles de planeación (presupuesto/ejecutar plan). Además simplifiqué la vista de planeación: panel "Barrios" superpuesto al mapa (overlay izquierdo) con top 3 y lista seleccionable; se quitaron presupuesto/ajustes avanzados y las tarjetas superiores.
+- **Por qué:** La app principal es para planeación de riesgos; se necesitaba una versión más clara para el público.
+- **Archivos:** `publico.html`, `src/publico-main.tsx`, `src/PublicoApp.tsx`, `src/App.tsx`, `src/styles.css`, `vite.config.ts`, `vercel.json`, `docs/bitacora/maxy.md`
+- **Cómo probarlo:** `npm run dev` y abrir `/publico.html` (o `/publico` en build/Vercel). Desde la vista de planeación hay enlace “Vista pública”.
+- **README actualizado:** no (pendiente de mencionar la ruta pública si se aprueba).
+- **Pendiente / avisos:** No toca modelo/datos/mapa interno; usa MapView existente. El deploy en Vercel sigue bloqueado por permisos del equipo.
+- **PR:** (pendiente de crear por el integrante)
+
+---
+
+## 2026-12-09 - Panel izquierdo desplegable y mapa debajo
+- **Qué:** Reorganicé la vista para que el resumen y controles queden en un panel desplegable desde la izquierda (arriba) y el mapa se vea debajo. Las tarjetas "¿Qué zonas atiendo primero...?" y "¿Cuántos inmuebles críticos bajarían de nivel?" ahora son desplegables, y la tabla comparativa antes/después se movió al mismo panel como sección desplegable.
+- **Por qué:** Hacer la página más limpia, estilo app de mapas, dejando el mapa como protagonista y evitando acumulación de tarjetas.
+- **Archivos:** `src/App.tsx`, `src/components/KeyAnswers.tsx`, `src/styles.css`, `docs/bitacora/maxy.md`
+- **Cómo probarlo:** `npm test` y `npx vite build`. Luego `npm run dev`: abrir/cerrar "Panel", desplegar cada tarjeta/tabla y confirmar que el mapa queda debajo y sigue interactivo.
+- **README actualizado:** no (cambio visual de distribución, sin cambio de funcionalidad/contrato).
+- **Pendiente / avisos:** No se tocó `src/components/Map.tsx` ni estilos propios del mapa (rol de Luis). Vercel sigue bloqueado por permisos del equipo; preview local verificado.
+- **PR:** (pendiente de crear por el integrante)
+
+
 ## 2026-12-09 - Distribución: tarjetas a la izquierda y mapa a la derecha
 - **Qué:** Reorganicé el layout para que el panel de respuestas/controles quede en la columna izquierda y el mapa en la derecha (columna principal), con tarjetas más livianas.
 - **Por qué:** Mejorar lectura y distribución visual sin que se vea pesado.

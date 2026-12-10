@@ -79,7 +79,7 @@ export default function App() {
   }, [])
 
   const pesos = useMemo(() => ({ fisica }), [fisica])
-  const amenazas = useMemo(() => new Set<Amenaza>(filtro === 'todas' ? AMENAZAS : [filtro]), [filtro])
+  const amenazas = useMemo(() => new Set<Amenaza>(AMENAZAS), [])
   const clim = useMemo(() => (climaD ? climatologia(climaD) : []), [climaD])
   const climaRes = useMemo(() => resolverClima(climaD, clim, modoClima), [climaD, clim, modoClima])
   const clima = climaRes.mult
@@ -192,74 +192,35 @@ export default function App() {
             <div className="brand">Plan de prevención por zona para el reto Tether Caribe Hack</div>
           </div>
         </div>
-        <div className="fuente">
+        <div className="fuente row gap">
+          <a className="btn-link" href="/publico.html">Vista pública</a>
           <span className={`dot ${fuente === 'semilla' ? 'aviso' : ''}`} /> {textoFuente}
           {clima && <span className="tag">{climaRes.titulo}</span>}
         </div>
       </header>
 
       <div className="main">
+      <details className="drawer-left" open>
+        <summary className="drawer-toggle">☰ Barrios</summary>
         <div className="left-col">
-          <KeyAnswers r={r} despues={despues} unidad={unidad} onZona={(b) => elegirZona(b)} />
-          <aside className="side card">
-          <section className="paso">
-            <h3>
-              <span className="n">1</span> ¿Qué temporada?
-            </h3>
-            <ClimaPanel d={climaD} clim={clim} modo={modoClima} onModo={setModoClima} resultado={climaRes} />
-          </section>
-
-          <section className="paso">
-            <h3>
-              <span className="n">2</span> ¿Qué amenaza?
-            </h3>
-            <div className="seg cuatro" role="group" aria-label="Amenaza">
-              {(['todas', ...AMENAZAS] as FiltroAmenaza[]).map((a) => (
-                <button key={a} className={filtro === a ? 'on' : ''} onClick={() => setFiltro(a)}>
-                  {a === 'todas' ? 'Todas' : CORTO[a]}
-                  <small>{(conteoAmenaza[a] ?? 0).toLocaleString('es-CO')}</small>
-                </button>
-              ))}
-            </div>
-            <span className="small muted">
-              {filtro === 'todas' ? `Número de ${fem ? 'manzanas expuestas' : 'inmuebles expuestos'} a cada amenaza.` : `Solo ${AMENAZA_LABEL[filtro].toLowerCase()}: el plan se recalcula con esa amenaza.`}
-            </span>
-          </section>
-
-          <section className="paso">
-            <h3>
-              <span className="n">3</span> ¿Cuánto presupuesto hay?
-            </h3>
-            <div className="pres">
-              <b>{fmtCOP(presupuesto)}</b>
-              <span className="muted small">{pct}% de lo que cuesta atender todo ({fmtCOP(costoTotal)})</span>
-            </div>
-            <input type="range" min={0} max={100} step={1} value={pct} onChange={(e) => setPct(+e.target.value)} aria-label="Presupuesto en porcentaje" />
-            <div className="row gap">
-              {[10, 25, 50, 100].map((p) => (
-                <button key={p} className={`pill ${pct === p ? 'on' : ''}`} onClick={() => setPct(p)}>
-                  {p}%
-                </button>
-              ))}
-            </div>
-            <div className="alcanza small">
-              Alcanza para <b>{plural(r.totales.zonasEnPlan, 'zona')}</b> con <b>{fem ? plural(criticosAtendidos, 'manzana crítica', 'manzanas críticas') : plural(criticosAtendidos, 'inmueble crítico', 'inmuebles críticos')}</b>.
-              {siguiente && (
-                <span className="muted">
-                  {' '}
-                  La siguiente, #{siguiente.orden} {siguiente.barrio}, cuesta {fmtCOP(siguiente.costo)}.
-                </span>
-              )}
-            </div>
-            <QuienPaga f={fin} />
-          </section>
-
-          <section className="paso grow">
+        <aside className="side card">
+          <details className="panel paso grow compacto" open>
+            <summary>Barrios</summary>
             <div className="row between">
-              <h3>Orden de intervención</h3>
+              <h3>Barrios por prioridad</h3>
               <button className="btn" onClick={() => exportarCSV(r)} title="Descargar el plan completo">
                 ⬇ CSV
               </button>
+            </div>
+            <div className="mini-resumen">
+              <div className="small muted" style={{marginBottom:6}}>Primero atiende estas zonas:</div>
+              {[...r.zonas].sort((a,b)=>a.orden-b.orden).slice(0,3).map((z)=> (
+                <button key={z.barrio} className="mini-zona" onClick={() => elegirZona(z.barrio)}>
+                  <span className="orden">{z.orden}</span>
+                  <span className="nombre"><b>{z.barrio}</b> <span className="muted">· {AMENAZA_LABEL[z.amenazaDominante]}</span></span>
+                  <span className="chip con-icono" style={{ background: MEDIDA_COLOR[z.medida] }}><Icono n={z.medida} size={11} grosor={2.4} />{MEDIDA_LABEL[z.medida]}</span>
+                </button>
+              ))}
             </div>
             <div className="row gap">
               <input className="buscar" type="search" placeholder="Buscar barrio…" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
@@ -281,7 +242,7 @@ export default function App() {
                     </li>
                   )}
                   <li
-                    className={`${z.barrio === zonaSel ? 'sel' : ''} ${z.enPlan || !cuesta(z) ? '' : 'fuera'}`}
+                    className={(z.barrio === zonaSel ? 'sel' : '') + ' ' + (z.enPlan || !cuesta(z) ? '' : 'fuera')}
                     onClick={() => elegirZona(z.barrio)}
                     tabIndex={0}
                     onKeyDown={(e) => e.key === 'Enter' && elegirZona(z.barrio)}
@@ -303,55 +264,15 @@ export default function App() {
               ))}
               {!visibles.length && <li className="muted small">Ningún barrio coincide.</li>}
             </ol>
-          </section>
-
-          <details className="supuestos">
-            <summary>Ajustes avanzados y supuestos</summary>
-            <label className="ctl">
-              <span>¿Qué pesa más en la vulnerabilidad?</span>
-              <input type="range" min={0} max={1} step={0.05} value={fisica} onChange={(e) => setFisica(+e.target.value)} />
-              <span className="row between small">
-                <span>Estado de la vivienda {Math.round(fisica * 100)}%</span>
-                <span>Condición del hogar {Math.round((1 - fisica) * 100)}%</span>
-              </span>
-            </label>
-            <label className="btn">
-              ⬆ Cargar otros datos (GeoJSON o CSV)
-              <input type="file" accept=".geojson,.json,.csv" hidden onChange={(e) => subir(e.target.files?.[0])} />
-            </label>
-            <p>
-              <b>Riesgo</b> = 100 × Amenaza × (w·Vf + (1−w)·Vs). Vf (vivienda) y Vs (hogar) se expresan como percentil frente al resto de la ciudad, para que la
-              escala use todo el rango aunque los datos vengan agregados por manzana. Con temporada, la amenaza se multiplica por 0,6 a 1,4 según el percentil
-              histórico de lluvia, calor y días secos (NASA POWER, 2001–2026). Niveles: bajo &lt;25, medio 25–50, alto 50–75, crítico ≥75.
-            </p>
-            {fuente === 'real' && (
-              <p>
-                <b>Datos</b>: inundación y deslizamiento salen de los mapas oficiales del POT (U-11 y U-10, Decreto 0893 de 2024). El incendio es un indicador
-                hecho con focos satelitales (NASA FIRMS) y vegetación (ESA WorldCover), porque no hay mapa oficial. Personas y hogares vienen del censo DANE 2018 por
-                manzana; el estado de la vivienda y la informalidad son estimados a partir del censo (servicios, pobreza) y OpenStreetMap. Las «Áreas en riesgo» y los arroyos canalizados del Distrito solo se usan como contraste y contexto: no entran en la fórmula.
-                Detalle y licencias en <code>public/data/real/FUENTES.md</code>.
-              </p>
-            )}
-            <p>
-              <b>Prioridad</b>: primero va la zona con más gente en más peligro (suma de riesgo × personas de sus manzanas). Se financian zonas en ese orden estricto hasta que la siguiente no alcance
-              (más presupuesto nunca da peor resultado). Los críticos de zonas en vigilar o comunicar reciben mitigación puntual.
-            </p>
-            <p>
-              <b>Efectos</b>: mitigar baja la amenaza {Math.round(REDUCCION_AMENAZA_MITIGAR.inundacion * 100)}% (inundación),{' '}
-              {Math.round(REDUCCION_AMENAZA_MITIGAR.deslizamiento * 100)}% (deslizamiento), {Math.round(REDUCCION_AMENAZA_MITIGAR.incendio * 100)}% (incendio);
-              comunicar baja la vulnerabilidad social {Math.round(REDUCCION_VS_COMUNICAR * 100)}%; reubicar retira {Math.round(REDUCCION_REUBICAR * 100)}% de la exposición.
-            </p>
-            <p>
-              <b>Costos referenciales por hogar</b>: reubicar {fmtCOP(COSTO_UNITARIO.reubicar)}, mitigar {fmtCOP(COSTO_UNITARIO.mitigar)}, comunicar{' '}
-              ${Math.round(COSTO_UNITARIO.comunicar * 1e6).toLocaleString('es-CO')}. Son supuestos del equipo para ordenar las zonas, no presupuesto oficial: ninguno está verificado todavía
-              (<code>docs/investigacion/costos.md</code>). Como referencia, el tope de la vivienda de interés social en Barranquilla es 150 salarios mínimos
-              (Decreto 1467 de 2019), unos {fmtCOP(150 * 1.750905)} con el mínimo de 2026 ($1.750.905, Decreto 1469 de 2025).
-            </p>
           </details>
-          </aside>
-        </div>
 
-        <div className="map-wrap">
+
+
+        </aside>
+        </div>
+      </details>
+
+<div className="map-wrap">
           <MapView
             inmuebles={r.inmuebles}
             zonas={r.zonas}
@@ -514,48 +435,6 @@ export default function App() {
           {zona && <ZonePanel zona={zona} inmueble={inmueble} pesos={pesos} unidad={unidad} reportes={reportesZona} onBorrarReporte={(id) => setReportes((rs) => rs.filter((x) => x.id !== id))} alerta={enAlerta.find((a) => a.barrio === zona.barrio)?.nivel} onClose={() => elegirZona(null)} />}
         </div>
       </div>
-
-      <section className="comparativa card">
-        <div className="eyebrow"><span className="qn">3</span> Comparativa antes y despu&eacute;s del plan</div>
-        <table className="comparativa-table">
-          <thead>
-            <tr>
-              <th>Indicador</th>
-              <th>Antes del plan</th>
-              <th>Despu&eacute;s del plan</th>
-              <th>Cambio</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Zonas en el plan</td>
-              <td>0</td>
-              <td>{t.zonasEnPlan}</td>
-              <td className="delta">{t.zonasEnPlan} m&aacute;s</td>
-            </tr>
-            <tr>
-              <td>Manzanas/Inmuebles cr&iacute;ticos</td>
-              <td>{t.criticosAntes}</td>
-              <td>{t.criticosDespues}</td>
-              <td className={criticaBaja ? 'delta mejora' : 'delta igual'}>{t.criticosQueBajan} menos</td>
-            </tr>
-            <tr>
-              <td>Personas en riesgo</td>
-              <td>{Math.round(t.personasRiesgoAntes).toLocaleString('es-CO')}</td>
-              <td>{Math.round(t.personasRiesgoDespues).toLocaleString('es-CO')}</td>
-              <td className="delta">{Math.round(t.personasRiesgoAntes - t.personasRiesgoDespues).toLocaleString('es-CO')} menos</td>
-            </tr>
-            <tr>
-              <td>Inversi&oacute;n estimada</td>
-              <td>—</td>
-              <td>{fmtCOP(t.costoPlan)}</td>
-              <td className="delta">presupuesto asignado</td>
-            </tr>
-          </tbody>
-        </table>
-        <p className="nota-comparativa">Los c&aacute;lculos usan riesgo = 100 × A × (w·Vf + (1−w)·Vs). Niveles: bajo &lt;25, medio 25–50, alto 50–75, cr&iacute;tico ≥75.</p>
-      </section>
-
 
     </div>
   )

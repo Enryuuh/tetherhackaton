@@ -61,7 +61,8 @@ export default function KeyAnswers({ r, despues, unidad = 'inmuebles', onZona }:
 
   return (
     <div className="answers">
-      <section className="card q">
+      <details className="card q desplegable" open>
+        <summary className="eyebrow summary-toggle"><span className="qn">1</span> ¿Qué zonas atiendo primero, con qué medida y por qué?</summary>
         <div className="eyebrow"><span className="qn">1</span> ¿Qué zonas atiendo primero, con qué medida y por qué?</div>
         {top.length === 0 ? (
           <p className="muted">No hay zonas expuestas a la amenaza seleccionada.</p>
@@ -104,8 +105,9 @@ export default function KeyAnswers({ r, despues, unidad = 'inmuebles', onZona }:
             ))}
           </ol>
         )}
-      </section>
-      <section className="card q">
+      </details>
+      <details className="card q desplegable">
+        <summary className="eyebrow summary-toggle"><span className="qn">2</span> <span>¿Cuántos inmuebles críticos bajarían de nivel?{unidad === "manzanas" && <span className="eyebrow-nota" title="El censo DANE publica viviendas y personas por manzana, no por inmueble: cada punto del mapa es una manzana con todas sus viviendas."> · contados por manzana del censo</span>}</span></summary>
         <div className="eyebrow"><span className="qn">2</span> <span>¿Cuántos inmuebles críticos bajarían de nivel?{unidad === 'manzanas' && <span className="eyebrow-nota" title="El censo DANE publica viviendas y personas por manzana, no por inmueble: cada punto del mapa es una manzana con todas sus viviendas."> · contados por manzana del censo</span>}</span></div>
         <div className="big-row">
           {/* Regla de nivel (como las de los arroyos): el agua marca las críticas que quedan y baja con el plan */}
@@ -143,7 +145,7 @@ export default function KeyAnswers({ r, despues, unidad = 'inmuebles', onZona }:
           <BarraNiveles niveles={despues ? t.nivelesDespues : t.nivelesAntes} total={t.inmuebles} />
         </div>
         {!despues && <div className="small hint">Pulsa «Ejecutar plan» para ver el resultado</div>}
-      </section>
+      </details>
     </div>
   )
 }
