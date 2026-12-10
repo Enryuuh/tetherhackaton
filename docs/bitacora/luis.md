@@ -1105,3 +1105,7 @@ No se editó `docs/pitch.md`, porque es de Steven. Correcciones sugeridas, con l
 
 - Video de presentación (3:48, 1920×1080) con capturas reales de todas las vistas, fórmula, costos, plan, alertas, asistente QVAC y bot de campo. Vive en el estudio de videos, fuera de este repo (233 MB).
 - `docs/INICIAR-IA.md`: pasos para encender QVAC y la app antes de la demo (`npm run ia` + `npm run dev`), cómo comprobar que responde y dónde se ve la IA.
+
+## 2026-12-09 · Logo nuevo en la pantalla de acceso
+
+- `Login.tsx` usaba todavía el PNG viejo (`previene-quilla.png`); ahora muestra el logo vectorial nuevo (`previene-quilla.svg` o `-dark.svg` según el tema), igual que la cabecera. Aviso a Maxy: toca `Login.tsx` y `.login-logo` en `styles.css`.

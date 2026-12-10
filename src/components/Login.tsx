@@ -38,7 +38,15 @@ export default function Login({ onEntrar, onDemo, onCerrar, pantalla, conCuenta 
             ×
           </button>
         )}
-        {pantalla && <img className="login-logo" src="/marca/previene-quilla.png" alt="Previene Quilla" />}
+        {pantalla && (
+          <img
+            className="login-logo"
+            src={document.documentElement.dataset.theme === 'dark' ? '/marca/previene-quilla-dark.svg' : '/marca/previene-quilla.svg'}
+            alt="Previene Quilla"
+            width="290"
+            height="92"
+          />
+        )}
         <h2 id="login-titulo">Acceso de funcionario</h2>
         <p className="small muted">Herramienta interna de la Alcaldía para planear la prevención del riesgo. Los datos por inmueble y por hogar son solo para funcionarios (Ley 1581 de 2012).</p>
         {onDemo && (
