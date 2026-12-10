@@ -316,6 +316,8 @@ scripts/                 seed.mjs, build_data.py, clima_nasa_power.mjs y generad
 
 ### Correr localmente
 
+**Guía paso a paso desde cero** (requisitos, IA local, Supabase, API y problemas frecuentes): [`GUIA-INSTALACION.md`](GUIA-INSTALACION.md).
+
 ```bash
 npm install
 cp .env.example .env.local   # y pon la clave publicable (sb_publishable_…) de Supabase

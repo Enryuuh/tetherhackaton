@@ -1110,6 +1110,17 @@ No se editó `docs/pitch.md`, porque es de Steven. Correcciones sugeridas, con l
 
 - `Login.tsx` usaba todavía el PNG viejo (`previene-quilla.png`); ahora muestra el logo vectorial nuevo (`previene-quilla.svg` o `-dark.svg` según el tema), igual que la cabecera. Aviso a Maxy: toca `Login.tsx` y `.login-logo` en `styles.css`.
 
+## 2026-12-10 · Guía de instalación paso a paso
+
+- **Qué:** `GUIA-INSTALACION.md` en la raíz explica qué hace falta para que funcione todo:
+  - obligatorio: Node, `npm install` y `npm run dev`, más un recorrido de prueba;
+  - opcional: IA local QVAC, Supabase (proyecto propio con `instalar.sql` y alta de funcionarios), API FastAPI y Vercel;
+  - comandos útiles, problemas frecuentes y privacidad.
+
+  También va en PDF en `1-prototipo/` del paquete de entrega.
+- **Por qué:** el entregable 1 pide «ejecutable en local con instrucciones claras».
+- **Cómo se verificó:** desde `proyecto.zip` limpio, `npm ci`, 133 tests y build; la API importa y expone `/docs` y `/health`.
+
 ## 2026-12-10 · Auditoría de la entrega, limpieza del repo y mejoras de la vista
 
 - **Auditoría:** tres agentes revisaron por separado el paquete de entrega, el repo y la app, y otros agentes comprobaron cada hallazgo antes de aplicarlo. Se aplicaron los seguros:
