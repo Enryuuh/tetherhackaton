@@ -8,6 +8,7 @@ import { financiar, MEZCLA } from './financiamiento'
 import { desdeCSV, desdeGeoJSON, normalizarAmenaza, normalizarNivel } from '../data/adapter'
 import { derivar, escenarioEn, indiceDeFecha, MULT_MAX, MULT_MIN, percentil } from './clima'
 import { ordenarColaCampo, recomendarAgendamiento, simularComunicacion } from './agendamiento'
+import { fechaHumana, interpretarMensajeFamilia, mensajeInicialBot, responderBotConQvac, respuestaFamiliaNo, respuestaFamiliaSi } from './chatCampo'
 
 const base: Inmueble = {
   id: 'x',
@@ -490,5 +491,39 @@ describe('agente de agendamiento de citas', () => {
       canalRespaldo: 'Llamada',
     })
     expect(sinResp.siguienteAccion).toContain('Llamada')
+  })
+
+  it('chatCampo: fechas humanas, variaciones naturales, intención libre y respaldo sin QVAC', async () => {
+    expect(fechaHumana('2026-12-11')).toBe('viernes 11 de dic')
+    const citaBase = {
+      id: 1,
+      id_inmueble: 'INM-00045',
+      fecha: '2026-12-11',
+      franja: 'manana' as const,
+      canal: 'WhatsApp' as const,
+      urgencia: 'inmediata' as const,
+      motivo: 'Riesgo crítico',
+      notas: '',
+      estado: 'agendada' as const,
+    }
+    const saludo = mensajeInicialBot(citaBase, 'Villa del Sol', '+57 315***8421', '2024-06-19')
+    expect(saludo).toContain('viernes 11 de dic')
+    expect(saludo).toContain('seguimiento')
+    expect(respuestaFamiliaSi(citaBase)).not.toContain('2026-12-11')
+    expect(respuestaFamiliaNo(citaBase)).not.toContain('2026-12-11')
+
+    expect(interpretarMensajeFamilia('Sí claro, aquí los espero!', 'manana').intencion).toBe('confirmar')
+    expect(interpretarMensajeFamilia('Uy no puedo en la mañana, mejor en la tarde', 'manana')).toEqual({
+      intencion: 'reagendar',
+      franjaPreferida: 'tarde',
+    })
+
+    const resp = await responderBotConQvac({
+      iaLista: false,
+      contexto: 'prueba',
+      mensajeFamilia: 'sí',
+      respaldo: 'Respaldo natural',
+    })
+    expect(resp).toBe('Respaldo natural')
   })
 })

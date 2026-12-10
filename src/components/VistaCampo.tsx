@@ -12,6 +12,20 @@ import {
   type CriterioOrdenCampo,
   type FranjaCita,
 } from '../model/agendamiento'
+import {
+  fechaHumana,
+  franjaHumana,
+  interpretarMensajeFamilia,
+  mensajeInicialBot,
+  responderBotConQvac,
+  respuestaBotConfirmada,
+  respuestaBotPropuesta,
+  respuestaBotReagendada,
+  respuestaFamiliaAceptaNueva,
+  respuestaFamiliaNo,
+  respuestaFamiliaSi,
+} from '../model/chatCampo'
+import { estadoQvac } from '../ia/qvac'
 import type { InmuebleEvaluado } from '../model/prioritize'
 import { fmt1 } from './format'
 
@@ -108,24 +122,8 @@ const horaActual = () =>
     hour12: false,
   })
 
-const franjaTexto = (f: FranjaCita) => (f === 'manana' ? 'mañana (8:00–12:00)' : 'tarde (14:00–17:30)')
 const nombreZonaLimpio = (z: string) => z.replace(/^Z[A-Z]-\d+\s*/, '')
 const codigoZona = (z: string) => z.match(/^(Z[A-Z]-\d+)/)?.[1] ?? ''
-
-const mensajeInicialBot = (c: Cita, barrio: string, tel: string, ultimaVisita?: string | null) => {
-  const f = franjaTexto(c.franja)
-  const tipo = ultimaVisita ? `visita técnica de seguimiento (última visita: ${ultimaVisita})` : 'primera visita técnica preventiva gratuita'
-  if (c.canal === 'WhatsApp') {
-    return `Hola 👋, somos Previene Quilla (Alcaldía de Barranquilla). Agendamos tu ${tipo} para el ${c.fecha} en la ${f} en ${barrio} (${c.id_inmueble}). ¿Nos confirmas si puedes recibirnos? Responde SÍ o NO.`
-  }
-  if (c.canal === 'SMS') {
-    return `Previene Quilla: ${ultimaVisita ? 'visita de seguimiento' : 'primera visita técnica'} en ${barrio} (${c.id_inmueble}) el ${c.fecha}, ${f}. Responde SI para confirmar o NO para reagendar.`
-  }
-  if (c.canal === 'Llamada') {
-    return `📞 Llamando a ${tel}… «Buenos días, le llamamos de Previene Quilla. Queremos confirmar una ${tipo} el ${c.fecha} en la ${f} para su vivienda en ${barrio}. ¿Le queda bien ese horario?»`
-  }
-  return `🚶 Visita en puerta (${barrio}, ${c.id_inmueble}): «Buenos días, somos del equipo de prevención del riesgo. Venimos a realizar la ${tipo} para el ${c.fecha} en la ${f}. ¿Nos puede atender?»`
-}
 
 /**
  * Vista minimalista del Funcionario de Campo:
@@ -162,9 +160,19 @@ export default function VistaCampo({ inmuebles, hogares, citas, sesionEmail, onV
   const [loteCitas, setLoteCitas] = useState<Cita[]>([])
   const [chat, setChat] = useState<SesionChat | null>(null)
   const [textoLibre, setTextoLibre] = useState('')
+  const [iaLista, setIaLista] = useState(false)
 
   const timersRef = useRef<number[]>([])
   const chatEndRef = useRef<HTMLDivElement | null>(null)
+
+  // Detecta silenciosamente si el bot local QVAC está corriendo para redactar respuestas en vivo
+  useEffect(() => {
+    let vivo = true
+    estadoQvac().then((r) => vivo && setIaLista(r.ok))
+    return () => {
+      vivo = false
+    }
+  }, [])
 
   const limpiarTimers = () => {
     for (const t of timersRef.current) window.clearTimeout(t)
@@ -355,10 +363,10 @@ export default function VistaCampo({ inmuebles, hogares, citas, sesionEmail, onV
               : 'esperando'
       const msgs: MensajeChat[] = [{ id: `${c.id}-bot-0`, de: 'bot', texto: textoBot, hora: horaActual() }]
       if (faseInicial === 'confirmada') {
-        msgs.push({ id: `${c.id}-fam-ok`, de: 'familia', texto: `Sí, confirmado para el ${c.fecha} en la ${franjaTexto(c.franja)}.`, hora: horaActual() })
-        msgs.push({ id: `${c.id}-bot-ok`, de: 'bot', texto: '¡Visita confirmada! ✅ Te esperamos.', hora: horaActual() })
+        msgs.push({ id: `${c.id}-fam-ok`, de: 'familia', texto: respuestaFamiliaSi(c), hora: horaActual() })
+        msgs.push({ id: `${c.id}-bot-ok`, de: 'bot', texto: respuestaBotConfirmada(barrio, c.fecha, c.franja, c.id_inmueble), hora: horaActual() })
       } else if (faseInicial === 'reprogramada') {
-        msgs.push({ id: `${c.id}-bot-rep`, de: 'bot', texto: `Visita reagendada para el ${c.fecha} en la ${franjaTexto(c.franja)} ✅.`, hora: horaActual() })
+        msgs.push({ id: `${c.id}-bot-rep`, de: 'bot', texto: respuestaBotReagendada(barrio, c.fecha, c.franja, c.id_inmueble), hora: horaActual() })
       } else if (faseInicial === 'sin_respuesta') {
         msgs.push({ id: `${c.id}-sys-nr`, de: 'sistema', texto: `Sin respuesta por ${c.canal}. Puedes escalar a ${respaldo}.`, hora: horaActual() })
       }
@@ -436,16 +444,12 @@ export default function VistaCampo({ inmuebles, hogares, citas, sesionEmail, onV
     }
   }
 
-  // Simular respuesta AFIRMATIVA de la familia
+  // Simular respuesta AFIRMATIVA de la familia (natural + bot QVAC si está encendido)
   const simularRespuestaSi = (textoCustom?: string) => {
     if (!chat || chat.escribiendo) return
     limpiarTimers()
     const { cita, barrio } = chat
-    const textoFam =
-      textoCustom?.trim() ||
-      (cita.canal === 'SMS'
-        ? 'SI confirmo'
-        : `¡Sí claro! Aquí los espero el ${cita.fecha} en la ${franjaTexto(cita.franja)}.`)
+    const textoFam = textoCustom?.trim() || respuestaFamiliaSi(cita)
 
     setChat((prev) => (prev ? { ...prev, escribiendo: 'familia' } : prev))
 
@@ -460,43 +464,39 @@ export default function VistaCampo({ inmuebles, hogares, citas, sesionEmail, onV
           : prev,
       )
       programar(async () => {
+        const respaldo = respuestaBotConfirmada(barrio, cita.fecha, cita.franja, cita.id_inmueble)
+        const textoBot = await responderBotConQvac({
+          iaLista,
+          contexto: `La familia acaba de confirmar la visita gratuita en ${barrio} (${cita.id_inmueble}) para el ${fechaHumana(cita.fecha)} en ${franjaHumana(cita.franja, true)}. Confirma con calidez y recuerda que les avisarán 2 horas antes.`,
+          mensajeFamilia: textoFam,
+          respaldo,
+        })
         await onActualizarCita(cita.id, { estado: 'confirmada' })
         setChat((prev) =>
-          prev
+          prev && prev.cita.id === cita.id
             ? {
                 ...prev,
                 cita: { ...prev.cita, estado: 'confirmada' },
                 fase: 'confirmada',
                 escribiendo: null,
-                mensajes: [
-                  ...prev.mensajes,
-                  {
-                    id: `bot-ok-${Date.now()}`,
-                    de: 'bot',
-                    texto: `¡Perfecto! Visita confirmada en ${barrio} para el ${cita.fecha} (${franjaTexto(cita.franja)}) ✅. Enviaremos recordatorio 2 horas antes.`,
-                    hora: horaActual(),
-                  },
-                ],
+                mensajes: [...prev.mensajes, { id: `bot-ok-${Date.now()}`, de: 'bot', texto: textoBot, hora: horaActual() }],
               }
             : prev,
         )
         setLoteCitas((ls) => ls.map((x) => (x.id === cita.id ? { ...x, estado: 'confirmada' } : x)))
-      }, 620)
+      }, 580)
     }, 520)
   }
 
-  // Simular respuesta NEGATIVA de la familia → el bot propone reagendar
-  const simularRespuestaNo = (textoCustom?: string) => {
+  // Simular respuesta NEGATIVA de la familia → el bot propone reagendar con tono natural
+  const simularRespuestaNo = (textoCustom?: string, franjaSugerida?: FranjaCita) => {
     if (!chat || chat.escribiendo) return
     limpiarTimers()
-    const { cita, propuestaFecha, propuestaFranja } = chat
-    const textoFam =
-      textoCustom?.trim() ||
-      (cita.canal === 'SMS'
-        ? 'NO puedo a esa hora, necesito otro dia'
-        : 'Lo siento, en ese horario no voy a estar en casa. ¿Podemos reagendar para otro día?')
+    const { cita, barrio, propuestaFecha } = chat
+    const nuevaFranja = franjaSugerida ?? chat.propuestaFranja
+    const textoFam = textoCustom?.trim() || respuestaFamiliaNo(cita)
 
-    setChat((prev) => (prev ? { ...prev, escribiendo: 'familia' } : prev))
+    setChat((prev) => (prev ? { ...prev, escribiendo: 'familia', propuestaFranja: nuevaFranja } : prev))
 
     programar(() => {
       setChat((prev) =>
@@ -508,34 +508,35 @@ export default function VistaCampo({ inmuebles, hogares, citas, sesionEmail, onV
             }
           : prev,
       )
-      programar(() => {
+      programar(async () => {
+        const respaldo = respuestaBotPropuesta(propuestaFecha, nuevaFranja, cita.id_inmueble)
+        const textoBot = await responderBotConQvac({
+          iaLista,
+          contexto: `La familia en ${barrio} no puede en el horario inicial. Propón con amabilidad mover la visita para el ${fechaHumana(propuestaFecha)} en ${franjaHumana(nuevaFranja, true)} e invítala a confirmar o elegir otra fecha abajo.`,
+          mensajeFamilia: textoFam,
+          respaldo,
+        })
         setChat((prev) =>
-          prev
+          prev && prev.cita.id === cita.id
             ? {
                 ...prev,
                 fase: 'reagendar',
                 escribiendo: null,
-                mensajes: [
-                  ...prev.mensajes,
-                  {
-                    id: `bot-prop-${Date.now()}`,
-                    de: 'bot',
-                    texto: `Sin problema 👍. ¿Te sirve el ${propuestaFecha} en la ${franjaTexto(propuestaFranja)}? Ajusta la fecha abajo y confirmamos.`,
-                    hora: horaActual(),
-                  },
-                ],
+                propuestaFranja: nuevaFranja,
+                mensajes: [...prev.mensajes, { id: `bot-prop-${Date.now()}`, de: 'bot', texto: textoBot, hora: horaActual() }],
               }
             : prev,
         )
-      }, 650)
-    }, 540)
+      }, 600)
+    }, 520)
   }
 
   // Confirmar reagendamiento propuesto en el chat
-  const confirmarReagendamiento = () => {
+  const confirmarReagendamiento = (textoCustom?: string) => {
     if (!chat || chat.escribiendo) return
     limpiarTimers()
-    const { cita, propuestaFecha, propuestaFranja } = chat
+    const { cita, barrio, propuestaFecha, propuestaFranja } = chat
+    const textoFam = textoCustom?.trim() || respuestaFamiliaAceptaNueva(propuestaFecha, propuestaFranja, cita.id_inmueble)
 
     setChat((prev) => (prev ? { ...prev, escribiendo: 'familia' } : prev))
 
@@ -545,43 +546,34 @@ export default function VistaCampo({ inmuebles, hogares, citas, sesionEmail, onV
           ? {
               ...prev,
               escribiendo: 'bot',
-              mensajes: [
-                ...prev.mensajes,
-                {
-                  id: `fam-rep-${Date.now()}`,
-                  de: 'familia',
-                  texto: `Sí, el ${propuestaFecha} en la ${franjaTexto(propuestaFranja)} me queda perfecto. ¡Gracias!`,
-                  hora: horaActual(),
-                },
-              ],
+              mensajes: [...prev.mensajes, { id: `fam-rep-${Date.now()}`, de: 'familia', texto: textoFam, hora: horaActual() }],
             }
           : prev,
       )
       programar(async () => {
+        const respaldo = respuestaBotReagendada(barrio, propuestaFecha, propuestaFranja, cita.id_inmueble)
+        const textoBot = await responderBotConQvac({
+          iaLista,
+          contexto: `La familia aceptó reagendar la visita en ${barrio} para el ${fechaHumana(propuestaFecha)} en ${franjaHumana(propuestaFranja, true)}. Confirma el cambio brevemente y con amabilidad.`,
+          mensajeFamilia: textoFam,
+          respaldo,
+        })
         await onActualizarCita(cita.id, { estado: 'reprogramada', fecha: propuestaFecha, franja: propuestaFranja })
         setChat((prev) =>
-          prev
+          prev && prev.cita.id === cita.id
             ? {
                 ...prev,
                 cita: { ...prev.cita, estado: 'reprogramada', fecha: propuestaFecha, franja: propuestaFranja },
                 fase: 'reprogramada',
                 escribiendo: null,
-                mensajes: [
-                  ...prev.mensajes,
-                  {
-                    id: `bot-rep-ok-${Date.now()}`,
-                    de: 'bot',
-                    texto: `Listo ✅. Tu visita quedó reagendada para el ${propuestaFecha} en la ${franjaTexto(propuestaFranja)}.`,
-                    hora: horaActual(),
-                  },
-                ],
+                mensajes: [...prev.mensajes, { id: `bot-rep-ok-${Date.now()}`, de: 'bot', texto: textoBot, hora: horaActual() }],
               }
             : prev,
         )
         setLoteCitas((ls) =>
           ls.map((x) => (x.id === cita.id ? { ...x, estado: 'reprogramada', fecha: propuestaFecha, franja: propuestaFranja } : x)),
         )
-      }, 600)
+      }, 580)
     }, 480)
   }
 
@@ -621,13 +613,13 @@ export default function VistaCampo({ inmuebles, hogares, citas, sesionEmail, onV
     const t = textoLibre.trim()
     if (!t || !chat || chat.escribiendo) return
     setTextoLibre('')
-    const low = t.toLowerCase()
     if (chat.fase === 'reagendar') {
-      confirmarReagendamiento()
+      confirmarReagendamiento(t)
       return
     }
-    if (/\b(no|otro|otra|cambiar|reagendar|puedo|ocupad|tarde|mañana)\b/.test(low) && !/\b(si|sí|claro|listo|confirmo|ok|dale)\b/.test(low)) {
-      simularRespuestaNo(t)
+    const { intencion, franjaPreferida } = interpretarMensajeFamilia(t, chat.cita.franja)
+    if (intencion === 'reagendar') {
+      simularRespuestaNo(t, franjaPreferida)
     } else {
       simularRespuestaSi(t)
     }
@@ -1114,12 +1106,15 @@ export default function VistaCampo({ inmuebles, hogares, citas, sesionEmail, onV
                               : chat.cita.canal}
                       </span>
                     </div>
-                    <span className={`chat-estado-pill ${chat.cita.estado}`}>{ESTADO_LABEL[chat.cita.estado]}</span>
+                    <div className="chat-head-tags">
+                      {iaLista && <span className="chat-ia-tag" title="Bot redactando con IA local QVAC">✦ QVAC</span>}
+                      <span className={`chat-estado-pill ${chat.cita.estado}`}>{ESTADO_LABEL[chat.cita.estado]}</span>
+                    </div>
                   </div>
 
                   <div className="chat-body">
                     <div className="chat-fecha-chip">
-                      {chat.cita.canal} · {chat.cita.fecha} ({chat.cita.franja === 'manana' ? 'Mañana' : 'Tarde'})
+                      {chat.cita.canal} · {fechaHumana(chat.cita.fecha)} ({chat.cita.franja === 'manana' ? 'Mañana' : 'Tarde'})
                     </div>
 
                     {chat.mensajes.map((m) => (
@@ -1192,7 +1187,7 @@ export default function VistaCampo({ inmuebles, hogares, citas, sesionEmail, onV
                             <option value="manana">Mañana</option>
                             <option value="tarde">Tarde</option>
                           </select>
-                          <button className="chat-btn ok" onClick={confirmarReagendamiento}>
+                          <button className="chat-btn ok" onClick={() => confirmarReagendamiento()}>
                             ✓ Confirmar nueva cita
                           </button>
                         </div>
